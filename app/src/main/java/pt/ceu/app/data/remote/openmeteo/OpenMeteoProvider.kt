@@ -20,7 +20,7 @@ class OpenMeteoProvider @Inject constructor(
     override val source = ForecastSource.OPEN_METEO
 
     override val models = listOf(
-        WeatherModel(source, "best_match", "Melhor modelo", "Escolha automática da Open-Meteo para o local"),
+        WeatherModel(source, "best_match", "Automático", "A Open-Meteo escolhe o melhor modelo para o local"),
         WeatherModel(source, "ecmwf_ifs025", "ECMWF IFS", "Global, 0,25°"),
         WeatherModel(source, "gfs_seamless", "GFS", "NOAA, global"),
         WeatherModel(source, "icon_seamless", "ICON", "DWD, global com detalhe na Europa"),

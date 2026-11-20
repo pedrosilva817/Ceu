@@ -69,6 +69,20 @@ data class DailyRowUi(
     /** Só no dia de hoje: posição da temperatura atual (0..1). */
     val currentMarker: Float?,
     val contentDescription: String,
+    /** Detalhe ao tocar no dia. */
+    val detail: DayDetailUi,
+)
+
+/** Folha com a previsão hora a hora de um dia. */
+data class DayDetailUi(
+    /** "Sábado, 22 de novembro" */
+    val title: String,
+    /** "Chuva · Máx.: 17° Mín.: 12°" */
+    val summary: String,
+    /** Pares rótulo/valor: precipitação, vento, sol, UV. */
+    val facts: List<Pair<String, String>>,
+    /** Horas desse dia (vazio se a fonte não tiver dados horários tão longe). */
+    val hours: List<HourlyItemUi>,
 )
 
 /** Cartões da grelha. Null = a fonte não fornece; o cartão é omitido. */

@@ -54,8 +54,11 @@ class ForecastUiMapper(
 
     // ---------- Horária ----------
 
-    internal fun hourlyItems(forecast: Forecast, zone: ZoneId): List<HourlyItemUi> {
-        val hours = forecast.hourly.take(hourlyCount)
+    internal fun hourlyItems(forecast: Forecast, zone: ZoneId): List<HourlyItemUi> =
+        itemsFor(forecast, forecast.hourly.take(hourlyCount), zone)
+
+    /** Itens (horas + nascer/pôr do sol) para uma lista de horas; a hora atual chama-se "Agora". */
+    private fun itemsFor(forecast: Forecast, hours: List<HourlyForecast>, zone: ZoneId): List<HourlyItemUi> {
         if (hours.isEmpty()) return emptyList()
         val sunEvents = forecast.daily
             .flatMap { listOfNotNull(it.sunrise?.let { t -> t to true }, it.sunset?.let { t -> t to false }) }
@@ -63,7 +66,8 @@ class ForecastUiMapper(
 
         val items = mutableListOf<HourlyItemUi>()
         hours.forEachIndexed { i, h ->
-            items += hourItem(h, if (i == 0) "Agora" else TimeFormat.hour(h.time, zone))
+            val isNow = i == 0 && !now.isBefore(h.time) && now.isBefore(h.time.plus(Duration.ofHours(1)))
+            items += hourItem(h, if (isNow) "Agora" else TimeFormat.hour(h.time, zone))
             val next = hours.getOrNull(i + 1)?.time ?: return@forEachIndexed
             val from = if (h.time.isAfter(now)) h.time else now
             sunEvents
@@ -144,8 +148,40 @@ class ForecastUiMapper(
                     append(", mínima ${fmt.temp(d.minC)}, máxima ${fmt.temp(d.maxC)}")
                     if (chance != null) append(", $chance de probabilidade de precipitação")
                 },
+                detail = dayDetail(forecast, d, today),
             )
         }
+    }
+
+    private fun dayDetail(forecast: Forecast, d: DailyForecast, today: LocalDate): DayDetailUi {
+        val zone = forecast.timeZone
+        val hours = forecast.hourly.filter { it.time.atZone(zone).toLocalDate() == d.date }
+        val facts = buildList {
+            if (d.precipitationSumMm != null || d.precipitationProbability != null) {
+                val parts = listOfNotNull(
+                    d.precipitationSumMm?.let(fmt::precipitation),
+                    d.precipitationProbability?.let { "$it% de probabilidade" },
+                )
+                add("Precipitação" to parts.joinToString(" · "))
+            }
+            d.windSpeedMaxKmh?.let { wind ->
+                add("Vento máximo" to (fmt.wind(wind) + (d.windGustMaxKmh?.let { " · rajadas ${fmt.wind(it)}" } ?: "")))
+            }
+            if (d.sunrise != null || d.sunset != null) {
+                val parts = listOfNotNull(
+                    d.sunrise?.let { "nascer ${TimeFormat.time(it, zone)}" },
+                    d.sunset?.let { "pôr ${TimeFormat.time(it, zone)}" },
+                )
+                add("Sol" to parts.joinToString(" · ").replaceFirstChar { it.uppercase() })
+            }
+            d.uvIndexMax?.let { add("Índice UV máximo" to it.roundToInt().toString()) }
+        }
+        return DayDetailUi(
+            title = TimeFormat.dayTitle(d.date, today),
+            summary = "${d.condition.label} · Máx.: ${fmt.temp(d.maxC)} Mín.: ${fmt.temp(d.minC)}",
+            facts = facts,
+            hours = itemsFor(forecast, hours, zone),
+        )
     }
 
     // ---------- Cartões ----------

@@ -289,7 +289,7 @@ private fun ModelChip(option: ModelOptionUi, onToggle: (WeatherModel) -> Unit) {
         selected = option.selected,
         enabled = option.enabled,
         onClick = { onToggle(option.model) },
-        label = { Text(option.model.displayName) },
+        label = { Text(option.label) },
         leadingIcon = {
             if (option.selected && color != null) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(color))

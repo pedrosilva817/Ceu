@@ -5,7 +5,6 @@ import kotlinx.coroutines.flow.Flow
 import pt.ceu.app.domain.error.WeatherError
 import pt.ceu.app.domain.model.Forecast
 import pt.ceu.app.domain.model.PlaceSuggestion
-import pt.ceu.app.domain.model.RadarFrame
 import pt.ceu.app.domain.model.SavedLocation
 import pt.ceu.app.domain.model.TemperatureUnit
 import pt.ceu.app.domain.model.ThemePreference
@@ -54,11 +53,6 @@ interface LocationRepository {
 /** Atualiza o widget de ecrã inicial (implementado com Glance). */
 interface WidgetUpdater {
     suspend fun update()
-}
-
-interface RadarRepository {
-    /** Imagens de radar recentes (e previsão a curto prazo, se houver), por ordem cronológica. */
-    suspend fun frames(): List<RadarFrame>
 }
 
 interface SettingsRepository {

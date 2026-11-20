@@ -13,7 +13,7 @@ import okhttp3.logging.HttpLoggingInterceptor
 import pt.ceu.app.BuildConfig
 import pt.ceu.app.data.remote.openmeteo.GeocodingApi
 import pt.ceu.app.data.remote.openmeteo.OpenMeteoApi
-import pt.ceu.app.data.remote.radar.RainViewerApi
+import pt.ceu.app.data.remote.ipma.IpmaApi
 import pt.ceu.app.data.remote.windy.WindyApi
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
@@ -61,8 +61,8 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideRainViewerApi(client: OkHttpClient, json: Json): RainViewerApi =
-        retrofit("https://api.rainviewer.com/", client, json).create(RainViewerApi::class.java)
+    fun provideIpmaApi(client: OkHttpClient, json: Json): IpmaApi =
+        retrofit("https://api.ipma.pt/", client, json).create(IpmaApi::class.java)
 
     private fun retrofit(baseUrl: String, client: OkHttpClient, json: Json): Retrofit =
         Retrofit.Builder()

@@ -1,5 +1,18 @@
 package pt.ceu.app.ui.main
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,15 +55,74 @@ fun HourlyCard(summary: String, items: List<HourlyItemUi>, modifier: Modifier = 
     GlassCard(title = "Previsão horária", icon = Icons.Outlined.Schedule, modifier = modifier) {
         Text(summary, style = MaterialTheme.typography.bodyMedium, color = TextColors.Primary)
         HorizontalDivider(color = GlassColors.Divider, thickness = 0.5.dp)
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 0.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        HourlyRow(items)
+    }
+}
+
+@Composable
+fun HourlyRow(items: List<HourlyItemUi>) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        items(items, key = { it.contentDescription }) { item ->
+            when (item) {
+                is HourlyItemUi.Hour -> HourCell(item)
+                is HourlyItemUi.SunEvent -> SunEventCell(item)
+            }
+        }
+    }
+}
+
+/** Folha com a previsão hora a hora do dia escolhido na previsão a 10 dias. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DayDetailSheet(row: DailyRowUi, onDismiss: () -> Unit) {
+    val d = row.detail
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = Color(0xFF1B2333),
+        contentColor = Color.White,
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(items, key = { it.contentDescription }) { item ->
-                when (item) {
-                    is HourlyItemUi.Hour -> HourCell(item)
-                    is HourlyItemUi.SunEvent -> SunEventCell(item)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                WeatherIcon(row.condition, isDay = true, size = 40.dp)
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(
+                        d.title,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = Color.White,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Text(d.summary, style = MaterialTheme.typography.bodyMedium, color = TextColors.Secondary)
                 }
+            }
+            if (d.hours.isEmpty()) {
+                Text(
+                    "Esta fonte não tem previsão hora a hora para este dia.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextColors.Secondary,
+                )
+            } else {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White.copy(alpha = 0.06f))
+                        .padding(vertical = 10.dp, horizontal = 6.dp),
+                ) { HourlyRow(d.hours) }
+            }
+            d.facts.forEach { (label, value) ->
+                Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+                    Text(label, style = MaterialTheme.typography.bodyMedium, color = TextColors.Secondary, modifier = Modifier.weight(1f))
+                    Text(value, style = MaterialTheme.typography.bodyMedium, color = Color.White, textAlign = TextAlign.End)
+                }
+                HorizontalDivider(color = GlassColors.Divider, thickness = 0.5.dp)
             }
         }
     }
@@ -111,25 +183,31 @@ private fun SunEventCell(item: HourlyItemUi.SunEvent) {
 }
 
 @Composable
-fun DailyCard(rows: List<DailyRowUi>, modifier: Modifier = Modifier) {
+fun DailyCard(rows: List<DailyRowUi>, onDayClick: (Int) -> Unit, modifier: Modifier = Modifier) {
     GlassCard(title = "Previsão a ${rows.size} dias", icon = Icons.Outlined.CalendarMonth, modifier = modifier) {
         Column {
             rows.forEachIndexed { index, row ->
                 HorizontalDivider(color = GlassColors.Divider, thickness = 0.5.dp)
-                DailyRow(row, Modifier.padding(vertical = if (index == rows.lastIndex) 4.dp else 2.dp))
+                DailyRow(row, onSelect = { onDayClick(index) })
             }
         }
     }
 }
 
 @Composable
-private fun DailyRow(row: DailyRowUi, modifier: Modifier = Modifier) {
+private fun DailyRow(row: DailyRowUi, onSelect: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clearAndSetSemantics { contentDescription = row.contentDescription },
+            .heightIn(min = 52.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClickLabel = "Ver hora a hora", role = Role.Button, onClick = onSelect)
+            .clearAndSetSemantics {
+                contentDescription = row.contentDescription
+                role = Role.Button
+                onClick(label = "Ver hora a hora") { onSelect(); true }
+            },
     ) {
         Text(
             row.dayLabel,

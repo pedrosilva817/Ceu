@@ -45,7 +45,7 @@ class WindyMapper @Inject constructor() {
         modelId: String,
         zone: ZoneId,
         now: Instant = Instant.now(),
-        hourlyHours: Long = 48,
+        hourlyHours: Long = 240,
     ): Forecast {
         val ts = json["ts"]?.jsonArray?.mapNotNull { it.jsonPrimitive.longOrNull }?.map(Instant::ofEpochMilli)
         if (ts.isNullOrEmpty()) throw WeatherError.BadResponse(IllegalStateException("Resposta da Windy sem \"ts\""))

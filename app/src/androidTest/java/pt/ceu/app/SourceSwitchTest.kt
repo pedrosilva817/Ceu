@@ -30,7 +30,7 @@ class SourceSwitchTest {
     @get:Rule
     val rule = createComposeRule()
 
-    private val best = WeatherModel(ForecastSource.OPEN_METEO, "best_match", "Melhor modelo")
+    private val best = WeatherModel(ForecastSource.OPEN_METEO, "best_match", "Automático")
     private val gfs = WeatherModel(ForecastSource.OPEN_METEO, "gfs_seamless", "GFS")
     private val windyGfs = WeatherModel(ForecastSource.WINDY, "gfs", "GFS")
 
@@ -68,7 +68,7 @@ class SourceSwitchTest {
             }
         }
 
-        rule.onNodeWithText("Open-Meteo · Melhor modelo").assertIsDisplayed()
+        rule.onNodeWithText("Open-Meteo Automático").assertIsDisplayed()
         rule.onNodeWithTag("source_chip").performClick()
 
         // A Windy sem chave aparece mas não pode ser escolhida.
@@ -78,7 +78,7 @@ class SourceSwitchTest {
         rule.waitForIdle()
 
         assertEquals(gfs, selected)
-        rule.onNodeWithText("Open-Meteo · GFS").assertIsDisplayed()
+        rule.onNodeWithText("Open-Meteo GFS").assertIsDisplayed()
     }
 
     @Test
@@ -103,6 +103,6 @@ class SourceSwitchTest {
         rule.waitForIdle()
 
         assertEquals(windyGfs, selected)
-        rule.onNodeWithText("Windy · GFS").assertIsDisplayed()
+        rule.onNodeWithText("Windy GFS").assertIsDisplayed()
     }
 }

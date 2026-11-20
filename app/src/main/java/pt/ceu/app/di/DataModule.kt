@@ -20,8 +20,7 @@ import pt.ceu.app.data.local.ForecastDao
 import pt.ceu.app.data.local.LocationDao
 import pt.ceu.app.data.prefs.SettingsRepositoryImpl
 import pt.ceu.app.data.remote.openmeteo.OpenMeteoProvider
-import pt.ceu.app.data.remote.radar.RadarRepositoryImpl
-import pt.ceu.app.domain.repository.RadarRepository
+import pt.ceu.app.data.remote.ipma.IpmaProvider
 import pt.ceu.app.domain.repository.WidgetUpdater
 import pt.ceu.app.widget.GlanceWidgetUpdater
 import pt.ceu.app.data.remote.windy.WindyProvider
@@ -71,6 +70,11 @@ abstract class ProviderModule {
     @IntoMap
     @SourceKey(ForecastSource.WINDY)
     abstract fun bindWindy(provider: WindyProvider): WeatherProvider
+
+    @Binds
+    @IntoMap
+    @SourceKey(ForecastSource.IPMA)
+    abstract fun bindIpma(provider: IpmaProvider): WeatherProvider
 }
 
 @Module
@@ -85,9 +89,6 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindSettingsRepository(impl: SettingsRepositoryImpl): SettingsRepository
-
-    @Binds
-    abstract fun bindRadarRepository(impl: RadarRepositoryImpl): RadarRepository
 
     @Binds
     abstract fun bindWidgetUpdater(impl: GlanceWidgetUpdater): WidgetUpdater

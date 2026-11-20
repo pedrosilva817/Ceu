@@ -46,7 +46,6 @@ data class SettingsUiState(
 private val ATTRIBUTIONS: List<AttributionUi> =
     ForecastSource.entries.map { AttributionUi(it.displayName, it.attribution, it.attributionUrl) } +
         listOf(
-            AttributionUi("RainViewer", "Imagens de radar de precipitação por RainViewer.", "https://www.rainviewer.com/"),
             AttributionUi("OpenStreetMap", "Mapa © contribuidores do OpenStreetMap (ODbL).", "https://www.openstreetmap.org/copyright"),
         )
 

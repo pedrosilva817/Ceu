@@ -207,10 +207,11 @@ class MainViewModel @Inject constructor(
     private fun errorUi(error: WeatherError, model: WeatherModel): ErrorUi {
         val suggestsFallback = error is WeatherError.MissingApiKey ||
             error is WeatherError.InvalidApiKey ||
-            error is WeatherError.RateLimited
+            error is WeatherError.RateLimited ||
+            error is WeatherError.OutsideCoverage
         return ErrorUi(
             message = error.message.orEmpty(),
-            canRetry = error !is WeatherError.MissingApiKey,
+            canRetry = error !is WeatherError.MissingApiKey && error !is WeatherError.OutsideCoverage,
             fallback = if (suggestsFallback && model.source != ForecastSource.OPEN_METEO) {
                 registry.model(ForecastSource.OPEN_METEO, null)
             } else {

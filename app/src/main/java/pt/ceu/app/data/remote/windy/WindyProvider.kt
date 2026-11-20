@@ -24,11 +24,12 @@ class WindyProvider @Inject constructor(
     override val source = ForecastSource.WINDY
 
     /**
-     * Modelos da Point Forecast API. O ECMWF não está disponível nesta API.
+     * Modelos da Point Forecast API (confirmados na documentação oficial). O ECMWF não está disponível nesta API.
      * A chave "Trial" devolve dados baralhados de propósito (só para testar a integração).
      */
     override val models = listOf(
-        WeatherModel(source, "gfs", "GFS", "Global, passos de 3 h"),
+        WeatherModel(source, "gfs", "GFS", "Global (NOAA), passos de 3 h"),
+        WeatherModel(source, "icon", "ICON", "Global (DWD)"),
         WeatherModel(source, "iconEu", "ICON-EU", "Europa, inclui Portugal, passos de 1 h"),
         WeatherModel(source, "arome", "AROME", "França e arredores (não cobre Portugal)"),
     )

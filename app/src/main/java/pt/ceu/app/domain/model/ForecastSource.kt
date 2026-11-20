@@ -23,6 +23,12 @@ enum class ForecastSource(
         attribution = "Previsão fornecida pela Windy.com Point Forecast API.",
         attributionUrl = "https://www.windy.com/",
     ),
+    IPMA(
+        displayName = "IPMA",
+        requiresApiKey = false,
+        attribution = "Previsão do Instituto Português do Mar e da Atmosfera (IPMA), dados abertos.",
+        attributionUrl = "https://www.ipma.pt/",
+    ),
 }
 
 /** Um modelo numérico disponível numa fonte (ex. ECMWF IFS na Open-Meteo, GFS na Windy). */

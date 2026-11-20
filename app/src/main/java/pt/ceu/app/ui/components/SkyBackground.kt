@@ -102,9 +102,12 @@ private class SkyParticles(seed: Long) {
     val cloudSize = floats(CLOUDS)
     val cloudSpeed = floats(CLOUDS)
 
+    // Chuva: posição inicial, fase vertical e variação de velocidade/comprimento/opacidade por gota.
     val dropX = floats(DROPS)
-    val dropY = floats(DROPS)
+    val dropPhase = floats(DROPS)
     val dropSpeed = floats(DROPS)
+    val dropLength = floats(DROPS)
+    val dropAlpha = floats(DROPS)
 
     val flakeX = floats(FLAKES)
     val flakeY = floats(FLAKES)
@@ -114,7 +117,10 @@ private class SkyParticles(seed: Long) {
     companion object {
         const val STARS = 70
         const val CLOUDS = 6
-        const val DROPS = 140
+        /** 0–109: plano distante; 110–159: médio; 160–179: perto da "câmara". */
+        const val DROPS = 180
+        const val FAR_END = 110
+        const val MID_END = 160
         const val FLAKES = 90
     }
 }
@@ -134,12 +140,12 @@ private fun DrawScope.drawSky(kind: SkyKind, t: Float, p: SkyParticles) {
         SkyKind.CLOUDY_DAY -> clouds(t, p, count = 6, alpha = 0.22f)
         SkyKind.CLOUDY_NIGHT -> clouds(t, p, count = 6, alpha = 0.08f)
         SkyKind.RAIN -> {
-            clouds(t, p, count = 5, alpha = 0.12f)
-            rain(t, p, count = 110)
+            clouds(t, p, count = 5, alpha = 0.10f)
+            rain(t, p, density = 0.8f)
         }
         SkyKind.THUNDER -> {
-            clouds(t, p, count = 5, alpha = 0.10f)
-            rain(t, p, count = 140)
+            clouds(t, p, count = 5, alpha = 0.08f)
+            rain(t, p, density = 1f)
             lightning(t)
         }
         SkyKind.SNOW -> {
@@ -209,22 +215,73 @@ private fun DrawScope.softCloud(topLeft: Offset, w: Float, alpha: Float) {
     }
 }
 
-private fun DrawScope.rain(t: Float, p: SkyParticles, count: Int) {
-    val len = size.height * 0.035f
-    val slant = len * 0.18f
-    val stroke = size.minDimension / 300f
-    for (i in 0 until count.coerceAtMost(SkyParticles.DROPS)) {
-        val speed = size.height * (0.9f + 0.7f * p.dropSpeed[i])
-        val y = ((p.dropY[i] * (size.height + len) + t * speed) % (size.height + len)) - len
-        val x = p.dropX[i] * (size.width + slant)
-        drawLine(
-            color = Color(0xFFCFE3FF).copy(alpha = 0.35f + 0.25f * p.dropSpeed[i]),
-            start = Offset(x, y),
-            end = Offset(x - slant, y + len),
-            strokeWidth = stroke,
-            cap = StrokeCap.Round,
+/** Parâmetros de cada plano de profundidade da chuva (frações da altura do ecrã). */
+private class RainLayer(
+    val speedMin: Float, val speedRange: Float,
+    val lengthMin: Float, val lengthRange: Float,
+    val widthDp: Float,
+    val alphaMin: Float, val alphaRange: Float,
+    val blurred: Boolean,
+)
+
+private val FarRain = RainLayer(0.85f, 0.25f, 0.025f, 0.02f, 0.8f, 0.10f, 0.12f, blurred = false)
+private val MidRain = RainLayer(1.35f, 0.35f, 0.06f, 0.04f, 1.3f, 0.16f, 0.14f, blurred = false)
+private val NearRain = RainLayer(2.1f, 0.5f, 0.15f, 0.10f, 2.6f, 0.07f, 0.06f, blurred = true)
+
+/** Inclinação pelo vento: deslocamento horizontal por unidade de queda. */
+private const val RAIN_LEAN = 0.10f
+private val RainColor = Color(0xFFDCE7F5)
+
+/**
+ * Chuva em três planos: as gotas distantes são curtas, finas e lentas; as próximas são longas,
+ * rápidas e desfocadas. Cada gota tem um rasto que desvanece e muda de posição horizontal a cada
+ * ciclo, para o padrão não se repetir.
+ */
+private fun DrawScope.rain(t: Float, p: SkyParticles, density: Float) {
+    val h = size.height
+    val w = size.width
+    val dp = size.minDimension / 400f * 1.1f
+    for (i in 0 until SkyParticles.DROPS) {
+        // Com menos densidade, salta algumas gotas de cada plano.
+        if ((i * 0.618034f) % 1f > density) continue
+        val layer = when {
+            i < SkyParticles.FAR_END -> FarRain
+            i < SkyParticles.MID_END -> MidRain
+            else -> NearRain
+        }
+        val len = h * (layer.lengthMin + layer.lengthRange * p.dropLength[i])
+        val speed = h * (layer.speedMin + layer.speedRange * p.dropSpeed[i])
+        val travel = h + len
+        val progress = p.dropPhase[i] * travel + t * speed
+        val cycle = (progress / travel).toInt()
+        val y = progress % travel - len
+        // Nova posição horizontal em cada ciclo (sequência de razão áurea).
+        val xFrac = (p.dropX[i] + cycle * 0.618034f) % 1f
+        val x = xFrac * (w + h * RAIN_LEAN)
+        val tail = Offset(x - y * RAIN_LEAN, y)
+        val head = Offset(x - (y + len) * RAIN_LEAN, y + len)
+        val alpha = layer.alphaMin + layer.alphaRange * p.dropAlpha[i]
+        val brush = Brush.linearGradient(
+            listOf(RainColor.copy(alpha = 0f), RainColor.copy(alpha = alpha)),
+            start = tail,
+            end = head,
         )
+        if (layer.blurred) {
+            // Gota "fora de foco": halo largo e ténue por baixo de um traço mais fino.
+            drawLine(brush, tail, head, strokeWidth = layer.widthDp * 3f * dp, cap = StrokeCap.Round, alpha = 0.35f)
+        }
+        drawLine(brush, tail, head, strokeWidth = layer.widthDp * dp, cap = StrokeCap.Round)
     }
+    // Névoa de chuva junto ao chão.
+    drawRect(
+        Brush.verticalGradient(
+            listOf(Color.Transparent, Color.White.copy(alpha = 0.07f)),
+            startY = h * 0.6f,
+            endY = h,
+        ),
+        topLeft = Offset(0f, h * 0.6f),
+        size = Size(w, h * 0.4f),
+    )
 }
 
 private fun DrawScope.snow(t: Float, p: SkyParticles) {

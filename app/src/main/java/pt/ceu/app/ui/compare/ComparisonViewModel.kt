@@ -33,6 +33,7 @@ import pt.ceu.app.domain.util.suspendRunCatching
 import pt.ceu.app.ui.common.SessionStore
 import pt.ceu.app.ui.common.TimeFormat
 import pt.ceu.app.ui.common.UnitFormatter
+import pt.ceu.app.ui.common.fullLabel
 import pt.ceu.app.ui.common.key
 
 enum class ComparisonParameter(val label: String) {
@@ -255,7 +256,11 @@ class ComparisonViewModel @Inject constructor(
         val now = Instant.now()
         return when (inputs.range) {
             ComparisonRange.HOURS_48 -> {
-                val times = forecasts.flatMap { (_, f) -> f.hourly.map { it.time } }.distinct().sorted()
+                val limit = now.plus(Duration.ofHours(48))
+                val times = forecasts.flatMap { (_, f) -> f.hourly.map { it.time } }
+                    .filter { it.isBefore(limit) }
+                    .distinct()
+                    .sorted()
                 val labels = times.map { t ->
                     val local = t.atZone(zone)
                     if (local.hour == 0) TimeFormat.shortDay(local.toLocalDate(), now.atZone(zone).toLocalDate())
@@ -372,8 +377,7 @@ class ComparisonViewModel @Inject constructor(
         ComparisonParameter.PRECIPITATION -> if (inputs.range == ComparisonRange.HOURS_48) "mm/h" else "mm"
     }
 
-    private fun label(model: WeatherModel): String =
-        if (model.source == ForecastSource.OPEN_METEO) model.displayName else "${model.displayName} (${model.source.displayName})"
+    private fun label(model: WeatherModel): String = model.fullLabel
 
     companion object {
         const val ARG_LOCATION_ID = "locationId"

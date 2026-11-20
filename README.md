@@ -1,6 +1,6 @@
 # Céu — meteorologia para Android
 
-App Android nativa de meteorologia, em Kotlin e Jetpack Compose (Material 3), com interface em português de Portugal e unidades métricas. Mostra a previsão para várias localizações e deixa mudar a fonte dos dados (Open-Meteo, Windy) e o modelo numérico, comparando como as previsões divergem.
+App Android nativa de meteorologia, em Kotlin e Jetpack Compose (Material 3), com interface em português de Portugal e unidades métricas. Mostra a previsão para várias localizações e deixa mudar a fonte dos dados (Open-Meteo, Windy, IPMA) e o modelo numérico, comparando como as previsões divergem.
 
 O layout e as interações seguem de perto as apps de meteorologia de referência, mas todos os recursos visuais são próprios: ícones de condição desenhados em vetor, fonte Roboto do sistema e Material Symbols. Não usa logótipos, ícones nem fontes de terceiros.
 
@@ -10,10 +10,11 @@ O layout e as interações seguem de perto as apps de meteorologia de referênci
   - previsão horária com "Agora" e marcadores de nascer e pôr do sol;
   - previsão a 10 dias com barras de temperatura;
   - grelha de cartões: UV, sol, vento, precipitação, sensação térmica, humidade, visibilidade e pressão.
-- **Seletor de fonte e modelo:** um chip no topo que atualiza todos os dados da app.
+- **Barra no topo:** páginas, seletor de fonte e modelo (ex. "Windy GFS", "Open-Meteo ECMWF IFS", "IPMA"), mapa e localizações.
+- **Hora a hora de qualquer dia:** toque num dia da previsão a 10 dias.
 - **Localizações:** pesquisa (Open-Meteo Geocoding), localização atual (aproximada), cartões com o céu de cada local, reordenação por arrasto e remoção com deslize e "Anular".
 - **Comparação de modelos:** temperatura, precipitação ou vento, a 48 h ou a 10 dias, num gráfico de linhas ou barras. Realça o ponto de maior divergência e indica se os modelos concordam.
-- **Mapa:** radar de precipitação animado (RainViewer) e temperaturas das localizações sobre o OpenStreetMap.
+- **Mapa:** temperatura atual de cada localização sobre o OpenStreetMap.
 - **Definições:**
   - fonte e modelo por defeito;
   - chave da Windy, guardada cifrada e testada com um pedido real;
@@ -69,7 +70,7 @@ A app funciona sem chave, com a Open-Meteo. A Windy só aparece no seletor de fo
    - **Na app (recomendado):** **Localizações → ⋮ → Definições → Chave da Windy → Guardar e testar**. A chave fica guardada no dispositivo com `EncryptedSharedPreferences` e a app faz um pedido de teste para confirmar que funciona.
    - **Em desenvolvimento:** escreva `windy.api.key=A_SUA_CHAVE` em `local.properties`. A chave entra no `BuildConfig` da compilação local e nunca no repositório. Uma chave introduzida na app tem prioridade.
 
-Modelos da Windy disponíveis na app: **GFS** (global, passos de 3 h), **ICON-EU** (Europa, inclui Portugal, passos de 1 h) e **AROME** (França e arredores, não cobre Portugal). O ECMWF não está disponível na Point Forecast API. Para o comparar, use a Open-Meteo.
+Modelos da Windy disponíveis na app: **GFS** (global, passos de 3 h), **ICON** (global), **ICON-EU** (Europa, inclui Portugal, passos de 1 h) e **AROME** (França e arredores, não cobre Portugal). O ECMWF não está disponível na Point Forecast API. Para o comparar, use a Open-Meteo.
 
 ## Arquitetura
 
@@ -83,7 +84,7 @@ pt.ceu.app
 │   ├── repository/    Interfaces dos repositórios
 │   └── util/          Unidades, nascer/pôr do sol, regras de condição, comparação, avisos de chuva
 ├── data/
-│   ├── remote/        Open-Meteo, Windy, Geocoding, RainViewer (Retrofit + kotlinx.serialization)
+│   ├── remote/        Open-Meteo, Windy, IPMA, Geocoding (Retrofit + kotlinx.serialization)
 │   ├── local/         Room: localizações e cache de previsões
 │   ├── prefs/         DataStore (preferências) e chave cifrada
 │   ├── repository/    Implementações dos repositórios
@@ -133,7 +134,7 @@ A UI não precisa de mudar: o seletor, a comparação e as Definições leem as 
 |---|---|---|
 | [Open-Meteo](https://open-meteo.com/) | Previsão (sem chave) e pesquisa de localidades | CC BY 4.0; uso não comercial gratuito, uso comercial requer plano |
 | [Windy](https://api.windy.com/) | Previsão (Point Forecast API, com chave) | Termos da Windy API; atribuição obrigatória |
-| [RainViewer](https://www.rainviewer.com/api.html) | Radar de precipitação | Atribuição obrigatória; zoom limitado na API gratuita |
+| [IPMA](https://api.ipma.pt/) | Previsão oficial para Portugal (sem chave) | Dados abertos; citar o IPMA como fonte |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | Mapa base | ODbL; respeitar a política de utilização dos servidores de tiles |
 
 As atribuições aparecem na app em **Definições → Dados e atribuição** e no rodapé do mapa. Antes de publicar a app, confirme os termos atuais de cada serviço. Em particular, use um fornecedor de mapas com plano próprio em vez dos servidores públicos do OpenStreetMap.
@@ -142,5 +143,5 @@ As atribuições aparecem na app em **Definições → Dados e atribuição** e 
 
 - Os cartões são translúcidos, mas não desfocam o fundo. Para um desfoque real seria preciso uma biblioteca como a Haze; o efeito está concentrado em `GlassCard`.
 - A Windy não fornece Índice UV, visibilidade nem probabilidade de chuva, por isso esses cartões ficam ocultos quando a Windy é a fonte. A pressão da Windy é a pressão à superfície, não a reduzida ao nível do mar.
-- A partir do zoom 8, o radar aparece com as imagens ampliadas do zoom 7, por limite da API gratuita.
+- O IPMA só cobre Portugal (35 locais: capitais de distrito e ilhas, usa-se o mais próximo até 60 km) e não dá quantidades de precipitação, só probabilidade.
 - Os avisos de chuva dependem da atualização periódica. O Android pode adiá-la, por isso os avisos podem chegar com algum atraso.

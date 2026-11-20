@@ -83,6 +83,12 @@ object TimeFormat {
         else -> longDays[date.dayOfWeek.value - 1]
     }
 
+    private val dayMonthFmt = DateTimeFormatter.ofPattern("d 'de' MMMM", PT_PT)
+
+    /** "Hoje, 20 de novembro", "Amanhã, 21 de novembro", "Domingo, 22 de novembro" */
+    fun dayTitle(date: LocalDate, today: LocalDate): String =
+        "${longDay(date, today).replaceFirstChar { it.uppercase() }}, ${dayMonthFmt.format(date)}"
+
     fun updatedAgo(fetchedAt: Instant, now: Instant): String {
         val minutes = Duration.between(fetchedAt, now).toMinutes().coerceAtLeast(0)
         return when {
@@ -97,5 +103,6 @@ object TimeFormat {
 /** Chave estável de um modelo (fonte + id). */
 val WeatherModel.key: String get() = "${source.name}:$id"
 
-/** "Open-Meteo · ECMWF IFS" */
-val WeatherModel.fullLabel: String get() = "${source.displayName} · $displayName"
+/** Nome com o site: "Open-Meteo ECMWF IFS", "Windy GFS", "IPMA". */
+val WeatherModel.fullLabel: String
+    get() = if (displayName.equals(source.displayName, ignoreCase = true)) displayName else "${source.displayName} $displayName"

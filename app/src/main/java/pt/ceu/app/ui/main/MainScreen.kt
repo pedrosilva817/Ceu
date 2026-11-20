@@ -84,6 +84,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pt.ceu.app.domain.model.WeatherModel
 import pt.ceu.app.ui.common.SkyKind
+import pt.ceu.app.ui.common.fullLabel
 import pt.ceu.app.ui.components.GlassShape
 import pt.ceu.app.ui.components.SkyBackground
 import pt.ceu.app.ui.theme.GlassColors
@@ -91,7 +92,7 @@ import pt.ceu.app.ui.theme.TemperatureHero
 import pt.ceu.app.ui.theme.TextColors
 
 private val HeaderHeight = 270.dp
-private val ChipAreaHeight = 44.dp
+private val ChipAreaHeight = 52.dp
 
 @Composable
 fun MainScreen(
@@ -171,24 +172,15 @@ fun MainContent(
             }
         }
 
-        // Seletor de fonte fixo no topo
-        Box(
-            Modifier
-                .align(Alignment.TopCenter)
-                .windowInsetsPadding(WindowInsets.statusBars)
-                .height(ChipAreaHeight),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (!state.isLoading) SourceChip(state.activeModelLabel) { showSourceSheet = true }
-        }
-
-        if (!state.isEmpty && !state.isLoading) {
-            BottomBar(
-                pages = state.pages,
+        // Barra do topo: páginas, fonte, mapa e localizações (nada sobreposto em baixo).
+        if (!state.isLoading) {
+            TopBar(
+                state = state,
                 current = pagerState.currentPage,
+                onOpenSource = { showSourceSheet = true },
                 onOpenMap = onOpenMap,
                 onOpenLocations = onOpenLocations,
-                modifier = Modifier.align(Alignment.BottomCenter),
+                modifier = Modifier.align(Alignment.TopCenter),
             )
         }
     }
@@ -219,7 +211,9 @@ private fun LocationPage(page: LocationPageUi, onRefresh: () -> Unit, onSelectMo
     val headerPx = with(density) { HeaderHeight.toPx() }
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val topBarBottomPx = with(density) { (topInset + ChipAreaHeight).toPx() }
     val compactBottomPx = with(density) { (topInset + ChipAreaHeight + 52.dp).toPx() }
+    var selectedDay by rememberSaveable { mutableStateOf<Int?>(null) }
 
     // 0 = cabeçalho completo; 1 = comprimido no topo.
     val collapse by remember {
@@ -241,14 +235,15 @@ private fun LocationPage(page: LocationPageUi, onRefresh: () -> Unit, onSelectMo
                     start = 16.dp,
                     end = 16.dp,
                     top = topInset + ChipAreaHeight,
-                    bottom = bottomInset + 88.dp,
+                    bottom = bottomInset + 24.dp,
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .fillMaxSize()
-                    // Os cartões "deslizam por baixo" do cabeçalho comprimido.
+                    // Os cartões nunca passam por cima da barra do topo nem do cabeçalho comprimido.
                     .drawWithContent {
-                        clipRect(top = compactBottomPx * collapse) { this@drawWithContent.drawContent() }
+                        val top = maxOf(topBarBottomPx, compactBottomPx * collapse)
+                        clipRect(top = top) { this@drawWithContent.drawContent() }
                     },
             ) {
                 item(key = "header") {
@@ -266,7 +261,9 @@ private fun LocationPage(page: LocationPageUi, onRefresh: () -> Unit, onSelectMo
                 } else {
                     page.error?.let { error -> item(key = "error") { ErrorBanner(error, onRefresh, onSelectModel) } }
                     item(key = "hourly") { HourlyCard(forecast.hourlySummary, forecast.hourly) }
-                    if (forecast.daily.isNotEmpty()) item(key = "daily") { DailyCard(forecast.daily) }
+                    if (forecast.daily.isNotEmpty()) {
+                        item(key = "daily") { DailyCard(forecast.daily, onDayClick = { selectedDay = it }) }
+                    }
                     item(key = "details") { DetailsGrid(forecast.details) }
                     item(key = "footer") {
                         Text(
@@ -288,6 +285,11 @@ private fun LocationPage(page: LocationPageUi, onRefresh: () -> Unit, onSelectMo
                 .padding(top = topInset + ChipAreaHeight)
                 .graphicsLayer { alpha = ((collapse - 0.55f) / 0.45f).coerceIn(0f, 1f) },
         )
+    }
+
+    val day = selectedDay?.let { page.forecast?.daily?.getOrNull(it) }
+    if (day != null) {
+        DayDetailSheet(day, onDismiss = { selectedDay = null })
     }
 }
 
@@ -392,7 +394,14 @@ private fun SourceChip(label: String, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         ) {
-            Text(label, style = MaterialTheme.typography.labelLarge, color = Color.White)
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
             Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
         }
     }
@@ -446,7 +455,7 @@ private fun SourceSheet(
                         Spacer(Modifier.width(8.dp))
                         Column {
                             Text(
-                                model.displayName,
+                                model.fullLabel,
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = if (source.enabled) Color.White else TextColors.Tertiary,
                             )
@@ -474,12 +483,13 @@ private fun SourceSheet(
     }
 }
 
-// ---------- Barra inferior ----------
+// ---------- Barra do topo ----------
 
 @Composable
-private fun BottomBar(
-    pages: List<LocationPageUi>,
+private fun TopBar(
+    state: MainUiState,
     current: Int,
+    onOpenSource: () -> Unit,
     onOpenMap: () -> Unit,
     onOpenLocations: () -> Unit,
     modifier: Modifier = Modifier,
@@ -488,17 +498,22 @@ private fun BottomBar(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .background(Color.Black.copy(alpha = 0.18f))
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .height(52.dp)
-            .padding(horizontal = 8.dp),
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .height(ChipAreaHeight)
+            .padding(start = 16.dp, end = 4.dp),
     ) {
-        IconButton(onClick = onOpenMap) {
-            Icon(Icons.Outlined.Map, contentDescription = "Mapa", tint = Color.White)
+        if (state.pages.size > 1 || state.pages.any { it.isDeviceLocation }) {
+            PageIndicator(state.pages, current)
+            Spacer(Modifier.width(12.dp))
         }
-        Spacer(Modifier.weight(1f))
-        PageIndicator(pages, current)
-        Spacer(Modifier.weight(1f))
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            SourceChip(state.activeModelLabel, onOpenSource)
+        }
+        if (state.pages.isNotEmpty()) {
+            IconButton(onClick = onOpenMap) {
+                Icon(Icons.Outlined.Map, contentDescription = "Mapa de temperaturas", tint = Color.White)
+            }
+        }
         IconButton(onClick = onOpenLocations) {
             Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Localizações", tint = Color.White)
         }

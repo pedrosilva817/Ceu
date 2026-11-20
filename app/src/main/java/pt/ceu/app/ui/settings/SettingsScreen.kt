@@ -70,6 +70,7 @@ import pt.ceu.app.domain.model.ForecastSource
 import pt.ceu.app.domain.model.TemperatureUnit
 import pt.ceu.app.domain.model.ThemePreference
 import pt.ceu.app.domain.model.WindSpeedUnit
+import pt.ceu.app.ui.common.fullLabel
 
 private const val WINDY_KEYS_URL = "https://api.windy.com/keys"
 
@@ -129,7 +130,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
                 source.models.forEach { model ->
                     item(key = "model-${model.source}-${model.id}") {
                         RadioRow(
-                            title = model.displayName,
+                            title = model.fullLabel,
                             subtitle = model.coverage,
                             selected = model == state.defaultModel,
                             enabled = source.isConfigured,

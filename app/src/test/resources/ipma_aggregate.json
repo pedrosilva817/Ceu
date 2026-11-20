@@ -1,0 +1,7 @@
+[
+  {"tMed":"16.0","probabilidadePrecipita":"20.0","idTipoTempo":3,"hR":"70.0","utci":"15.1","ffVento":"12.0","idPeriodo":1,"dataPrev":"2026-11-20T14:00:00","ddVento":"NW","globalIdLocal":1110600,"dataUpdate":"2026-11-20T07:57:34"},
+  {"tMed":"15.5","probabilidadePrecipita":"-99.0","idTipoTempo":9,"hR":"85.0","utci":"14.0","ffVento":"18.0","idPeriodo":1,"dataPrev":"2026-11-20T15:00:00","ddVento":"W","globalIdLocal":1110600,"dataUpdate":"2026-11-20T07:57:34"},
+  {"tMed":"10.1","idTipoTempo":1,"hR":"83.3","utci":"9.4","ffVento":"6.1","probabilidadePrecipita":"0.0","idPeriodo":3,"dataPrev":"2026-11-21T03:00:00","ddVento":"NE","globalIdLocal":1110600},
+  {"tMin":"12.9","idFfxVento":2,"tMax":"17.5","iUv":"1.9","idTipoTempo":3,"probabilidadePrecipita":"33.0","idPeriodo":24,"dataPrev":"2026-11-20T00:00:00","ddVento":"S","globalIdLocal":1110600},
+  {"tMin":"9.0","idFfxVento":1,"tMax":"16.0","iUv":"2.2","idTipoTempo":1,"probabilidadePrecipita":"0.0","idPeriodo":24,"dataPrev":"2026-11-21T00:00:00","ddVento":"N","globalIdLocal":1110600}
+]

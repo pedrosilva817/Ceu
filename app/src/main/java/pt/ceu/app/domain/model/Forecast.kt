@@ -22,7 +22,7 @@ data class Forecast(
     val timeZone: ZoneId,
     val fetchedAt: Instant,
     val current: CurrentConditions,
-    /** Até 48 h, a começar na hora atual. */
+    /** Até 10 dias (o que a fonte tiver), a começar na hora atual. */
     val hourly: List<HourlyForecast>,
     /** Até 10 dias, a começar hoje (data local da localização). */
     val daily: List<DailyForecast>,

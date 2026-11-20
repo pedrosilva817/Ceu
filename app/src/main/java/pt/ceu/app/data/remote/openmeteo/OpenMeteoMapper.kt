@@ -30,7 +30,8 @@ class OpenMeteoMapper @Inject constructor() {
         response: OpenMeteoResponse,
         modelId: String,
         now: Instant = Instant.now(),
-        hourlyHours: Long = 48,
+        /** 10 dias: o cartão principal mostra 24 h, a folha de cada dia usa o resto. */
+        hourlyHours: Long = 240,
         /**
          * Pedido com vários modelos: a Open-Meteo devolve o bloco "current" uma só vez e sem sufixo
          * de modelo, por isso não serve para distinguir modelos; usa-se a hora mais próxima de cada um.

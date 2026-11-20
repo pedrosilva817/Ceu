@@ -22,6 +22,9 @@ sealed class WeatherError(message: String, cause: Throwable? = null) : Exception
     class InvalidApiKey(detail: String? = null) :
         WeatherError("A chave da Windy é inválida ou não dá acesso a este modelo." + detail.suffix())
 
+    class OutsideCoverage(sourceName: String) :
+        WeatherError("O $sourceName só tem previsões para Portugal (continente, Madeira e Açores). Escolha outra fonte para esta localização.")
+
     class RateLimited :
         WeatherError("Foi excedido o limite de pedidos da fonte. Tenta novamente mais tarde.")
 
