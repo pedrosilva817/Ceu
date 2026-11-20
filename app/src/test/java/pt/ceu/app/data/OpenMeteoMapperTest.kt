@@ -88,6 +88,20 @@ class OpenMeteoMapperTest {
     }
 
     @Test
+    fun `em pedidos multi-modelo o bloco current sem sufixo é ignorado`() {
+        // Simula a resposta real: "current" sem sufixo junto com colunas horárias por modelo.
+        val single = response("openmeteo_single.json")
+        val multi = single.copy(
+            hourly = response("openmeteo_multi.json").hourly,
+            daily = response("openmeteo_multi.json").daily,
+        )
+        val gfs = mapper.map(multi, "gfs_seamless", now, multiModel = true)
+        assertEquals(16.0, gfs.current.temperatureC, 0.001) // valor horário do GFS, não os 15,2 do "current"
+        val ecmwf = mapper.map(multi, "ecmwf_ifs025", now, multiModel = true)
+        assertEquals(14.0, ecmwf.current.temperatureC, 0.001)
+    }
+
+    @Test
     fun `previsão sobrevive à ida e volta pela cache`() {
         val f = mapper.map(response("openmeteo_single.json"), "best_match", now)
         val encoded = TestResources.json.encodeToString(Forecast.serializer(), f)

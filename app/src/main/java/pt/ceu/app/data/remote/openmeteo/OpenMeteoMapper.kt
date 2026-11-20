@@ -31,6 +31,11 @@ class OpenMeteoMapper @Inject constructor() {
         modelId: String,
         now: Instant = Instant.now(),
         hourlyHours: Long = 48,
+        /**
+         * Pedido com vários modelos: a Open-Meteo devolve o bloco "current" uma só vez e sem sufixo
+         * de modelo, por isso não serve para distinguir modelos; usa-se a hora mais próxima de cada um.
+         */
+        multiModel: Boolean = false,
     ): Forecast {
         val zone = response.zone()
         val lat = response.latitude
@@ -44,7 +49,8 @@ class OpenMeteoMapper @Inject constructor() {
         val hourly = allHourly.filter { !it.time.isBefore(hourStart) && it.time.isBefore(windowEnd) }
 
         val daily = response.daily?.let { parseDaily(Columns(it, modelId), zone) }.orEmpty()
-        val current = parseCurrent(response.current?.let { Columns(it, modelId) }, allHourly, now)
+        val currentBlock = if (multiModel) null else response.current
+        val current = parseCurrent(currentBlock?.let { Columns(it, modelId) }, allHourly, now)
 
         return Forecast(
             latitude = lat,

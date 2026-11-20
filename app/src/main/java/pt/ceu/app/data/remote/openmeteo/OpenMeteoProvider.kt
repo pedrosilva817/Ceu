@@ -45,7 +45,7 @@ class OpenMeteoProvider @Inject constructor(
         }
         val now = Instant.now()
         return models.associateWith { model ->
-            response.mapCatching { r -> safeApiCall { mapper.map(r, model.id, now) } }
+            response.mapCatching { r -> safeApiCall { mapper.map(r, model.id, now, multiModel = models.size > 1) } }
         }
     }
 }
