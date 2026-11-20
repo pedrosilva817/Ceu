@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Céu</string>
+    <string name="widget_name">Céu — tempo atual</string>
+    <string name="widget_description">Temperatura e condição atuais da primeira localização.</string>
+</resources>

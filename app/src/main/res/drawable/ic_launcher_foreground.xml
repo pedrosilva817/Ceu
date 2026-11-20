@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone próprio: sol a espreitar por trás de uma nuvem arredondada. Área segura de 66dp ao centro. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Sol -->
+    <path
+        android:fillColor="#FFFFD25A"
+        android:pathData="M46,48m-14,0a14,14 0,1 1,28 0a14,14 0,1 1,-28 0" />
+    <!-- Nuvem -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M42,74 L72,74 A10,10 0,0 0,72 54 A13,13 0,0 0,47.5 57.5 A8.5,8.5 0,0 0,42 74 Z" />
+</vector>

@@ -1,0 +1,26 @@
+{
+  "latitude": 38.72,
+  "longitude": -9.14,
+  "utc_offset_seconds": 0,
+  "timezone": "Europe/Lisbon",
+  "hourly": {
+    "time": [1795168800, 1795172400],
+    "temperature_2m_ecmwf_ifs025": [14.0, 15.0],
+    "temperature_2m_gfs_seamless": [16.0, null],
+    "weather_code_ecmwf_ifs025": [0, 1],
+    "weather_code_gfs_seamless": [63, null],
+    "precipitation_ecmwf_ifs025": [0.0, 0.0],
+    "precipitation_gfs_seamless": [2.1, null],
+    "is_day_ecmwf_ifs025": [1, 1],
+    "is_day_gfs_seamless": [1, null]
+  },
+  "daily": {
+    "time": [1795132800, 1795219200],
+    "temperature_2m_max_ecmwf_ifs025": [18.0, 19.0],
+    "temperature_2m_min_ecmwf_ifs025": [9.0, 10.0],
+    "weather_code_ecmwf_ifs025": [1, 2],
+    "temperature_2m_max_gfs_seamless": [20.0, null],
+    "temperature_2m_min_gfs_seamless": [11.0, null],
+    "weather_code_gfs_seamless": [63, null]
+  }
+}

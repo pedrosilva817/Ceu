@@ -1,0 +1,6 @@
+# Copia este ficheiro para local.properties (que não é versionado).
+# O Android Studio preenche sdk.dir automaticamente.
+sdk.dir=C\:\\Users\\<utilizador>\\AppData\\Local\\Android\\Sdk
+
+# Chave opcional da Windy Point Forecast API. Também pode ser introduzida nas Definições da app.
+windy.api.key=
