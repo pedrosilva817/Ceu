@@ -25,6 +25,7 @@ class OpenMeteoProvider @Inject constructor(
         WeatherModel(source, "gfs_seamless", "GFS", "NOAA, global"),
         WeatherModel(source, "icon_seamless", "ICON", "DWD, global com detalhe na Europa"),
         WeatherModel(source, "meteofrance_seamless", "Météo-France", "ARPEGE/AROME, ~4 dias"),
+        WeatherModel(source, "gem_seamless", "GEM", "Canadá (ECCC), global"),
     )
 
     override suspend fun getForecast(lat: Double, lon: Double, model: WeatherModel, timeZone: ZoneId?): Forecast =
