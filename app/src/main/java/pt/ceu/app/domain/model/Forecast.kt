@@ -66,6 +66,10 @@ data class HourlyForecast(
     val cloudCoverPct: Int? = null,
     val visibilityKm: Double? = null,
     val uvIndex: Double? = null,
+    /** Previsão combinada: diferença entre o modelo mais quente e o mais frio (°C). */
+    val temperatureSpreadC: Double? = null,
+    /** Previsão combinada: quantos modelos contribuíram. */
+    val modelCount: Int? = null,
 )
 
 @Serializable
@@ -81,4 +85,8 @@ data class DailyForecast(
     val uvIndexMax: Double? = null,
     val windSpeedMaxKmh: Double? = null,
     val windGustMaxKmh: Double? = null,
+    /** Previsão combinada: maior diferença entre modelos nas máximas ou mínimas (°C). */
+    val temperatureSpreadC: Double? = null,
+    /** Previsão combinada: quantos modelos contribuíram. */
+    val modelCount: Int? = null,
 )

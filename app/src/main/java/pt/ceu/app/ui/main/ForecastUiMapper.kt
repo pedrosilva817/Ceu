@@ -175,6 +175,15 @@ class ForecastUiMapper(
                 add("Sol" to parts.joinToString(" · ").replaceFirstChar { it.uppercase() })
             }
             d.uvIndexMax?.let { add("Índice UV máximo" to it.roundToInt().toString()) }
+            d.temperatureSpreadC?.let { spread ->
+                val level = when {
+                    spread < 2.0 -> "Boa"
+                    spread < 4.0 -> "Razoável"
+                    else -> "Fraca"
+                }
+                val count = d.modelCount?.let { " · $it modelos" }.orEmpty()
+                add("Concordância dos modelos" to "$level (diferença de ${fmt.tempDelta(spread)})$count")
+            }
         }
         return DayDetailUi(
             title = TimeFormat.dayTitle(d.date, today),

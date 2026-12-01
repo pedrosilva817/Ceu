@@ -201,12 +201,10 @@ class ComparisonViewModel @Inject constructor(
     }
 
     private fun defaultSelection(active: WeatherModel, availability: List<SourceAvailability>): List<String> {
-        val openMeteo = availability.firstOrNull { it.source == ForecastSource.OPEN_METEO }?.models.orEmpty()
-        val preferred = listOf("ecmwf_ifs025", "gfs_seamless", "icon_seamless")
-            .mapNotNull { id -> openMeteo.firstOrNull { it.id == id } }
-        val configured = availability.filter { it.isConfigured }.map { it.source }.toSet()
+        // A combinada da Open-Meteo e o modelo principal de cada outra fonte configurada.
+        val configured = availability.filter { it.isConfigured }
+        val preferred = configured.sortedBy { it.source != ForecastSource.OPEN_METEO }.mapNotNull { it.models.firstOrNull() }
         return (listOf(active) + preferred)
-            .filter { it.source in configured && it.id != "best_match" || it == active }
             .map { it.key }
             .distinct()
             .take(MAX_MODELS)

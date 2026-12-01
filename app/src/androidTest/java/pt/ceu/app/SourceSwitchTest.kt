@@ -30,8 +30,8 @@ class SourceSwitchTest {
     @get:Rule
     val rule = createComposeRule()
 
-    private val best = WeatherModel(ForecastSource.OPEN_METEO, "best_match", "Automático")
-    private val gfs = WeatherModel(ForecastSource.OPEN_METEO, "gfs_seamless", "GFS")
+    private val best = WeatherModel(ForecastSource.OPEN_METEO, "blend", "Combinado")
+    private val ipma = WeatherModel(ForecastSource.IPMA, "ipma", "IPMA")
     private val windyGfs = WeatherModel(ForecastSource.WINDY, "gfs", "GFS")
 
     private fun state(active: WeatherModel, windyEnabled: Boolean) = MainUiState(
@@ -40,7 +40,8 @@ class SourceSwitchTest {
         activeModel = active,
         activeModelLabel = active.fullLabel,
         sources = listOf(
-            SourceOptionUi(ForecastSource.OPEN_METEO, "Open-Meteo", listOf(best, gfs), enabled = true, hint = null),
+            SourceOptionUi(ForecastSource.OPEN_METEO, "Open-Meteo", listOf(best), enabled = true, hint = null),
+            SourceOptionUi(ForecastSource.IPMA, "IPMA", listOf(ipma), enabled = true, hint = null),
             SourceOptionUi(
                 ForecastSource.WINDY,
                 "Windy",
@@ -68,17 +69,17 @@ class SourceSwitchTest {
             }
         }
 
-        rule.onNodeWithText("Open-Meteo Automático").assertIsDisplayed()
+        rule.onNodeWithText("Open-Meteo Combinado").assertIsDisplayed()
         rule.onNodeWithTag("source_chip").performClick()
 
         // A Windy sem chave aparece mas não pode ser escolhida.
         rule.onNodeWithTag("model_WINDY_gfs").assertIsNotEnabled()
 
-        rule.onNodeWithTag("model_OPEN_METEO_gfs_seamless").performClick()
+        rule.onNodeWithTag("model_IPMA_ipma").performClick()
         rule.waitForIdle()
 
-        assertEquals(gfs, selected)
-        rule.onNodeWithText("Open-Meteo GFS").assertIsDisplayed()
+        assertEquals(ipma, selected)
+        rule.onNodeWithText("IPMA").assertIsDisplayed()
     }
 
     @Test
