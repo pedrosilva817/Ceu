@@ -13,8 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 
 /**
- * Arrastar para reordenar numa LazyColumn, sem bibliotecas externas.
- * O item arrastado segue o dedo; quando o seu centro passa sobre outro item, os dois trocam.
+ * Drag to reorder in a LazyColumn, without external libraries.
+ * The dragged item follows the finger; when its centre passes over another item, the two swap.
  */
 @Stable
 class ReorderState internal constructor(private val listState: LazyListState) {
@@ -42,7 +42,7 @@ class ReorderState internal constructor(private val listState: LazyListState) {
             it.key != key && canMoveTo(it.key) && center > it.offset && center < it.offset + it.size
         } ?: return
         onMove(key, target.key)
-        // Mantém o item debaixo do dedo depois de a lista o mudar de posição.
+        // Keeps the item under the finger after the list moves it.
         offsetY += current.offset - target.offset
     }
 
@@ -70,7 +70,7 @@ fun rememberReorderState(
     return state
 }
 
-/** Aplica-se à pega de arrasto de cada item. */
+/** Applied to each item's drag handle. */
 fun Modifier.reorderHandle(state: ReorderState, key: Any): Modifier = pointerInput(key) {
     detectDragGestures(
         onDragStart = { state.start(key) },

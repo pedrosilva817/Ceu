@@ -21,7 +21,7 @@ object Routes {
     const val COMPARE = "compare/{$ARG_LOCATION_ID}"
     const val MAP = "map/{$ARG_LOCATION_ID}"
 
-    /** -1 = sem localização (o ecrã usa a primeira). */
+    /** -1 = no location (the screen uses the first one). */
     fun compare(locationId: Long?) = "compare/${locationId ?: -1}"
     fun map(locationId: Long?) = "map/${locationId ?: -1}"
 }

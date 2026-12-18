@@ -6,7 +6,7 @@ import kotlinx.serialization.json.JsonObject
 import retrofit2.http.GET
 import retrofit2.http.Query
 
-/** https://open-meteo.com/en/docs — sem chave. Base URL: https://api.open-meteo.com/ */
+/** https://open-meteo.com/en/docs — no key. Base URL: https://api.open-meteo.com/ */
 interface OpenMeteoApi {
     @GET("v1/forecast")
     suspend fun forecast(
@@ -39,8 +39,8 @@ interface OpenMeteoApi {
 }
 
 /**
- * As secções vêm como JsonObject porque, num pedido com vários modelos, cada variável traz o
- * sufixo do modelo (ex. "temperature_2m_gfs_seamless"). O mapper resolve isso.
+ * Sections are kept as JsonObject because, in a multi-model request, each variable carries the
+ * model suffix (e.g. "temperature_2m_gfs_seamless"). The mapper resolves that.
  */
 @Serializable
 data class OpenMeteoResponse(

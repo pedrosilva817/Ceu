@@ -29,9 +29,9 @@ private val LightScheme = lightColorScheme(
 )
 
 /**
- * O ecrã principal desenha sempre sobre um céu em gradiente com texto branco, seja qual for o tema.
- * O tema claro/escuro afeta os ecrãs "normais" (Localizações, Definições, diálogos).
- * Por defeito é escuro.
+ * The main screen always draws on a gradient sky with white text, whatever the theme.
+ * Light/dark theme affects the "regular" screens (Locations, Settings, dialogs).
+ * Dark by default.
  */
 @Composable
 fun CeuTheme(

@@ -30,11 +30,11 @@ class OpenMeteoMapper @Inject constructor() {
         response: OpenMeteoResponse,
         modelId: String,
         now: Instant = Instant.now(),
-        /** 10 dias: o cartão principal mostra 24 h, a folha de cada dia usa o resto. */
+        /** 10 days: the main card shows 24 h, each day's sheet uses the rest. */
         hourlyHours: Long = 240,
         /**
-         * Pedido com vários modelos: a Open-Meteo devolve o bloco "current" uma só vez e sem sufixo
-         * de modelo, por isso não serve para distinguir modelos; usa-se a hora mais próxima de cada um.
+         * Multi-model request: Open-Meteo returns the "current" block only once and without a model
+         * suffix, so it cannot tell models apart; the nearest hour of each model is used instead.
          */
         multiModel: Boolean = false,
     ): Forecast {
@@ -141,7 +141,7 @@ class OpenMeteoMapper @Inject constructor() {
         }
     }
 
-    /** Usa o bloco "current"; o que lá faltar (orvalho, visibilidade, UV) vem da hora mais próxima. */
+    /** Uses the "current" block; whatever it lacks (dew point, visibility, UV) comes from the nearest hour. */
     private fun parseCurrent(c: Columns?, hourly: List<HourlyForecast>, now: Instant): CurrentConditions {
         val nearest = hourly.minBy { abs(Duration.between(it.time, now).seconds) }
         val temp = c?.scalar("temperature_2m")
@@ -176,7 +176,7 @@ class OpenMeteoMapper @Inject constructor() {
     private fun OpenMeteoResponse.zone(): ZoneId =
         timezone?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneOffset.ofTotalSeconds(utcOffsetSeconds)
 
-    /** Acesso a colunas com ou sem sufixo de modelo. */
+    /** Column access with or without a model suffix. */
     private class Columns(private val obj: JsonObject, private val modelId: String) {
         private fun element(name: String) = obj["${name}_$modelId"] ?: obj[name]
 

@@ -24,7 +24,7 @@ import pt.ceu.app.domain.model.Forecast
 import pt.ceu.app.domain.model.SavedLocation
 import pt.ceu.app.domain.util.RainAlertRules
 
-/** Notificação "Chuva prevista" (opcional, ativada nas Definições). */
+/** "Rain expected" notification (optional, enabled in Settings). */
 @Singleton
 class RainAlertNotifier @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -43,8 +43,8 @@ class RainAlertNotifier @Inject constructor(
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
 
-    /** Notifica no máximo uma vez por localização e hora prevista. */
-    @SuppressLint("MissingPermission") // verificado em canNotify()
+    /** Notifies at most once per location and forecast hour. */
+    @SuppressLint("MissingPermission") // checked in canNotify()
     fun notifyIfNeeded(location: SavedLocation, forecast: Forecast, now: Instant = Instant.now()) {
         if (!canNotify()) return
         val hour = RainAlertRules.upcomingRain(forecast, now) ?: return

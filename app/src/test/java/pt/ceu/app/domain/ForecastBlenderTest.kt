@@ -48,7 +48,7 @@ class ForecastBlenderTest {
         ForecastBlender.blend(members.toList(), "blend", now) { id, _ -> weights.getValue(id) }
 
     @Test
-    fun `temperatura é a média ponderada e a dispersão é registada`() {
+    fun `temperature is the weighted mean and the spread is recorded`() {
         val f = blend(
             Member("a", forecast("a", listOf(hour(t0, 10.0)))),
             Member("b", forecast("b", listOf(hour(t0, 16.0)))),
@@ -61,13 +61,13 @@ class ForecastBlenderTest {
     }
 
     @Test
-    fun `chuva decide-se pela maioria ponderada e dá a probabilidade`() {
+    fun `rain is decided by weighted majority and gives the probability`() {
         val f = blend(
             Member("a", forecast("a", listOf(hour(t0, 10.0, WeatherCondition.RAIN, precip = 1.2)))),
             Member("b", forecast("b", listOf(hour(t0, 10.0, WeatherCondition.CLOUDY)))),
             Member("c", forecast("c", listOf(hour(t0, 10.0, WeatherCondition.PARTLY_CLOUDY)))),
         )
-        // "a" pesa 2 de 4: metade chove → chuva, 50%.
+        // "a" weighs 2 of 4: half say rain → rain, 50%.
         assertEquals(WeatherCondition.RAIN, f.hourly[0].condition)
         assertEquals(50, f.hourly[0].precipitationProbability)
 
@@ -80,7 +80,7 @@ class ForecastBlenderTest {
     }
 
     @Test
-    fun `direção do vento usa média vetorial (350° e 10° dão norte)`() {
+    fun `wind direction uses a vector mean (350° and 10° give north)`() {
         val f = blend(
             Member("b", forecast("b", listOf(hour(t0, 10.0, windDir = 350.0)))),
             Member("c", forecast("c", listOf(hour(t0, 10.0, windDir = 10.0)))),
@@ -90,7 +90,7 @@ class ForecastBlenderTest {
     }
 
     @Test
-    fun `modelo mais curto deixa de contar quando acaba`() {
+    fun `a shorter model stops counting when its data ends`() {
         val f = blend(
             Member("a", forecast("a", listOf(hour(t0, 10.0)))),
             Member("b", forecast("b", listOf(hour(t0, 16.0), hour(t1, 20.0)))),
@@ -102,7 +102,7 @@ class ForecastBlenderTest {
     }
 
     @Test
-    fun `diária combina máximas, mínimas e concordância`() {
+    fun `daily blends highs, lows and agreement`() {
         val day = LocalDate.of(2026, 12, 1)
         fun d(min: Double, max: Double, rain: Double) =
             DailyForecast(day, min, max, WeatherCondition.CLOUDY, precipitationSumMm = rain)

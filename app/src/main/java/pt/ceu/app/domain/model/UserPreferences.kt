@@ -8,7 +8,7 @@ enum class ThemePreference { SYSTEM, LIGHT, DARK }
 
 data class UserPreferences(
     val defaultSource: ForecastSource = ForecastSource.OPEN_METEO,
-    /** Nulo = modelo por defeito da fonte. */
+    /** Null = the source's default model. */
     val defaultModelId: String? = null,
     val temperatureUnit: TemperatureUnit = TemperatureUnit.CELSIUS,
     val windSpeedUnit: WindSpeedUnit = WindSpeedUnit.KMH,

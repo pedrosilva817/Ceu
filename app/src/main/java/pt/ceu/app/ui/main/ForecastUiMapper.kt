@@ -17,7 +17,7 @@ import pt.ceu.app.ui.common.TimeFormat
 import pt.ceu.app.ui.common.UnitFormatter
 import pt.ceu.app.ui.common.skyKindOf
 
-/** Converte [Forecast] no estado do ecrã principal. Sem Android: testável na JVM. */
+/** Converts a [Forecast] into the main screen state. No Android: testable on the JVM. */
 class ForecastUiMapper(
     private val fmt: UnitFormatter,
     private val now: Instant,
@@ -52,12 +52,12 @@ class ForecastUiMapper(
         )
     }
 
-    // ---------- Horária ----------
+    // ---------- Hourly ----------
 
     internal fun hourlyItems(forecast: Forecast, zone: ZoneId): List<HourlyItemUi> =
         itemsFor(forecast, forecast.hourly.take(hourlyCount), zone)
 
-    /** Itens (horas + nascer/pôr do sol) para uma lista de horas; a hora atual chama-se "Agora". */
+    /** Items (hours + sunrise/sunset) for a list of hours; the current hour is called "Agora" (now). */
     private fun itemsFor(forecast: Forecast, hours: List<HourlyForecast>, zone: ZoneId): List<HourlyItemUi> {
         if (hours.isEmpty()) return emptyList()
         val sunEvents = forecast.daily
@@ -118,7 +118,7 @@ class ForecastUiMapper(
         return "${condition.label} durante o resto do dia."
     }
 
-    // ---------- Diária ----------
+    // ---------- Daily ----------
 
     internal fun dailyRows(forecast: Forecast, today: LocalDate): List<DailyRowUi> {
         val days = forecast.daily
@@ -193,7 +193,7 @@ class ForecastUiMapper(
         )
     }
 
-    // ---------- Cartões ----------
+    // ---------- Cards ----------
 
     private fun details(forecast: Forecast, todayDaily: DailyForecast?, zone: ZoneId, today: LocalDate): DetailsUi {
         val cur = forecast.current

@@ -2,7 +2,7 @@ package pt.ceu.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-/** Gradientes de fundo por condição/hora (de cima para baixo). Paleta própria. */
+/** Background gradients by condition/time of day (top to bottom). Original palette. */
 object SkyColors {
     val ClearDay = listOf(Color(0xFF2E6FC8), Color(0xFF5A9BE0), Color(0xFF8CC2F0))
     val ClearNight = listOf(Color(0xFF0A1027), Color(0xFF16224A), Color(0xFF283A6B))
@@ -15,7 +15,7 @@ object SkyColors {
     val Sunset = listOf(Color(0xFF3B4E8C), Color(0xFFB0698A), Color(0xFFF0A27A))
 }
 
-/** Cartões em "vidro fosco". */
+/** "Frosted glass" cards. */
 object GlassColors {
     val Fill = Color.White.copy(alpha = 0.14f)
     val FillDim = Color.Black.copy(alpha = 0.18f)
@@ -29,7 +29,7 @@ object TextColors {
     val Tertiary = Color.White.copy(alpha = 0.55f)
 }
 
-/** Escala de temperatura das barras da previsão a 10 dias (°C → cor). */
+/** Temperature scale for the 10-day forecast bars (°C → colour). */
 val TemperatureStops = listOf(
     -10f to Color(0xFF7B6CF6),
     0f to Color(0xFF4AA3F0),

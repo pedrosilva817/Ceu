@@ -60,7 +60,7 @@ import pt.ceu.app.ui.common.skyKindOf
 import pt.ceu.app.ui.components.drawWeatherIcon
 import pt.ceu.app.ui.components.skyColors
 
-/** Widget de ecrã inicial: primeira localização, temperatura atual e condição (dados da cache). */
+/** Home screen widget: first location, current temperature and condition (cached data). */
 class CeuWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -144,7 +144,7 @@ class CeuWidget : GlanceAppWidget() {
         }
     }
 
-    /** Reaproveita os ícones da app (desenhados em DrawScope) como bitmap. */
+    /** Reuses the app's icons (drawn in a DrawScope) as a bitmap. */
     private fun iconBitmap(condition: WeatherCondition, isDay: Boolean, px: Int = 96): Bitmap {
         val image = ImageBitmap(px, px)
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(px.toFloat(), px.toFloat())) {

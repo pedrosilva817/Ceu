@@ -10,15 +10,15 @@ import kotlin.math.roundToLong
 import kotlin.math.sin
 
 /**
- * Nascer e pôr do sol pela equação do nascer do sol (precisão de ~1–2 min em latitudes médias).
- * Usado para fontes que não devolvem estes dados (Windy) e para decidir dia/noite.
+ * Sunrise and sunset from the sunrise equation (~1–2 min accuracy at mid latitudes).
+ * Used for sources that do not return them (Windy) and to decide day/night.
  */
 object SunCalculator {
 
     data class SunTimes(
         val sunrise: Instant?,
         val sunset: Instant?,
-        /** Só relevante quando não há nascer/pôr: true = sol sempre acima do horizonte. */
+        /** Only relevant when there is no sunrise/sunset: true = sun always above the horizon. */
         val polarDay: Boolean = false,
     )
 

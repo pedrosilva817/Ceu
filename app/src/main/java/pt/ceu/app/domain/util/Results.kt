@@ -3,8 +3,8 @@ package pt.ceu.app.domain.util
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * Como runCatching, mas sem engolir o cancelamento de corrotinas.
- * É inline, por isso o bloco pode chamar funções suspend quando usado em contexto suspend.
+ * Like runCatching, but without swallowing coroutine cancellation.
+ * It is inline, so the block can call suspend functions when used in a suspend context.
  */
 inline fun <T> suspendRunCatching(block: () -> T): Result<T> =
     try {

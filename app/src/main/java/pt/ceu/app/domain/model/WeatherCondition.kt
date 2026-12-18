@@ -1,6 +1,6 @@
 package pt.ceu.app.domain.model
 
-/** Condições normalizadas. [severity] serve para escolher a condição representativa de um dia. */
+/** Normalised conditions. [severity] is used to pick a day's representative condition. */
 enum class WeatherCondition(val label: String, val severity: Int, val isPrecipitation: Boolean) {
     CLEAR("Céu limpo", 0, false),
     MOSTLY_CLEAR("Pouco nublado", 1, false),

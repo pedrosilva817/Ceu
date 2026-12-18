@@ -26,7 +26,7 @@ object NetworkModule {
     @Singleton
     fun provideJson(): Json = Json {
         ignoreUnknownKeys = true
-        encodeDefaults = true // a Windy precisa de "levels" mesmo com o valor por defeito
+        encodeDefaults = true // Windy needs "levels" even with the default value
         explicitNulls = false
         coerceInputValues = true
     }
@@ -38,7 +38,7 @@ object NetworkModule {
         .readTimeout(20, TimeUnit.SECONDS)
         .apply {
             if (BuildConfig.DEBUG) {
-                // BASIC não regista corpos: a chave da Windy (no corpo do POST) nunca vai para o log.
+                // BASIC does not log bodies: the Windy key (in the POST body) never reaches the log.
                 addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
             }
         }

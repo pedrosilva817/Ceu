@@ -26,7 +26,7 @@ data class MapMarkerUi(
     val latitude: Double,
     val longitude: Double,
     val temperature: String?,
-    /** Valor em °C para a cor do marcador. */
+    /** Value in °C for the marker colour. */
     val temperatureC: Double?,
     val condition: WeatherCondition?,
     val isDeviceLocation: Boolean,
@@ -38,7 +38,7 @@ data class MapUiState(
     val markers: List<MapMarkerUi> = emptyList(),
 )
 
-/** Mapa com a temperatura atual de cada localização guardada. */
+/** Map with the current temperature of each saved location. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class MapViewModel @Inject constructor(

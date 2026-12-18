@@ -38,7 +38,7 @@ class RainAlertRulesTest {
     )
 
     @Test
-    fun `avisa a primeira hora com chuva nas próximas 3 h`() {
+    fun `alerts the first rainy hour in the next 3 h`() {
         val f = forecast(
             WeatherCondition.CLOUDY,
             listOf(WeatherCondition.CLOUDY to 10, WeatherCondition.CLOUDY to 20, WeatherCondition.RAIN to 70),
@@ -47,13 +47,13 @@ class RainAlertRulesTest {
     }
 
     @Test
-    fun `probabilidade alta conta mesmo sem condição de chuva`() {
+    fun `high probability counts even without a rain condition`() {
         val f = forecast(WeatherCondition.CLOUDY, listOf(WeatherCondition.CLOUDY to 10, WeatherCondition.CLOUDY to 65))
         assertEquals(Instant.parse("2026-11-20T11:00:00Z"), RainAlertRules.upcomingRain(f, now)?.time)
     }
 
     @Test
-    fun `não avisa se já chove ou se a chuva está fora da janela`() {
+    fun `no alert if already raining or rain is outside the window`() {
         assertNull(RainAlertRules.upcomingRain(forecast(WeatherCondition.RAIN, listOf(WeatherCondition.RAIN to 90)), now))
         val later = forecast(
             WeatherCondition.CLEAR,

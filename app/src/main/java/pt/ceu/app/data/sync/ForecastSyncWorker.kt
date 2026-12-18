@@ -25,8 +25,8 @@ import pt.ceu.app.domain.repository.SettingsRepository
 import pt.ceu.app.domain.util.suspendRunCatching
 
 /**
- * Atualiza em segundo plano a previsão de todas as localizações com a fonte/modelo por defeito.
- * Depois atualiza o widget e, se ativado, avisa de chuva na primeira localização.
+ * Refreshes the forecast of every location in the background with the default source/model.
+ * Then updates the widget and, if enabled, sends a rain alert for the first location.
  */
 @HiltWorker
 class ForecastSyncWorker @AssistedInject constructor(
@@ -50,7 +50,7 @@ class ForecastSyncWorker @AssistedInject constructor(
         forecasts.pruneCache(Duration.ofDays(7))
         widget.update()
 
-        // A primeira localização é a do dispositivo (se existir) ou o primeiro favorito.
+        // The first location is the device's (if any) or the first saved place.
         val primaryForecast = results.firstOrNull()?.getOrNull()
         if (prefs.rainAlertsEnabled && primaryForecast != null) {
             rainAlerts.notifyIfNeeded(saved.first(), primaryForecast)
@@ -68,7 +68,7 @@ class ForecastSyncWorker @AssistedInject constructor(
     companion object {
         private const val UNIQUE_NAME = "forecast-sync"
 
-        /** A cada 2 h (o sistema pode adiar), só com rede. */
+        /** Every 2 h (the system may defer it), only with network. */
         fun schedule(context: Context) {
             val request = PeriodicWorkRequestBuilder<ForecastSyncWorker>(2, TimeUnit.HOURS, 30, TimeUnit.MINUTES)
                 .setConstraints(

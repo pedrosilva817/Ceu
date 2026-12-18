@@ -58,7 +58,7 @@ import pt.ceu.app.ui.theme.TextColors
 private val BigValue = TextStyle(fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Normal, color = TextColors.Primary)
 private val Detail = TextStyle(fontSize = 13.sp, lineHeight = 17.sp, color = TextColors.Primary)
 
-/** Grelha de 2 colunas com cartões quadrados. Só entram os cartões com dados. */
+/** Two-column grid of square cards. Only cards with data are included. */
 @Composable
 fun DetailsGrid(details: DetailsUi, modifier: Modifier = Modifier) {
     val cards = buildList<@Composable (Modifier) -> Unit> {
@@ -142,7 +142,7 @@ private fun SunCard(sun: SunUi, modifier: Modifier) {
         Canvas(Modifier.fillMaxWidth().weight(1f)) {
             val horizon = size.height * 0.62f
             val amp = size.height * 0.36f
-            // Curva do sol ao longo do dia: máximo ao meio-dia solar, entre nascer e pôr.
+            // Sun path over the day: highest at solar noon, between sunrise and sunset.
             val noon = (sun.sunriseOfDay + sun.sunsetOfDay) / 2f
             fun y(x: Float) = horizon - amp * cos(2 * PI.toFloat() * (x - noon)).let { (it - cos(PI.toFloat() * (sun.sunsetOfDay - sun.sunriseOfDay))) / 1.4f }
             val path = Path()
@@ -179,7 +179,7 @@ private fun WindCard(wind: WindUi, modifier: Modifier) {
             Canvas(Modifier.fillMaxSize()) {
                 val r = size.minDimension / 2f * 0.92f
                 val c = center
-                // Marcas
+                // Ticks
                 for (i in 0 until 72) {
                     val a = Math.toRadians(i * 5.0).toFloat()
                     val major = i % 18 == 0
@@ -197,7 +197,7 @@ private fun WindCard(wind: WindUi, modifier: Modifier) {
                     val pos = Offset(c.x + r * 0.68f * sin(a), c.y - r * 0.68f * cos(a))
                     drawText(layout, topLeft = Offset(pos.x - layout.size.width / 2f, pos.y - layout.size.height / 2f))
                 }
-                // Seta: aponta para onde o vento sopra (direção de origem + 180°).
+                // Arrow: points where the wind blows to (direction of origin + 180°).
                 wind.directionDeg?.let { from ->
                     rotate(from + 180f, c) {
                         drawLine(Color.White, Offset(c.x, c.y + r * 0.78f), Offset(c.x, c.y - r * 0.72f), 2.dp.toPx(), StrokeCap.Round)
@@ -242,7 +242,7 @@ private fun PressureCard(p: PressureUi, modifier: Modifier) {
                 val topLeft = Offset((size.width - d) / 2, (size.height - d) / 2)
                 val start = 135f
                 val sweep = 270f
-                // Marcas do arco
+                // Arc ticks
                 for (i in 0..40) {
                     val a = Math.toRadians((start + sweep * i / 40f).toDouble())
                     val r = d / 2

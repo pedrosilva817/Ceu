@@ -72,7 +72,7 @@ class LocationRepositoryImpl @Inject constructor(
             country = fix.country,
             latitude = fix.latitude,
             longitude = fix.longitude,
-            // A posição do dispositivo está, por definição, no fuso do dispositivo.
+            // The device position is, by definition, in the device's time zone.
             timeZone = ZoneId.systemDefault().id,
             isDeviceLocation = true,
             sortOrder = -1,

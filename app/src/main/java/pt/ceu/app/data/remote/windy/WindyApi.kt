@@ -9,9 +9,9 @@ import retrofit2.http.POST
  * Windy Point Forecast API v2 — https://api.windy.com/point-forecast/docs
  * Base URL: https://api.windy.com/
  *
- * A resposta tem "ts" (ms), "units" e uma série por parâmetro com o sufixo do nível,
- * ex. "temp-surface", "wind_u-surface", "past3hprecip-surface". Fica como JsonObject
- * porque as chaves dependem dos parâmetros e do modelo.
+ * The response has "ts" (ms), "units" and one series per parameter with the level suffix,
+ * e.g. "temp-surface", "wind_u-surface", "past3hprecip-surface". It is kept as a JsonObject
+ * because the keys depend on the parameters and the model.
  */
 interface WindyApi {
     @POST("api/point-forecast/v2")
@@ -29,7 +29,7 @@ data class WindyRequest(
 )
 
 object WindyParameters {
-    /** Conjunto completo; nem todos os modelos têm todos. */
+    /** Full set; not every model has all of them. */
     val FULL = listOf(
         "temp", "dewpoint", "rh", "pressure",
         "precip", "convPrecip", "ptype", "cape",
@@ -37,7 +37,7 @@ object WindyParameters {
         "lclouds", "mclouds", "hclouds",
     )
 
-    /** Conjunto mínimo, usado se o modelo rejeitar algum parâmetro do conjunto completo. */
+    /** Minimal set, used if the model rejects a parameter from the full set. */
     val CORE = listOf(
         "temp", "dewpoint", "rh", "pressure",
         "precip", "wind", "windGust",

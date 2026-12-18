@@ -30,7 +30,7 @@ class IpmaMapperTest {
     )
 
     @Test
-    fun `junta horária e de 3 em 3 horas, sem valores -99`() {
+    fun `merges hourly and 3-hourly data, without -99 values`() {
         val f = forecast()
         assertEquals(ForecastSource.IPMA, f.source)
         assertEquals(3, f.hourly.size)
@@ -40,13 +40,13 @@ class IpmaMapperTest {
         assertEquals(20, f.hourly[0].precipitationProbability)
         assertEquals(315.0, f.hourly[0].windDirectionDeg!!, 1e-9)
         assertEquals(12.0, f.hourly[0].windSpeedKmh!!, 1e-9)
-        assertNull(f.hourly[1].precipitationProbability) // "-99.0" = sem dado
+        assertNull(f.hourly[1].precipitationProbability) // "-99.0" = no data
         assertEquals(WeatherCondition.RAIN, f.hourly[1].condition)
         assertEquals(Instant.parse("2026-11-21T03:00:00Z"), f.hourly[2].time)
     }
 
     @Test
-    fun `atual vem da hora mais próxima, com sensação térmica UTCI`() {
+    fun `current comes from the nearest hour, with UTCI feels-like`() {
         val c = forecast().current
         assertEquals(16.0, c.temperatureC, 1e-9)
         assertEquals(15.1, c.apparentTemperatureC!!, 1e-9)
@@ -55,7 +55,7 @@ class IpmaMapperTest {
     }
 
     @Test
-    fun `diária com mínimas, máximas, UV e sol calculado`() {
+    fun `daily with lows, highs, UV and calculated sun times`() {
         val days = forecast().daily
         assertEquals(2, days.size)
         assertEquals(LocalDate.of(2026, 11, 20), days[0].date)
@@ -69,7 +69,7 @@ class IpmaMapperTest {
     }
 
     @Test
-    fun `tipos de tempo do IPMA`() {
+    fun `IPMA weather types`() {
         assertEquals(WeatherCondition.THUNDERSTORM, IpmaMapper.condition(23))
         assertEquals(WeatherCondition.FOG, IpmaMapper.condition(17))
         assertEquals(WeatherCondition.DRIZZLE, IpmaMapper.condition(15))
@@ -77,7 +77,7 @@ class IpmaMapperTest {
     }
 
     @Test
-    fun `distância entre Lisboa e Porto`() {
+    fun `distance between Lisbon and Porto`() {
         val km = IpmaProvider.distanceKm(38.7660, -9.1286, 41.1580, -8.6294)
         assertTrue("obtido $km", km in 260.0..290.0)
     }

@@ -108,7 +108,7 @@ fun MainScreen(
     }
     var askedOnce by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.isEmpty) {
-        // Primeira utilização sem localizações: pede a localização, como a app de referência.
+        // First use with no locations: ask for location access.
         if (state.isEmpty && !askedOnce) {
             askedOnce = true
             permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
@@ -127,7 +127,7 @@ fun MainScreen(
     )
 }
 
-/** Versão sem ViewModel (usada nos testes de UI e nas pré-visualizações). */
+/** Version without a ViewModel (used by UI tests and previews). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainContent(
@@ -147,7 +147,7 @@ fun MainContent(
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage }.collect { onPageChanged(it) }
     }
-    // ViewModel → Pager (ex. escolha na lista de localizações)
+    // ViewModel → Pager (e.g. a pick in the locations list)
     LaunchedEffect(state.currentPage, state.pages.size) {
         if (state.pages.isNotEmpty() && pagerState.currentPage != state.currentPage) {
             pagerState.animateScrollToPage(state.currentPage)
@@ -172,7 +172,7 @@ fun MainContent(
             }
         }
 
-        // Barra do topo: páginas, fonte, mapa e localizações (nada sobreposto em baixo).
+        // Top bar: pages, source, map and locations (nothing overlaid at the bottom).
         if (!state.isLoading) {
             TopBar(
                 state = state,
@@ -201,7 +201,7 @@ fun MainContent(
     }
 }
 
-// ---------- Página de uma localização ----------
+// ---------- Location page ----------
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -215,7 +215,7 @@ private fun LocationPage(page: LocationPageUi, onRefresh: () -> Unit, onSelectMo
     val compactBottomPx = with(density) { (topInset + ChipAreaHeight + 52.dp).toPx() }
     var selectedDay by rememberSaveable { mutableStateOf<Int?>(null) }
 
-    // 0 = cabeçalho completo; 1 = comprimido no topo.
+    // 0 = full header; 1 = collapsed at the top.
     val collapse by remember {
         derivedStateOf {
             if (listState.firstVisibleItemIndex > 0) 1f
@@ -240,7 +240,7 @@ private fun LocationPage(page: LocationPageUi, onRefresh: () -> Unit, onSelectMo
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .fillMaxSize()
-                    // Os cartões nunca passam por cima da barra do topo nem do cabeçalho comprimido.
+                    // Cards never pass over the top bar or the collapsed header.
                     .drawWithContent {
                         val top = maxOf(topBarBottomPx, compactBottomPx * collapse)
                         clipRect(top = top) { this@drawWithContent.drawContent() }
@@ -377,7 +377,7 @@ private fun ErrorBanner(error: ErrorUi, onRetry: () -> Unit, onSelectModel: (Wea
     }
 }
 
-// ---------- Seletor de fonte ----------
+// ---------- Source picker ----------
 
 @Composable
 private fun SourceChip(label: String, onClick: () -> Unit) {
@@ -483,7 +483,7 @@ private fun SourceSheet(
     }
 }
 
-// ---------- Barra do topo ----------
+// ---------- Top bar ----------
 
 @Composable
 private fun TopBar(
@@ -540,7 +540,7 @@ private fun PageIndicator(pages: List<LocationPageUi>, current: Int) {
     }
 }
 
-// ---------- Sem localizações ----------
+// ---------- No locations ----------
 
 @Composable
 private fun EmptyState(onRequestLocation: () -> Unit, onOpenLocations: () -> Unit) {

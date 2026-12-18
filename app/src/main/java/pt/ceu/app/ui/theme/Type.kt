@@ -7,10 +7,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
-// Roboto (fonte do sistema). Todos os tamanhos em sp para respeitar a escala de texto do utilizador.
+// Roboto (system font). All sizes in sp to follow the user's text scale.
 private val AppFont = FontFamily.SansSerif
 
-/** Temperatura gigante do cabeçalho. */
+/** Large header temperature. */
 val TemperatureHero = TextStyle(
     fontFamily = AppFont,
     fontWeight = FontWeight.Thin,
@@ -20,7 +20,7 @@ val TemperatureHero = TextStyle(
     color = TextColors.Primary,
 )
 
-/** Mini-título dos cartões ("PREVISÃO HORÁRIA"). */
+/** Card mini title ("PREVISÃO HORÁRIA"). */
 val CardCaption = TextStyle(
     fontFamily = AppFont,
     fontWeight = FontWeight.Medium,

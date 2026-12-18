@@ -16,7 +16,7 @@ import pt.ceu.app.ui.theme.CeuTheme
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Barras do sistema transparentes com ícones claros: o fundo principal é sempre um céu.
+        // Transparent system bars with light icons: the main background is always a sky.
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),

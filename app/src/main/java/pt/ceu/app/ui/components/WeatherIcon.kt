@@ -22,8 +22,8 @@ import kotlin.math.sin
 import pt.ceu.app.domain.model.WeatherCondition
 
 /**
- * Ícones de condição desenhados à mão (estilo arredondado e colorido, desenho próprio).
- * Todas as coordenadas são frações do lado do ícone.
+ * Hand-drawn condition icons (rounded, colourful, original design).
+ * All coordinates are fractions of the icon's side.
  */
 @Composable
 fun WeatherIcon(
@@ -143,7 +143,7 @@ private fun DrawScope.drawMoon(center: Offset, radius: Float) {
     drawPath(Path.combine(PathOperation.Difference, disc, bite), IconColors.Moon)
 }
 
-/** Nuvem dentro de uma caixa com canto superior esquerdo (left, top), largura w e altura 0,6·w. */
+/** Cloud inside a box with top-left corner (left, top), width w and height 0.6·w. */
 private fun DrawScope.drawCloud(left: Float, top: Float, w: Float, color: Color) {
     drawRoundRect(
         color = color,

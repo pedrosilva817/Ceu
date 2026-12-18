@@ -16,29 +16,29 @@ import pt.ceu.app.domain.model.HourlyForecast
 import pt.ceu.app.domain.model.WeatherCondition
 
 /**
- * Previsão combinada: média ponderada de vários modelos ("poor man's ensemble"), a mesma ideia
- * que os serviços comerciais usam antes de corrigir com observações.
+ * Blended forecast: a weighted average of several models (a "poor man's ensemble"), the same idea
+ * commercial services use before correcting with observations.
  *
- * - Valores contínuos (temperatura, vento, pressão…): média ponderada.
- * - Direção do vento: média vetorial, pesada também pela velocidade.
- * - Probabilidade de precipitação: fração (ponderada) dos modelos que preveem chuva,
- *   combinada com a probabilidade própria dos modelos que a dão.
- * - Condição: primeiro decide-se "chove ou não" pela maioria ponderada, depois escolhe-se
- *   a condição com mais peso dentro desse grupo.
- * - Dispersão: diferença entre o modelo mais quente e o mais frio, para mostrar a concordância.
+ * - Continuous values (temperature, wind, pressure…): weighted average.
+ * - Wind direction: vector mean, also weighted by speed.
+ * - Precipitation probability: weighted share of models that predict precipitation,
+ *   combined with the models' own probability when they provide one.
+ * - Condition: a weighted majority first decides "wet or dry", then the condition
+ *   with the most weight within that group is chosen.
+ * - Spread: difference between the warmest and the coldest model, to show agreement.
  */
 object ForecastBlender {
 
-    /** Precipitação horária a partir da qual um modelo "prevê chuva". */
+    /** Hourly precipitation from which a model "predicts rain". */
     const val WET_HOUR_MM = 0.1
 
-    /** Precipitação diária a partir da qual um modelo "prevê chuva" nesse dia. */
+    /** Daily precipitation from which a model "predicts rain" on that day. */
     const val WET_DAY_MM = 1.0
 
     data class Member(val modelId: String, val forecast: Forecast)
 
     /**
-     * @param weight peso de um modelo em função das horas de antecedência.
+     * @param weight a model's weight as a function of lead time in hours.
      */
     fun blend(
         members: List<Member>,
@@ -138,7 +138,7 @@ object ForecastBlender {
         )
     }
 
-    /** Média ponderada só dos modelos que têm o valor; nulo se nenhum tem. */
+    /** Weighted average of only the models that have the value; null if none has it. */
     private fun <T> mean(e: List<Weighted<T>>, value: (T) -> Double?): Double? {
         var sum = 0.0
         var weights = 0.0
@@ -159,7 +159,7 @@ object ForecastBlender {
     private fun spread(values: List<Double>): Double? =
         if (values.size > 1) values.max() - values.min() else null
 
-    /** Maioria ponderada entre "chove" e "não chove"; dentro do grupo vencedor, a condição com mais peso. */
+    /** Weighted majority between "wet" and "dry"; within the winning group, the condition with the most weight. */
     private fun condition(e: List<Weighted<WeatherCondition>>, wetShare: Double): WeatherCondition {
         val wet = wetShare >= 0.5
         val group = e.filter { it.v.isPrecipitation == wet }.ifEmpty {
@@ -173,7 +173,7 @@ object ForecastBlender {
             .first().key
     }
 
-    /** Média vetorial (pesa mais o vento mais forte), em graus 0–360. */
+    /** Vector mean (stronger wind weighs more), in degrees 0–360. */
     private fun direction(values: List<Triple<Double?, Double?, Double>>): Double? {
         var x = 0.0
         var y = 0.0

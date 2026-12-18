@@ -440,7 +440,7 @@ private fun LocationCard(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            // Altura mínima fixa, mas cresce com a escala de texto do sistema.
+            // Fixed minimum height, but it grows with the system text scale.
             .heightIn(min = 108.dp)
             .height(IntrinsicSize.Min)
             .clip(CardShape)

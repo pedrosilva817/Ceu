@@ -84,7 +84,7 @@ fun ComparisonContent(
     onToggleModel: (WeatherModel) -> Unit,
     onRetry: () -> Unit,
 ) {
-    // Ecrã sempre escuro, como o principal: o gráfico foi desenhado para fundo escuro.
+    // Always dark, like the main screen: the chart was designed for a dark background.
     val background = SkyColors.ClearNight.first()
     Scaffold(
         containerColor = background,
@@ -254,7 +254,7 @@ private fun AgreementBanner(agreement: AgreementUi) {
     }
 }
 
-/** Legenda com cor, tipo de traço implícito na ordem, e mínimo–máximo de cada modelo (útil também em leitores de ecrã). */
+/** Legend with colour, dash style implied by the order, and each model's min–max (also useful for screen readers). */
 @Composable
 private fun Legend(chart: ChartUi) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

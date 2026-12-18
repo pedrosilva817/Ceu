@@ -3,7 +3,7 @@ package pt.ceu.app.domain.util
 enum class Agreement { AGREE, SOME, LARGE }
 
 data class ComparisonStats(
-    /** Diferença máx−mín entre modelos em cada ponto (null se menos de 2 modelos têm valor). */
+    /** Max−min difference between models at each point (null if fewer than 2 models have a value). */
     val spreads: List<Double?>,
     val maxSpreadIndex: Int?,
     val maxSpread: Double,
@@ -11,13 +11,13 @@ data class ComparisonStats(
     val agreement: Agreement,
 )
 
-/** Mede a divergência entre séries de vários modelos alinhadas no mesmo eixo temporal. */
+/** Measures the divergence between several models' series aligned on the same time axis. */
 object ModelComparison {
 
     /**
-     * @param series uma lista de valores por modelo, todas com o mesmo comprimento (null = sem dado).
-     * @param someThreshold divergência média a partir da qual há "alguma divergência".
-     * @param largeThreshold divergência média a partir da qual há "grande divergência".
+     * @param series one list of values per model, all the same length (null = no data).
+     * @param someThreshold mean divergence from which there is "some divergence".
+     * @param largeThreshold mean divergence from which there is "large divergence".
      */
     fun analyze(series: List<List<Double?>>, someThreshold: Double, largeThreshold: Double): ComparisonStats {
         val length = series.maxOfOrNull { it.size } ?: 0

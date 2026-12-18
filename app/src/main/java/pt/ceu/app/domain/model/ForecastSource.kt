@@ -1,8 +1,8 @@
 package pt.ceu.app.domain.model
 
 /**
- * Fontes de dados. Para acrescentar uma (ex. IPMA, MET Norway): nova entrada aqui,
- * uma implementação de WeatherProvider e um @Binds @IntoMap em ProviderModule. A UI não muda.
+ * Data sources. To add one (e.g. MET Norway): a new entry here,
+ * a WeatherProvider implementation and a @Binds @IntoMap in DataModule. The UI does not change.
  */
 enum class ForecastSource(
     val displayName: String,
@@ -31,18 +31,18 @@ enum class ForecastSource(
     ),
 }
 
-/** Um modelo numérico disponível numa fonte (ex. ECMWF IFS na Open-Meteo, GFS na Windy). */
+/** A numerical model available from a source (e.g. the Open-Meteo blend, GFS on Windy). */
 data class WeatherModel(
     val source: ForecastSource,
     val id: String,
     val displayName: String,
-    /** Nota curta sobre cobertura/resolução, mostrada no seletor. */
+    /** Short note on coverage/resolution, shown in the picker. */
     val coverage: String? = null,
 )
 
 data class SourceAvailability(
     val source: ForecastSource,
     val models: List<WeatherModel>,
-    /** Falso quando falta configuração (ex. chave da Windy). */
+    /** False when configuration is missing (e.g. the Windy key). */
     val isConfigured: Boolean,
 )

@@ -9,9 +9,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
 /**
- * Modelo único de previsão, independente da fonte. Unidades normalizadas:
- * °C, km/h, mm, hPa, km (visibilidade), % (humidade, nebulosidade, probabilidade).
- * Campos nulos = a fonte não fornece esse dado (a UI omite o cartão correspondente).
+ * Source-independent forecast model. Normalised units:
+ * °C, km/h, mm, hPa, km (visibility), % (humidity, cloud cover, probability).
+ * Null fields = the source does not provide that data (the UI hides the matching card).
  */
 @Serializable
 data class Forecast(
@@ -22,9 +22,9 @@ data class Forecast(
     val timeZone: ZoneId,
     val fetchedAt: Instant,
     val current: CurrentConditions,
-    /** Até 10 dias (o que a fonte tiver), a começar na hora atual. */
+    /** Up to 10 days (whatever the source has), starting at the current hour. */
     val hourly: List<HourlyForecast>,
-    /** Até 10 dias, a começar hoje (data local da localização). */
+    /** Up to 10 days, starting today (local date at the location). */
     val daily: List<DailyForecast>,
 )
 
@@ -54,7 +54,7 @@ data class HourlyForecast(
     val condition: WeatherCondition,
     val isDay: Boolean,
     val precipitationProbability: Int? = null,
-    /** Precipitação acumulada no intervalo que termina nesta hora (mm). */
+    /** Precipitation accumulated over the interval ending at this hour (mm). */
     val precipitationMm: Double? = null,
     val apparentTemperatureC: Double? = null,
     val relativeHumidity: Int? = null,
@@ -66,9 +66,9 @@ data class HourlyForecast(
     val cloudCoverPct: Int? = null,
     val visibilityKm: Double? = null,
     val uvIndex: Double? = null,
-    /** Previsão combinada: diferença entre o modelo mais quente e o mais frio (°C). */
+    /** Blended forecast: difference between the warmest and the coldest model (°C). */
     val temperatureSpreadC: Double? = null,
-    /** Previsão combinada: quantos modelos contribuíram. */
+    /** Blended forecast: how many models contributed. */
     val modelCount: Int? = null,
 )
 
@@ -85,8 +85,8 @@ data class DailyForecast(
     val uvIndexMax: Double? = null,
     val windSpeedMaxKmh: Double? = null,
     val windGustMaxKmh: Double? = null,
-    /** Previsão combinada: maior diferença entre modelos nas máximas ou mínimas (°C). */
+    /** Blended forecast: largest difference between models in the highs or lows (°C). */
     val temperatureSpreadC: Double? = null,
-    /** Previsão combinada: quantos modelos contribuíram. */
+    /** Blended forecast: how many models contributed. */
     val modelCount: Int? = null,
 )

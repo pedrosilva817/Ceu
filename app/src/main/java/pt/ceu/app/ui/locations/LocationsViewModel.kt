@@ -63,7 +63,7 @@ data class PlaceResultUi(
 data class LocationCardUi(
     val id: Long,
     val name: String,
-    /** "A minha localização" ou a hora local, como na app de referência. */
+    /** "A minha localização" or the local time. */
     val subtitle: String,
     val localTime: String?,
     val condition: String?,
@@ -75,9 +75,9 @@ data class LocationCardUi(
 )
 
 sealed interface LocationsEvent {
-    /** Voltar ao ecrã principal a mostrar esta localização. */
+    /** Go back to the main screen showing this location. */
     data class Open(val locationId: Long) : LocationsEvent
-    /** Mostrar snackbar "X removida" com "Anular". */
+    /** Show a "X removida" snackbar with "Anular". */
     data class Removed(val name: String) : LocationsEvent
     data class Message(val text: String) : LocationsEvent
 }
@@ -95,7 +95,7 @@ class LocationsViewModel @Inject constructor(
     private val events = Channel<LocationsEvent>(Channel.BUFFERED)
     val eventFlow: Flow<LocationsEvent> = events.receiveAsFlow()
 
-    /** Ordem otimista enquanto o utilizador arrasta; null = usar a da base de dados. */
+    /** Optimistic order while the user drags; null = use the database order. */
     private val pendingOrder = MutableStateFlow<List<Long>?>(null)
     private var lastRemoved: Pair<SavedLocation, List<Long>>? = null
 
@@ -137,7 +137,7 @@ class LocationsViewModel @Inject constructor(
             Quad(a, b, c, d)
         }
             .flatMapLatest { (locations, order, model, prefs) ->
-                // A localização do dispositivo fica sempre em primeiro; as outras seguem a ordem pendente.
+                // The device location always stays first; the others follow the pending order.
                 val ordered = order?.let { ids ->
                     locations.sortedWith(
                         compareBy<SavedLocation>({ !it.isDeviceLocation }, { ids.indexOf(it.id).let { i -> if (i < 0) Int.MAX_VALUE else i } }),
@@ -165,7 +165,7 @@ class LocationsViewModel @Inject constructor(
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LocationsUiState())
 
     init {
-        // Preenche cartões sem cache (ex. localizações acabadas de adicionar).
+        // Fills cards that have no cache (e.g. newly added locations).
         viewModelScope.launch {
             combine(locationRepo.locations, session.activeModel, ::Pair).collect { (locations, model) ->
                 locations.forEach { loc ->
@@ -209,7 +209,7 @@ class LocationsViewModel @Inject constructor(
         }
     }
 
-    /** Repõe a última localização removida na posição em que estava. */
+    /** Restores the last removed location to its previous position. */
     fun undoRemove() {
         val (location, previousOrder) = lastRemoved ?: return
         lastRemoved = null
@@ -226,8 +226,8 @@ class LocationsViewModel @Inject constructor(
     }
 
     /**
-     * Chamado durante o arrasto (só reordena na UI): põe [fromId] no lugar de [toId].
-     * Trabalha com ids e com a ordem pendente, para arrastos rápidos não usarem um estado antigo.
+     * Called while dragging (reorders only in the UI): puts [fromId] in the place of [toId].
+     * Works with ids and the pending order, so quick drags do not use stale state.
      */
     fun move(fromId: Long, toId: Long) {
         val current = (pendingOrder.value ?: uiState.value.locations.filter { !it.isDeviceLocation }.map { it.id })
@@ -239,7 +239,7 @@ class LocationsViewModel @Inject constructor(
         pendingOrder.value = current
     }
 
-    /** Para acessibilidade: move uma posição para cima (-1) ou para baixo (+1) e grava. */
+    /** For accessibility: moves one position up (-1) or down (+1) and saves. */
     fun moveBy(id: Long, delta: Int) {
         val current = uiState.value.locations.filter { !it.isDeviceLocation }.map { it.id }
         val index = current.indexOf(id)
@@ -248,7 +248,7 @@ class LocationsViewModel @Inject constructor(
         commitMove()
     }
 
-    /** Chamado ao largar: grava a ordem. */
+    /** Called on drop: saves the order. */
     fun commitMove() {
         val order = pendingOrder.value ?: return
         viewModelScope.launch {

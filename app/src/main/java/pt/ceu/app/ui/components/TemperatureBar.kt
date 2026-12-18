@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import pt.ceu.app.ui.theme.TemperatureStops
 
-/** Cor da escala de temperatura (°C), interpolada entre os pontos de [TemperatureStops]. */
+/** Temperature scale colour (°C), interpolated between the [TemperatureStops] points. */
 fun temperatureColor(celsius: Double): Color {
     val c = celsius.toFloat()
     val stops = TemperatureStops
@@ -26,8 +26,8 @@ fun temperatureColor(celsius: Double): Color {
 }
 
 /**
- * Barra da previsão a 10 dias: trilho da semana, segmento colorido com o intervalo do dia
- * e, no dia de hoje, um ponto com a temperatura atual.
+ * 10-day forecast bar: the week's track, a coloured segment with the day's range
+ * and, for today, a dot with the current temperature.
  */
 @Composable
 fun TemperatureBar(

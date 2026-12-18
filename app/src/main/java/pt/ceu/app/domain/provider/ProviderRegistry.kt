@@ -9,7 +9,7 @@ import pt.ceu.app.domain.model.ForecastSource
 import pt.ceu.app.domain.model.SourceAvailability
 import pt.ceu.app.domain.model.WeatherModel
 
-/** Ponto único de acesso às fontes registadas no Hilt (multibinding por [ForecastSource]). */
+/** Single access point to the sources registered in Hilt (multibinding by [ForecastSource]). */
 @Singleton
 class ProviderRegistry @Inject constructor(
     private val providers: Map<ForecastSource, @JvmSuppressWildcards WeatherProvider>,
@@ -22,7 +22,7 @@ class ProviderRegistry @Inject constructor(
 
     fun model(source: ForecastSource, modelId: String?): WeatherModel = provider(source).model(modelId)
 
-    /** Fontes com os respetivos modelos e se estão prontas a usar. */
+    /** Sources with their models and whether they are ready to use. */
     fun availability(): Flow<List<SourceAvailability>> =
         combine(
             sources.map { source ->

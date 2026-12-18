@@ -17,7 +17,7 @@ import kotlin.math.max
 
 object ConditionRules {
 
-    /** Códigos WMO 4677 simplificados, usados pela Open-Meteo. */
+    /** Simplified WMO 4677 codes, as used by Open-Meteo. */
     fun fromWmo(code: Int): WeatherCondition = when (code) {
         0 -> CLEAR
         1 -> MOSTLY_CLEAR
@@ -34,10 +34,10 @@ object ConditionRules {
     }
 
     /**
-     * Deriva a condição a partir de parâmetros brutos, para fontes sem código de condição (Windy).
+     * Derives the condition from raw parameters, for sources without a condition code (Windy).
      *
-     * @param precipitationType tipo de precipitação da Windy: 0 nenhuma, 1 chuva, 3 chuva gelada,
-     * 5 neve, 6 neve húmida, 7 mistura chuva/neve, 8 granizo miúdo.
+     * @param precipitationType Windy precipitation type: 0 none, 1 rain, 3 freezing rain,
+     * 5 snow, 6 wet snow, 7 rain/snow mix, 8 ice pellets.
      */
     fun derive(
         cloudCoverPct: Double?,
@@ -72,8 +72,8 @@ object ConditionRules {
     }
 
     /**
-     * Condição representativa de um dia: trovoada se houver; senão a precipitação mais severa
-     * se ocupar pelo menos 15 % das horas de dia; senão a condição mais frequente durante o dia.
+     * A day's representative condition: thunderstorm if any; otherwise the most severe precipitation
+     * if it covers at least 15 % of daytime hours; otherwise the most frequent daytime condition.
      */
     fun dominant(hours: List<HourlyForecast>): WeatherCondition {
         if (hours.isEmpty()) return CLOUDY

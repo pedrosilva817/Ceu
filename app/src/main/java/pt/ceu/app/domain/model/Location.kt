@@ -10,17 +10,17 @@ data class SavedLocation(
     val country: String?,
     val latitude: Double,
     val longitude: Double,
-    /** Nulo se desconhecido; as fontes que devolvem fuso (Open-Meteo) não precisam dele. */
+    /** Null if unknown; sources that return a time zone (Open-Meteo) do not need it. */
     val timeZone: ZoneId?,
     val isDeviceLocation: Boolean,
     val sortOrder: Int,
 ) {
-    /** Chave da cache: coordenadas arredondadas a ~100 m. */
+    /** Cache key: coordinates rounded to ~100 m. */
     val cacheKey: String
         get() = String.format(Locale.ROOT, "%.3f,%.3f", latitude, longitude)
 }
 
-/** Resultado da pesquisa de localidades. */
+/** Place search result. */
 data class PlaceSuggestion(
     val name: String,
     val region: String?,

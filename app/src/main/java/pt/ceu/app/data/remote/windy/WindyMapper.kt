@@ -27,14 +27,14 @@ import pt.ceu.app.domain.util.SunCalculator
 import pt.ceu.app.domain.util.Units
 
 /**
- * Converte a resposta da Windy para [Forecast]:
- * - unidades a partir do campo "units" (K → °C, m/s → km/h, m → mm, Pa → hPa);
- * - vento a partir das componentes u/v;
- * - precipitação "past3h" convertida para o intervalo real entre pontos (1 h ou 3 h);
- * - condição derivada de nebulosidade, precipitação, tipo, CAPE e humidade;
- * - diária agregada a partir da série; nascer/pôr do sol calculados.
+ * Converts the Windy response into a [Forecast]:
+ * - units from the "units" field (K → °C, m/s → km/h, m → mm, Pa → hPa);
+ * - wind from the u/v components;
+ * - "past3h" precipitation converted to the real step between points (1 h or 3 h);
+ * - condition derived from cloud cover, precipitation, its type, CAPE and humidity;
+ * - daily forecast aggregated from the series; sunrise/sunset calculated.
  *
- * Nota: "pressure-surface" é a pressão à superfície, não reduzida ao nível do mar.
+ * Note: "pressure-surface" is surface pressure, not reduced to sea level.
  */
 class WindyMapper @Inject constructor() {
 
@@ -80,7 +80,7 @@ class WindyMapper @Inject constructor() {
         val entries = ts.indices.mapNotNull { i ->
             val t = temp[i] ?: return@mapNotNull null
             val stepH = stepHours(ts, i)
-            // "past3h" = acumulado nas 3 h anteriores; com passos de 1 h só conta a fração do intervalo.
+            // "past3h" = total over the previous 3 h; with 1 h steps only the interval's share counts.
             val share = min(stepH, 3.0) / 3.0
             val precip = precip3h[i]?.let { max(0.0, it) * share }
             val conv = conv3h[i]?.let { max(0.0, it) * share }
@@ -141,7 +141,7 @@ class WindyMapper @Inject constructor() {
         )
     }
 
-    /** Duração do intervalo que termina no ponto i (em horas). */
+    /** Length of the interval ending at point i (in hours). */
     private fun stepHours(ts: List<Instant>, i: Int): Double {
         val minutes = when {
             i > 0 -> Duration.between(ts[i - 1], ts[i]).toMinutes()
@@ -151,7 +151,7 @@ class WindyMapper @Inject constructor() {
         return (minutes / 60.0).coerceIn(0.25, 24.0)
     }
 
-    /** Nebulosidade total assumindo camadas independentes (sobreposição aleatória). */
+    /** Total cloud cover assuming independent layers (random overlap). */
     private fun totalCloud(vararg layers: Double?): Double? {
         val known = layers.filterNotNull()
         if (known.isEmpty()) return null

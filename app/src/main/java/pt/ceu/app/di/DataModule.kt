@@ -56,7 +56,7 @@ object StorageModule {
 @MapKey
 annotation class SourceKey(val value: ForecastSource)
 
-/** Registo das fontes. Uma nova fonte = um novo @Binds aqui. */
+/** Source registration. A new source = a new @Binds here. */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class ProviderModule {

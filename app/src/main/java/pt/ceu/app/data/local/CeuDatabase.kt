@@ -34,7 +34,7 @@ data class LocationEntity(
     val sortOrder: Int,
 )
 
-/** Última previsão por localização + fonte + modelo, guardada como JSON do modelo de domínio. */
+/** Latest forecast per location + source + model, stored as JSON of the domain model. */
 @Entity(
     tableName = "cached_forecasts",
     primaryKeys = ["locationKey", "source", "modelId"],

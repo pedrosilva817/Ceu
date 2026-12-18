@@ -25,7 +25,7 @@ import pt.ceu.app.ui.main.PressureTrend
 
 class ForecastUiMapperTest {
 
-    private val zone = ZoneId.of("Europe/Lisbon") // UTC+0 em novembro
+    private val zone = ZoneId.of("Europe/Lisbon") // UTC+0 in November
     private val now = Instant.parse("2026-11-20T16:30:00Z")
     private val today = LocalDate.of(2026, 11, 20)
 
@@ -89,7 +89,7 @@ class ForecastUiMapperTest {
     private fun map(fmt: UnitFormatter = UnitFormatter()) = ForecastUiMapper(fmt, now).map(location, forecast(), "Open-Meteo · Melhor modelo")
 
     @Test
-    fun `cabeçalho e textos relativos`() {
+    fun `header and relative texts`() {
         val ui = map()
         assertEquals("15°", ui.header.temperature)
         assertEquals("Nublado", ui.header.condition)
@@ -100,9 +100,9 @@ class ForecastUiMapperTest {
     }
 
     @Test
-    fun `previsão horária com Agora e marcadores de sol`() {
+    fun `hourly forecast with Now and sun markers`() {
         val items = map().hourly
-        assertEquals(24 + 2, items.size) // pôr do sol hoje + nascer amanhã; o nascer de hoje já passou
+        assertEquals(24 + 2, items.size) // sunset today + sunrise tomorrow; today's sunrise has passed
 
         val first = items[0] as HourlyItemUi.Hour
         assertEquals("Agora", first.label)
@@ -115,24 +115,24 @@ class ForecastUiMapperTest {
         val sunrise = items.filterIsInstance<HourlyItemUi.SunEvent>().last()
         assertTrue(sunrise.isSunrise)
         assertEquals("07:36", sunrise.time)
-        // O nascer do sol aparece logo a seguir à hora 07
+        // Sunrise appears right after hour 07
         val idx = items.indexOf(sunrise)
         assertEquals("07", (items[idx - 1] as HourlyItemUi.Hour).label)
     }
 
     @Test
-    fun `probabilidade de chuva só aparece quando relevante e arredondada`() {
+    fun `rain probability only shows when relevant, rounded`() {
         val hours = map().hourly.filterIsInstance<HourlyItemUi.Hour>()
         assertNull(hours[1].precipitationChance) // 10 %
         assertEquals("40%", hours[3].precipitationChance) // 44 %
     }
 
     @Test
-    fun `barras da previsão a 10 dias`() {
+    fun `10-day forecast bars`() {
         val rows = map().daily
         assertEquals("Hoje", rows[0].dayLabel)
         assertEquals(TimeFormat.shortDay(today.plusDays(1), today), rows[1].dayLabel)
-        // Semana: 8..20 °C
+        // Week: 8..20 °C
         assertEquals(2f / 12f, rows[0].rangeStart, 0.001f)
         assertEquals(10f / 12f, rows[0].rangeEnd, 0.001f)
         assertEquals(7f / 12f, rows[0].currentMarker!!, 0.001f)
@@ -144,7 +144,7 @@ class ForecastUiMapperTest {
     }
 
     @Test
-    fun `resumo e cartões de detalhe`() {
+    fun `summary and detail cards`() {
         val ui = map()
         assertEquals("Possibilidade de chuva por volta das 20:00.", ui.hourlySummary)
 
@@ -169,7 +169,7 @@ class ForecastUiMapperTest {
     }
 
     @Test
-    fun `unidades imperiais na temperatura`() {
+    fun `imperial temperature units`() {
         val ui = map(UnitFormatter(TemperatureUnit.FAHRENHEIT))
         assertEquals("59°", ui.header.temperature) // 15 °C
     }

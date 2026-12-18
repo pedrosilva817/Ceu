@@ -23,7 +23,7 @@ import pt.ceu.app.ui.main.MainUiState
 import pt.ceu.app.ui.main.SourceOptionUi
 import pt.ceu.app.ui.theme.CeuTheme
 
-/** Troca de fonte/modelo no seletor do ecrã principal. */
+/** Switching source/model in the main screen picker. */
 @RunWith(AndroidJUnit4::class)
 class SourceSwitchTest {
 
@@ -53,7 +53,7 @@ class SourceSwitchTest {
     )
 
     @Test
-    fun escolherOutroModeloAtualizaOSeletor() {
+    fun pickingAnotherModelUpdatesThePicker() {
         var uiState by mutableStateOf(state(best, windyEnabled = false))
         var selected: WeatherModel? = null
 
@@ -72,7 +72,7 @@ class SourceSwitchTest {
         rule.onNodeWithText("Open-Meteo Combinado").assertIsDisplayed()
         rule.onNodeWithTag("source_chip").performClick()
 
-        // A Windy sem chave aparece mas não pode ser escolhida.
+        // Windy without a key is listed but cannot be selected.
         rule.onNodeWithTag("model_WINDY_gfs").assertIsNotEnabled()
 
         rule.onNodeWithTag("model_IPMA_ipma").performClick()
@@ -83,7 +83,7 @@ class SourceSwitchTest {
     }
 
     @Test
-    fun windyComChavePodeSerEscolhida() {
+    fun windyWithKeyCanBeSelected() {
         var uiState by mutableStateOf(state(best, windyEnabled = true))
         var selected: WeatherModel? = null
 

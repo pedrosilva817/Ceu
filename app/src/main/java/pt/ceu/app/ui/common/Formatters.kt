@@ -14,7 +14,7 @@ import pt.ceu.app.domain.util.Units
 
 val PT_PT: Locale = Locale.forLanguageTag("pt-PT")
 
-/** Formata valores do domínio (sempre °C, km/h, mm, hPa) nas unidades escolhidas pelo utilizador. */
+/** Formats domain values (always °C, km/h, mm, hPa) in the units chosen by the user. */
 class UnitFormatter(
     private val temperatureUnit: TemperatureUnit = TemperatureUnit.CELSIUS,
     private val windUnit: WindSpeedUnit = WindSpeedUnit.KMH,
@@ -25,7 +25,7 @@ class UnitFormatter(
     /** "18°" */
     fun temp(celsius: Double): String = "${tempValue(celsius).roundToInt()}°"
 
-    /** Variação de temperatura (sem offset do Fahrenheit): "4°" */
+    /** Temperature difference (without the Fahrenheit offset): "4°" */
     fun tempDelta(celsiusDelta: Double): String {
         val v = if (temperatureUnit == TemperatureUnit.FAHRENHEIT) celsiusDelta * 9.0 / 5.0 else celsiusDelta
         return "${v.roundToInt()}°"
@@ -100,9 +100,9 @@ object TimeFormat {
     }
 }
 
-/** Chave estável de um modelo (fonte + id). */
+/** Stable key of a model (source + id). */
 val WeatherModel.key: String get() = "${source.name}:$id"
 
-/** Nome com o site: "Open-Meteo ECMWF IFS", "Windy GFS", "IPMA". */
+/** Name including the site: "Open-Meteo Combinado", "Windy GFS", "IPMA". */
 val WeatherModel.fullLabel: String
     get() = if (displayName.equals(source.displayName, ignoreCase = true)) displayName else "${source.displayName} $displayName"

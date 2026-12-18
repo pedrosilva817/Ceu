@@ -13,13 +13,13 @@ import pt.ceu.app.domain.model.WeatherModel
 import pt.ceu.app.domain.model.WindSpeedUnit
 
 interface ForecastRepository {
-    /** Última previsão guardada (ou null). Emite de novo sempre que [refresh] grava. */
+    /** Latest stored forecast (or null). Emits again whenever [refresh] writes. */
     fun observeCached(location: SavedLocation, model: WeatherModel): Flow<Forecast?>
 
-    /** Vai à rede (com retry e backoff), grava na cache e devolve. Lança [WeatherError]. */
+    /** Fetches from the network (with retry and backoff), stores in the cache and returns it. Throws [WeatherError]. */
     suspend fun refresh(location: SavedLocation, model: WeatherModel): Forecast
 
-    /** Previsões de vários modelos para comparação (sem cache). Falhas vêm por modelo. */
+    /** Forecasts from several models for comparison (not cached). Failures come per model. */
     suspend fun compare(location: SavedLocation, models: List<WeatherModel>): List<ModelForecastResult>
 
     suspend fun pruneCache(olderThan: Duration)
@@ -32,25 +32,25 @@ data class ModelForecastResult(
 )
 
 interface LocationRepository {
-    /** Localização do dispositivo (se existir) primeiro, depois favoritos pela ordem do utilizador. */
+    /** Device location (if any) first, then saved places in the user's order. */
     val locations: Flow<List<SavedLocation>>
 
     suspend fun search(query: String): List<PlaceSuggestion>
 
-    /** Devolve o id (o existente, se a localidade já estiver guardada). */
+    /** Returns the id (the existing one, if the place is already saved). */
     suspend fun add(place: PlaceSuggestion): Long
 
     suspend fun remove(id: Long)
 
     suspend fun reorder(idsInOrder: List<Long>)
 
-    /** Atualiza a entrada "localização atual". Null se não houver permissão ou posição. */
+    /** Updates the "current location" entry. Null if there is no permission or position. */
     suspend fun refreshDeviceLocation(): SavedLocation?
 
     suspend fun removeDeviceLocation()
 }
 
-/** Atualiza o widget de ecrã inicial (implementado com Glance). */
+/** Updates the home screen widget (implemented with Glance). */
 interface WidgetUpdater {
     suspend fun update()
 }
@@ -58,10 +58,10 @@ interface WidgetUpdater {
 interface SettingsRepository {
     val preferences: Flow<UserPreferences>
 
-    /** Há chave da Windy utilizável (introduzida pelo utilizador ou em local.properties). */
+    /** A usable Windy key exists (entered by the user or in local.properties). */
     val windyKeyConfigured: Flow<Boolean>
 
-    /** O utilizador introduziu uma chave nas Definições. */
+    /** The user entered a key in Settings. */
     val hasCustomWindyKey: Flow<Boolean>
 
     suspend fun setDefaultModel(model: WeatherModel)
@@ -70,6 +70,6 @@ interface SettingsRepository {
     suspend fun setTheme(theme: ThemePreference)
     suspend fun setRainAlertsEnabled(enabled: Boolean)
 
-    /** null ou vazio remove a chave guardada. */
+    /** Null or empty removes the stored key. */
     suspend fun setWindyApiKey(key: String?)
 }

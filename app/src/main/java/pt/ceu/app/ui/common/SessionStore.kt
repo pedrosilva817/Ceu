@@ -13,9 +13,9 @@ import pt.ceu.app.domain.provider.ProviderRegistry
 import pt.ceu.app.domain.repository.SettingsRepository
 
 /**
- * Estado partilhado entre ecrãs durante a sessão:
- * - o modelo ativo (escolhido no seletor do ecrã principal; por defeito, o das Definições);
- * - um pedido para mostrar uma localização (ex. toque num cartão da lista de Localizações).
+ * State shared between screens during the session:
+ * - the active model (picked in the main screen selector; by default, the one from Settings);
+ * - a request to show a location (e.g. tapping a card in the Locations list).
  */
 @Singleton
 class SessionStore @Inject constructor(

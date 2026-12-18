@@ -8,11 +8,11 @@ data class MainUiState(
     val pages: List<LocationPageUi> = emptyList(),
     val currentPage: Int = 0,
     val activeModel: WeatherModel? = null,
-    /** Rótulo do chip do seletor: "Open-Meteo · ECMWF IFS" */
+    /** Picker chip label: "Open-Meteo Combinado" */
     val activeModelLabel: String = "",
     val sources: List<SourceOptionUi> = emptyList(),
 ) {
-    /** Sem localizações: mostrar convite para permitir localização ou pesquisar. */
+    /** No locations: show an invitation to allow location access or search. */
     val isEmpty: Boolean get() = !isLoading && pages.isEmpty()
     val currentLocationId: Long? get() = pages.getOrNull(currentPage)?.locationId
 }
@@ -21,7 +21,7 @@ data class LocationPageUi(
     val locationId: Long,
     val name: String,
     val isDeviceLocation: Boolean,
-    /** Null enquanto não houver previsão em cache para o modelo ativo. */
+    /** Null while there is no cached forecast for the active model. */
     val forecast: ForecastUi?,
     val isRefreshing: Boolean,
     val error: ErrorUi?,
@@ -30,7 +30,7 @@ data class LocationPageUi(
 data class ErrorUi(
     val message: String,
     val canRetry: Boolean,
-    /** Alternativa sugerida (ex. Open-Meteo quando falta a chave da Windy). */
+    /** Suggested alternative (e.g. Open-Meteo when the Windy key is missing). */
     val fallback: WeatherModel?,
 )
 
@@ -39,6 +39,6 @@ data class SourceOptionUi(
     val name: String,
     val models: List<WeatherModel>,
     val enabled: Boolean,
-    /** Explicação quando desativada. */
+    /** Explanation when disabled. */
     val hint: String?,
 )

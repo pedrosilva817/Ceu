@@ -2,7 +2,7 @@ package pt.ceu.app.ui.common
 
 import pt.ceu.app.domain.model.WeatherCondition
 
-/** Tipo de céu para o gradiente de fundo e as animações. */
+/** Kind of sky, for the background gradient and animations. */
 enum class SkyKind {
     CLEAR_DAY, CLEAR_NIGHT,
     PARTLY_CLOUDY_DAY, PARTLY_CLOUDY_NIGHT,
@@ -23,5 +23,5 @@ fun skyKindOf(condition: WeatherCondition, isDay: Boolean): SkyKind = when (cond
     WeatherCondition.THUNDERSTORM -> SkyKind.THUNDER
 }
 
-/** Céu + condição (a condição decide as partículas: gotas, flocos, nuvens). */
+/** Sky + condition (the condition decides the particles: drops, flakes, clouds). */
 data class SkyUi(val kind: SkyKind, val condition: WeatherCondition, val isDay: Boolean)

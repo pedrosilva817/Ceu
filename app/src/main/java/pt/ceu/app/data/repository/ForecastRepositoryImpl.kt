@@ -70,7 +70,7 @@ class ForecastRepositoryImpl @Inject constructor(
         dao.deleteOlderThan(Instant.now().minus(olderThan).toEpochMilli())
     }
 
-    /** Cache ilegível (ex. após mudar o modelo de domínio) é tratada como ausente. */
+    /** An unreadable cache entry (e.g. after the domain model changes) is treated as missing. */
     private fun decode(entity: CachedForecastEntity): Forecast? =
         runCatching { json.decodeFromString(Forecast.serializer(), entity.payload) }
             .onFailure { Log.w("ForecastRepository", "Cache inválida para ${entity.locationKey}", it) }

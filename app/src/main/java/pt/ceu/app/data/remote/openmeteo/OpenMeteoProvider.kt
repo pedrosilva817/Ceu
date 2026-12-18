@@ -13,8 +13,8 @@ import pt.ceu.app.domain.provider.WeatherProvider
 import pt.ceu.app.domain.util.ForecastBlender
 
 /**
- * A Open-Meteo dá um só "modelo" na app: a previsão combinada. Num único pedido gratuito
- * obtém vários modelos globais e regionais e junta-os com [ForecastBlender].
+ * Open-Meteo offers a single "model" in the app: the blended forecast. One free request
+ * fetches several global and regional models, which are merged with [ForecastBlender].
  */
 @Singleton
 class OpenMeteoProvider @Inject constructor(
@@ -41,20 +41,20 @@ class OpenMeteoProvider @Inject constructor(
             ForecastBlender.blend(members, BLEND_ID, now, ::weight)
         }
 
-    /** Modelo que entra na combinação e o seu peso, conforme a antecedência. */
+    /** A model that takes part in the blend, and its weight depending on lead time. */
     private class Member(val id: String, val shortRange: Double, val longRange: Double)
 
     companion object {
         const val BLEND_ID = "blend"
 
-        /** Até aqui conta o peso de curto prazo (os modelos de alta resolução brilham nos 2 primeiros dias). */
+        /** Up to this lead time the short-range weight applies (high-resolution models shine in the first 2 days). */
         private const val SHORT_RANGE_HOURS = 48
 
         private val MEMBERS = listOf(
             Member("ecmwf_ifs025", shortRange = 1.5, longRange = 1.5),
-            Member("icon_seamless", shortRange = 1.3, longRange = 1.0), // ICON-D2/EU no início
+            Member("icon_seamless", shortRange = 1.3, longRange = 1.0), // ICON-D2/EU early on
             Member("ukmo_seamless", shortRange = 1.2, longRange = 1.2),
-            Member("meteofrance_seamless", shortRange = 1.3, longRange = 0.9), // AROME no início, ~4 dias
+            Member("meteofrance_seamless", shortRange = 1.3, longRange = 0.9), // AROME early on, ~4 days
             Member("gfs_seamless", shortRange = 1.0, longRange = 1.0),
             Member("gem_seamless", shortRange = 0.8, longRange = 0.8),
         )

@@ -27,7 +27,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Widget de ecrã inicial (Glance) -->
+        <!-- Home screen widget (Glance) -->
         <receiver
             android:name=".widget.CeuWidgetReceiver"
             android:exported="true"
@@ -40,7 +40,7 @@
                 android:resource="@xml/ceu_widget_info" />
         </receiver>
 
-        <!-- O WorkManager é inicializado à mão em CeuApp para usar o HiltWorkerFactory. -->
+        <!-- WorkManager is initialised manually in CeuApp so it can use HiltWorkerFactory. -->
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"

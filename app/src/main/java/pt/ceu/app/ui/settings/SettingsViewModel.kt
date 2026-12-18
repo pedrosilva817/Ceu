@@ -35,9 +35,9 @@ data class SettingsUiState(
     val preferences: UserPreferences = UserPreferences(),
     val sources: List<SourceAvailability> = emptyList(),
     val defaultModel: WeatherModel? = null,
-    /** Há chave utilizável (do utilizador ou de local.properties). */
+    /** A usable key exists (from the user or from local.properties). */
     val windyKeyConfigured: Boolean = false,
-    /** A chave foi introduzida nas Definições (pode ser removida). */
+    /** The key was entered in Settings (it can be removed). */
     val hasCustomWindyKey: Boolean = false,
     val keyCheck: KeyCheck = KeyCheck.Idle,
     val attributions: List<AttributionUi> = ATTRIBUTIONS,
@@ -76,7 +76,7 @@ class SettingsViewModel @Inject constructor(
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
-    /** Também passa a ser o modelo ativo da sessão, para o efeito ser imediato. */
+    /** Also becomes the session's active model, so the change takes effect immediately. */
     fun setDefaultModel(model: WeatherModel) {
         viewModelScope.launch { settings.setDefaultModel(model) }
         session.selectModel(model)
@@ -94,12 +94,12 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settings.setTheme(theme) }
     }
 
-    /** A UI pede POST_NOTIFICATIONS (Android 13+) antes de ativar. */
+    /** The UI requests POST_NOTIFICATIONS (Android 13+) before enabling. */
     fun setRainAlertsEnabled(enabled: Boolean) {
         viewModelScope.launch { settings.setRainAlertsEnabled(enabled) }
     }
 
-    /** Guarda a chave e testa-a com um pedido real (GFS em Lisboa). */
+    /** Saves the key and tests it with a real request (GFS in Lisbon). */
     fun saveWindyKey(key: String) {
         viewModelScope.launch {
             settings.setWindyApiKey(key)

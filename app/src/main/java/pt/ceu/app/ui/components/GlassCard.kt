@@ -28,11 +28,11 @@ import pt.ceu.app.ui.theme.TextColors
 val GlassShape = RoundedCornerShape(20.dp)
 
 /**
- * Cartão em "vidro fosco": translúcido sobre o céu, cantos de 20 dp, sem sombra,
- * mini-título em maiúsculas com ícone.
+ * "Frosted glass" card: translucent over the sky, 20 dp corners, no shadow,
+ * upper-case mini title with an icon.
  *
- * Nota: o desfoque real do fundo (backdrop blur) exigiria uma biblioteca como a Haze;
- * se for acrescentada, basta alterar este componente.
+ * Note: a real backdrop blur would need a library such as Haze;
+ * if one is added, only this component needs to change.
  */
 @Composable
 fun GlassCard(

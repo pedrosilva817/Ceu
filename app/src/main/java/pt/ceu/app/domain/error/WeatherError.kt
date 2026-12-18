@@ -1,9 +1,9 @@
 package pt.ceu.app.domain.error
 
-/** Erros que a UI sabe explicar. As mensagens já estão em pt-PT. */
+/** Errors the UI knows how to explain. Messages are user-facing, in pt-PT. */
 sealed class WeatherError(message: String, cause: Throwable? = null) : Exception(message, cause) {
 
-    /** Vale a pena repetir automaticamente (com backoff). */
+    /** Worth retrying automatically (with backoff). */
     open val isRetryable: Boolean = false
 
     class NoNetwork(cause: Throwable? = null) :

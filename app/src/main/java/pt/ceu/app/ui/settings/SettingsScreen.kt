@@ -109,7 +109,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
             verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            // ---------- Fonte ----------
+            // ---------- Source ----------
             item { SectionTitle("Fonte e modelo por defeito") }
             state.sources.forEach { source ->
                 item(key = "src-${source.source}") {
@@ -140,7 +140,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
                 }
             }
 
-            // ---------- Chave Windy ----------
+            // ---------- Windy key ----------
             item { SectionTitle("Chave da Windy") }
             item {
                 WindyKeySection(
@@ -151,7 +151,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
                 )
             }
 
-            // ---------- Unidades ----------
+            // ---------- Units ----------
             item { SectionTitle("Unidades") }
             item {
                 LabeledSegmented(
@@ -185,7 +185,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
                 )
             }
 
-            // ---------- Tema ----------
+            // ---------- Theme ----------
             item { SectionTitle("Aspeto") }
             item {
                 LabeledSegmented(
@@ -203,7 +203,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
                 )
             }
 
-            // ---------- Notificações ----------
+            // ---------- Notifications ----------
             item { SectionTitle("Notificações") }
             item {
                 Row(
@@ -229,7 +229,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
                 }
             }
 
-            // ---------- Atribuição ----------
+            // ---------- Attribution ----------
             item { SectionTitle("Dados e atribuição") }
             state.attributions.forEach { a ->
                 item(key = "attr-${a.name}") {

@@ -36,7 +36,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import pt.ceu.app.ui.common.UnitFormatter
 
-/** Cores das séries (boa distinção sobre fundo escuro). */
+/** Series colours (good contrast on a dark background). */
 val SeriesColors = listOf(
     Color(0xFF4FC3F7),
     Color(0xFFFFB74D),
@@ -47,7 +47,7 @@ val SeriesColors = listOf(
 
 fun seriesColor(index: Int): Color = SeriesColors[index.mod(SeriesColors.size)]
 
-/** Estilos de traço alternados, para quem não distingue bem as cores. */
+/** Alternating dash styles, for people who cannot tell colours apart easily. */
 private fun dashFor(index: Int): PathEffect? = when (index.mod(3)) {
     1 -> PathEffect.dashPathEffect(floatArrayOf(14f, 8f))
     2 -> PathEffect.dashPathEffect(floatArrayOf(4f, 6f))
@@ -66,7 +66,7 @@ fun ComparisonChart(chart: ChartUi, modifier: Modifier = Modifier) {
     val labelArea = 22.dp
     val scroll = rememberScrollState()
 
-    // Mostra o ponto de maior divergência quando o gráfico é mais largo do que o ecrã.
+    // Shows the point of largest divergence when the chart is wider than the screen.
     LaunchedEffect(chart.highlightIndex, chart.xLabels.size) {
         val idx = chart.highlightIndex ?: return@LaunchedEffect
         val stepPx = with(density) { stepFor(chart).toPx() }
@@ -75,7 +75,7 @@ fun ComparisonChart(chart: ChartUi, modifier: Modifier = Modifier) {
 
     Box(modifier.semantics { contentDescription = chart.contentDescription }) {
         Row {
-            // Eixo Y fixo
+            // Fixed Y axis
             Canvas(Modifier.width(axisWidth).height(chartHeight + labelArea)) {
                 val plotH = chartHeight.toPx()
                 ticks.forEach { v ->
@@ -94,13 +94,13 @@ fun ComparisonChart(chart: ChartUi, modifier: Modifier = Modifier) {
                         val stepPx = size.width / n
                         fun xCenter(i: Int) = stepPx * i + stepPx / 2f
 
-                        // Grelha
+                        // Grid
                         ticks.forEach { v ->
                             val y = yFor(v, ticks, plotH)
                             drawLine(Color.White.copy(alpha = 0.12f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
                         }
 
-                        // Realce da maior divergência
+                        // Highlight of the largest divergence
                         chart.highlightIndex?.let { i ->
                             drawRect(
                                 Color(0x33FFD27A),
@@ -116,7 +116,7 @@ fun ComparisonChart(chart: ChartUi, modifier: Modifier = Modifier) {
                             )
                         }
 
-                        // Séries
+                        // Series
                         when (chart.kind) {
                             ChartKind.LINE -> chart.series.forEach { s ->
                                 val color = seriesColor(s.colorIndex)
@@ -163,7 +163,7 @@ fun ComparisonChart(chart: ChartUi, modifier: Modifier = Modifier) {
                             }
                         }
 
-                        // Eixo X: rótulos espaçados para não se sobreporem
+                        // X axis: labels spaced out so they do not overlap
                         val every = when {
                             n <= 14 -> 1
                             else -> 3
@@ -193,7 +193,7 @@ private fun yFor(value: Double, ticks: List<Double>, plotH: Float): Float {
     return plotH - (frac.toFloat() * plotH)
 }
 
-/** 4–6 marcas "redondas" que cobrem o intervalo. */
+/** 4–6 "round" ticks covering the range. */
 internal fun niceTicks(min: Double, max: Double, fromZero: Boolean): List<Double> {
     val lo = if (fromZero) 0.0 else min
     val hi = if (max - lo < 1e-9) lo + 1.0 else max

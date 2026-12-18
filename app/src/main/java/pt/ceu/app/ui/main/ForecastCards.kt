@@ -71,7 +71,7 @@ fun HourlyRow(items: List<HourlyItemUi>) {
     }
 }
 
-/** Folha com a previsão hora a hora do dia escolhido na previsão a 10 dias. */
+/** Sheet with the hour-by-hour forecast of the day picked in the 10-day forecast. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DayDetailSheet(row: DailyRowUi, onDismiss: () -> Unit) {

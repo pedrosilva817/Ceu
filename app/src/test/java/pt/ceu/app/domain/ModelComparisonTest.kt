@@ -9,7 +9,7 @@ import pt.ceu.app.domain.util.ModelComparison
 class ModelComparisonTest {
 
     @Test
-    fun `calcula divergência por ponto e média`() {
+    fun `computes per-point and mean divergence`() {
         val stats = ModelComparison.analyze(
             series = listOf(
                 listOf(10.0, 11.0, 12.0),
@@ -27,7 +27,7 @@ class ModelComparisonTest {
     }
 
     @Test
-    fun `modelos próximos concordam e afastados divergem`() {
+    fun `close models agree and distant ones diverge`() {
         val close = ModelComparison.analyze(listOf(listOf(20.0, 21.0), listOf(20.5, 21.4)), 1.5, 3.5)
         assertEquals(Agreement.AGREE, close.agreement)
 
@@ -36,7 +36,7 @@ class ModelComparisonTest {
     }
 
     @Test
-    fun `um só modelo não tem divergência`() {
+    fun `a single model has no divergence`() {
         val stats = ModelComparison.analyze(listOf(listOf(1.0, 2.0)), 1.5, 3.5)
         assertNull(stats.maxSpreadIndex)
         assertEquals(Agreement.AGREE, stats.agreement)

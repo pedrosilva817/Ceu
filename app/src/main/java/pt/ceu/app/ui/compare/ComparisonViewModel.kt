@@ -57,7 +57,7 @@ data class ComparisonUiState(
     val isLoading: Boolean = true,
     val chart: ChartUi? = null,
     val agreement: AgreementUi? = null,
-    /** Modelos que falharam: "GFS (Windy): chave inválida…" */
+    /** Models that failed: "GFS (Windy): chave inválida…" */
     val errors: List<String> = emptyList(),
     val message: String? = null,
 )
@@ -67,7 +67,7 @@ data class ModelOptionUi(
     val label: String,
     val selected: Boolean,
     val enabled: Boolean,
-    /** Índice da cor da série (só quando selecionado). */
+    /** Series colour index (only when selected). */
     val colorIndex: Int?,
 )
 
@@ -79,7 +79,7 @@ data class ChartUi(
     val series: List<ChartSeriesUi>,
     val yMin: Double,
     val yMax: Double,
-    /** Ponto de maior divergência, para realçar no gráfico. */
+    /** Point of largest divergence, to highlight in the chart. */
     val highlightIndex: Int?,
     val highlightLabel: String?,
     val contentDescription: String,
@@ -89,7 +89,7 @@ data class ChartSeriesUi(
     val model: WeatherModel,
     val label: String,
     val colorIndex: Int,
-    /** Já nas unidades do utilizador; null = sem dado nesse ponto. */
+    /** Already in the user's units; null = no data at that point. */
     val values: List<Double?>,
 )
 
@@ -110,7 +110,7 @@ class ComparisonViewModel @Inject constructor(
     private val location = MutableStateFlow<SavedLocation?>(null)
     private val parameter = MutableStateFlow(ComparisonParameter.TEMPERATURE)
     private val range = MutableStateFlow(ComparisonRange.HOURS_48)
-    /** Chaves dos modelos selecionados, pela ordem de seleção (define as cores). */
+    /** Keys of the selected models, in selection order (defines the colours). */
     private val selection = MutableStateFlow<List<String>>(emptyList())
     private val results = MutableStateFlow<Map<String, ModelForecastResult>>(emptyMap())
     private val loading = MutableStateFlow(true)
@@ -174,7 +174,7 @@ class ComparisonViewModel @Inject constructor(
         viewModelScope.launch { loadMissing() }
     }
 
-    /** Volta a pedir todos os modelos selecionados (botão "Atualizar"). */
+    /** Requests all selected models again ("Atualizar" button). */
     fun retry() {
         results.value = emptyMap()
         message.value = null
@@ -201,7 +201,7 @@ class ComparisonViewModel @Inject constructor(
     }
 
     private fun defaultSelection(active: WeatherModel, availability: List<SourceAvailability>): List<String> {
-        // A combinada da Open-Meteo e o modelo principal de cada outra fonte configurada.
+        // The Open-Meteo blend and the main model of each other configured source.
         val configured = availability.filter { it.isConfigured }
         val preferred = configured.sortedBy { it.source != ForecastSource.OPEN_METEO }.mapNotNull { it.models.firstOrNull() }
         return (listOf(active) + preferred)
@@ -210,7 +210,7 @@ class ComparisonViewModel @Inject constructor(
             .take(MAX_MODELS)
     }
 
-    // ---------- Construção do estado ----------
+    // ---------- State building ----------
 
     private fun build(
         inputs: Inputs,
@@ -246,7 +246,7 @@ class ComparisonViewModel @Inject constructor(
         )
     }
 
-    /** Eixo X comum e séries em unidades do domínio (°C, mm ou mm/h, km/h). */
+    /** Shared X axis and series in domain units (°C, mm or mm/h, km/h). */
     private class Aligned(val labels: List<String>, val raw: List<List<Double?>>, val zone: ZoneId)
 
     private fun align(inputs: Inputs, forecasts: List<Pair<WeatherModel, Forecast>>): Aligned {
@@ -270,7 +270,7 @@ class ComparisonViewModel @Inject constructor(
                             ComparisonParameter.TEMPERATURE -> h.temperatureC
                             ComparisonParameter.WIND -> h.windSpeedKmh
                             ComparisonParameter.PRECIPITATION -> h.precipitationMm?.let { mm ->
-                                // Taxa (mm/h) para comparar modelos com passos de 1 h e de 3 h.
+                                // Rate (mm/h) to compare models with 1 h and 3 h steps.
                                 val prev = f.hourly.getOrNull(i - 1)?.time
                                 val next = f.hourly.getOrNull(i + 1)?.time
                                 val stepH = when {

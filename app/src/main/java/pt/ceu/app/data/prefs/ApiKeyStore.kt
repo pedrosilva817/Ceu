@@ -20,8 +20,8 @@ import kotlinx.coroutines.withContext
 import pt.ceu.app.BuildConfig
 
 /**
- * Guarda a chave da Windy introduzida pelo utilizador em EncryptedSharedPreferences.
- * Se não houver, usa a de local.properties (BuildConfig), útil em desenvolvimento.
+ * Stores the Windy key entered by the user in EncryptedSharedPreferences.
+ * If there is none, falls back to the one from local.properties (BuildConfig), useful in development.
  */
 @Singleton
 class ApiKeyStore @Inject constructor(
@@ -33,7 +33,7 @@ class ApiKeyStore @Inject constructor(
 
     private val prefs: SharedPreferences by lazy { createPrefs() }
 
-    /** Chave efetiva (utilizador → BuildConfig → null). */
+    /** Effective key (user → BuildConfig → null). */
     val windyKey: Flow<String?> = userKey
         .onStart { ensureLoaded() }
         .map { it.orBuildConfigKey() }
@@ -86,8 +86,8 @@ class ApiKeyStore @Inject constructor(
         return try {
             build()
         } catch (e: Exception) {
-            // Keystore corrompido (acontece após restauros/atualizações de alguns fabricantes):
-            // apaga o ficheiro e recria. O utilizador terá de reintroduzir a chave.
+            // Corrupted keystore (happens after restores/updates on some manufacturers' devices):
+            // delete the file and recreate it. The user will have to enter the key again.
             Log.w(TAG, "EncryptedSharedPreferences inválidas; a recriar", e)
             context.deleteSharedPreferences(FILE_NAME)
             build()

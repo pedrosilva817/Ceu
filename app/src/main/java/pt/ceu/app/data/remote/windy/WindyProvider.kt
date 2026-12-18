@@ -24,8 +24,8 @@ class WindyProvider @Inject constructor(
     override val source = ForecastSource.WINDY
 
     /**
-     * Modelos da Point Forecast API (confirmados na documentação oficial). O ECMWF não está disponível nesta API.
-     * A chave "Trial" devolve dados baralhados de propósito (só para testar a integração).
+     * Point Forecast API models (confirmed in the official docs). ECMWF is not available in this API.
+     * The "Trial" key returns intentionally scrambled data (only for testing the integration).
      */
     override val models = listOf(
         WeatherModel(source, "gfs", "GFS", "Global (NOAA), passos de 3 h"),
@@ -42,7 +42,7 @@ class WindyProvider @Inject constructor(
             val json = try {
                 api.pointForecast(request(lat, lon, model, WindyParameters.FULL, key))
             } catch (e: retrofit2.HttpException) {
-                // Alguns modelos não têm todos os parâmetros: repete com o conjunto mínimo.
+                // Some models lack some parameters: retry with the minimal set.
                 if (e.code() != 400) throw e
                 api.pointForecast(request(lat, lon, model, WindyParameters.CORE, key))
             }

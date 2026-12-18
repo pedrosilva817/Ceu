@@ -15,6 +15,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import pt.ceu.app.data.remote.openmeteo.toCurrent
 import pt.ceu.app.data.remote.safeApiCall
@@ -32,20 +33,20 @@ import retrofit2.http.GET
 import retrofit2.http.Path
 
 /**
- * IPMA — Instituto Português do Mar e da Atmosfera (dados abertos, sem chave).
+ * IPMA — Portuguese Institute for Sea and Atmosphere (open data, no key).
  * Base URL: https://api.ipma.pt/
  *
- * - Locais: 35 capitais de distrito e ilhas (distrits-islands.json).
- * - Previsão agregada por local: horária (idPeriodo 1, ~3 dias), de 3 em 3 horas (idPeriodo 3)
- *   e diária (idPeriodo 24, 10 dias). Valores em texto; "-99" significa sem dado.
- * - Não fornece quantidades de precipitação, só probabilidade.
+ * - Locations: 35 district capitals and islands (distrits-islands.json).
+ * - Aggregated forecast per location: hourly (idPeriodo 1, ~3 days), 3-hourly (idPeriodo 3)
+ *   and daily (idPeriodo 24, 10 days). Values are strings; "-99" means no data.
+ * - No precipitation amounts, only probability.
  */
 interface IpmaApi {
     @GET("open-data/distrits-islands.json")
     suspend fun locations(): IpmaLocations
 
     @GET("public-data/forecast/aggregate/{id}.json")
-    suspend fun aggregate(@Path("id") globalIdLocal: Int): List<IpmaEntry>
+    suspend fun aggregate(@Path("id") locationId: Int): List<IpmaEntry>
 }
 
 @Serializable
@@ -53,26 +54,28 @@ data class IpmaLocations(val data: List<IpmaLocation> = emptyList())
 
 @Serializable
 data class IpmaLocation(
-    val globalIdLocal: Int,
-    val local: String,
+    @SerialName("globalIdLocal") val locationId: Int,
+    @SerialName("local") val name: String,
     val latitude: String,
     val longitude: String,
 )
 
+/** One forecast row. Property names are English; [SerialName] keeps IPMA's Portuguese JSON keys. */
 @Serializable
 data class IpmaEntry(
-    val idPeriodo: Int,
-    val dataPrev: String,
-    val tMed: String? = null,
-    val tMin: String? = null,
-    val tMax: String? = null,
-    val hR: String? = null,
-    val ffVento: String? = null,
-    val ddVento: String? = null,
-    val probabilidadePrecipita: String? = null,
-    val idTipoTempo: Int? = null,
+    /** 1 = hourly, 3 = 3-hourly, 24 = daily. */
+    @SerialName("idPeriodo") val periodId: Int,
+    @SerialName("dataPrev") val forecastTime: String,
+    @SerialName("tMed") val tempMean: String? = null,
+    @SerialName("tMin") val tempMin: String? = null,
+    @SerialName("tMax") val tempMax: String? = null,
+    @SerialName("hR") val humidity: String? = null,
+    @SerialName("ffVento") val windSpeed: String? = null,
+    @SerialName("ddVento") val windDirection: String? = null,
+    @SerialName("probabilidadePrecipita") val precipitationProbability: String? = null,
+    @SerialName("idTipoTempo") val weatherTypeId: Int? = null,
     val utci: String? = null,
-    val iUv: String? = null,
+    @SerialName("iUv") val uvIndex: String? = null,
 )
 
 class IpmaMapper @Inject constructor() {
@@ -86,7 +89,7 @@ class IpmaMapper @Inject constructor() {
         hourlyHours: Long = 240,
     ): Forecast {
         val all = entries
-            .filter { it.idPeriodo == 1 || it.idPeriodo == 3 }
+            .filter { it.periodId == 1 || it.periodId == 3 }
             .mapNotNull { e -> hour(e, latitude, longitude, zone) }
             .distinctBy { it.time }
             .sortedBy { it.time }
@@ -97,7 +100,7 @@ class IpmaMapper @Inject constructor() {
         val hourly = all.drop(currentIndex).filter { it.time.isBefore(end) }
 
         val daily = entries
-            .filter { it.idPeriodo == 24 }
+            .filter { it.periodId == 24 }
             .mapNotNull { e -> day(e, all, latitude, longitude, zone) }
             .sortedBy { it.date }
             .filter { !it.date.isBefore(now.atZone(zone).toLocalDate()) }
@@ -117,38 +120,38 @@ class IpmaMapper @Inject constructor() {
     }
 
     private fun hour(e: IpmaEntry, lat: Double, lon: Double, zone: ZoneId): HourlyForecast? {
-        val time = parseTime(e.dataPrev, zone) ?: return null
-        val t = e.tMed.num() ?: return null
-        val rh = e.hR.num()
+        val time = parseTime(e.forecastTime, zone) ?: return null
+        val t = e.tempMean.num() ?: return null
+        val rh = e.humidity.num()
         return HourlyForecast(
             time = time,
             temperatureC = t,
-            condition = condition(e.idTipoTempo),
+            condition = condition(e.weatherTypeId),
             isDay = SunCalculator.isDaylight(time, lat, lon, zone),
-            precipitationProbability = e.probabilidadePrecipita.num()?.roundToInt(),
+            precipitationProbability = e.precipitationProbability.num()?.roundToInt(),
             apparentTemperatureC = e.utci.num(),
             relativeHumidity = rh?.roundToInt(),
             dewPointC = rh?.let { Units.dewPoint(t, it) },
-            windSpeedKmh = e.ffVento.num(),
-            windDirectionDeg = direction(e.ddVento),
+            windSpeedKmh = e.windSpeed.num(),
+            windDirectionDeg = direction(e.windDirection),
         )
     }
 
     private fun day(e: IpmaEntry, hours: List<HourlyForecast>, lat: Double, lon: Double, zone: ZoneId): DailyForecast? {
-        val date = runCatching { LocalDateTime.parse(e.dataPrev).toLocalDate() }.getOrNull() ?: return null
-        val min = e.tMin.num() ?: return null
-        val max = e.tMax.num() ?: return null
+        val date = runCatching { LocalDateTime.parse(e.forecastTime).toLocalDate() }.getOrNull() ?: return null
+        val min = e.tempMin.num() ?: return null
+        val max = e.tempMax.num() ?: return null
         val sun = SunCalculator.sunTimes(date, lat, lon)
         val dayHours = hours.filter { it.time.atZone(zone).toLocalDate() == date }
         return DailyForecast(
             date = date,
             minC = min,
             maxC = max,
-            condition = condition(e.idTipoTempo),
-            precipitationProbability = e.probabilidadePrecipita.num()?.roundToInt(),
+            condition = condition(e.weatherTypeId),
+            precipitationProbability = e.precipitationProbability.num()?.roundToInt(),
             sunrise = sun.sunrise,
             sunset = sun.sunset,
-            uvIndexMax = e.iUv.num(),
+            uvIndexMax = e.uvIndex.num(),
             windSpeedMaxKmh = dayHours.mapNotNull { it.windSpeedKmh }.maxOrNull(),
         )
     }
@@ -156,7 +159,7 @@ class IpmaMapper @Inject constructor() {
     private fun parseTime(value: String, zone: ZoneId): Instant? =
         runCatching { LocalDateTime.parse(value).atZone(zone).toInstant() }.getOrNull()
 
-    /** "-99" (e semelhantes) é o código do IPMA para "sem dado". */
+    /** "-99" (and similar) is IPMA's code for "no data". */
     private fun String?.num(): Double? = this?.toDoubleOrNull()?.takeIf { it > -90.0 }
 
     private fun direction(value: String?): Double? = when (value?.uppercase()) {
@@ -174,9 +177,9 @@ class IpmaMapper @Inject constructor() {
     companion object {
         const val MODEL_ID = "ipma"
 
-        /** Tipos de tempo do IPMA (weather-type-classe.json) → condição da app. */
+        /** IPMA weather types (weather-type-classe.json) → app condition. */
         fun condition(id: Int?): WeatherCondition = when (id) {
-            1, 22 -> WeatherCondition.CLEAR // 22 = geada (céu limpo)
+            1, 22 -> WeatherCondition.CLEAR // 22 = frost (clear sky)
             2 -> WeatherCondition.MOSTLY_CLEAR
             3, 25 -> WeatherCondition.PARTLY_CLOUDY
             4, 5, 24, 27 -> WeatherCondition.CLOUDY
@@ -215,9 +218,9 @@ class IpmaProvider @Inject constructor(
             if (distanceKm(lat, lon, nearest.latitude.toDouble(), nearest.longitude.toDouble()) > MAX_DISTANCE_KM) {
                 throw WeatherError.OutsideCoverage(source.displayName)
             }
-            // Açores têm fuso próprio; continente e Madeira seguem a hora de Lisboa.
+            // The Azores have their own time zone; mainland Portugal and Madeira follow Lisbon time.
             val zone = if (nearest.longitude.toDouble() < -20.0) ZoneId.of("Atlantic/Azores") else ZoneId.of("Europe/Lisbon")
-            mapper.map(api.aggregate(nearest.globalIdLocal), lat, lon, zone, Instant.now())
+            mapper.map(api.aggregate(nearest.locationId), lat, lon, zone, Instant.now())
         }
 
     private suspend fun locations(): List<IpmaLocation> = mutex.withLock {
@@ -225,7 +228,7 @@ class IpmaProvider @Inject constructor(
     }
 
     companion object {
-        /** Os locais do IPMA são capitais de distrito; acima disto a previsão já não representa o sítio. */
+        /** IPMA locations are district capitals; beyond this distance the forecast no longer represents the place. */
         const val MAX_DISTANCE_KM = 60.0
 
         internal fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {

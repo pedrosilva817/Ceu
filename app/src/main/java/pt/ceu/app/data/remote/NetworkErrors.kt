@@ -9,7 +9,7 @@ import kotlinx.serialization.SerializationException
 import pt.ceu.app.domain.error.WeatherError
 import retrofit2.HttpException
 
-/** Executa um pedido (e o seu mapeamento) e converte qualquer falha em [WeatherError]. */
+/** Runs a request (and its mapping) and converts any failure into a [WeatherError]. */
 suspend fun <T> safeApiCall(block: suspend () -> T): T =
     try {
         block()
@@ -33,7 +33,7 @@ suspend fun <T> safeApiCall(block: suspend () -> T): T =
         throw WeatherError.Unknown(e)
     }
 
-/** Mapeia códigos HTTP. A Windy responde 400 com texto a referir a chave quando esta é inválida. */
+/** Maps HTTP codes. Windy answers 400 with text mentioning the key when it is invalid. */
 internal fun httpError(code: Int, body: String?): WeatherError {
     val detail = body?.let(::extractMessage)
     return when {
@@ -45,15 +45,15 @@ internal fun httpError(code: Int, body: String?): WeatherError {
     }
 }
 
-/** Extrai "message" (Windy) ou "reason" (Open-Meteo) de um corpo de erro JSON, sem depender do formato exato. */
+/** Extracts "message" (Windy) or "reason" (Open-Meteo) from a JSON error body, without relying on its exact format. */
 private fun extractMessage(body: String): String? {
     val match = Regex("\"(message|reason)\"\\s*:\\s*\"([^\"]*)\"").find(body)
     return match?.groupValues?.get(2)?.take(160) ?: body.take(160).ifBlank { null }
 }
 
 /**
- * Repete pedidos com erros transitórios (sem rede, timeout, 5xx) com backoff exponencial.
- * Erros definitivos (chave inválida, limite excedido, pedido inválido) falham logo.
+ * Retries requests that fail with transient errors (no network, timeout, 5xx) with exponential backoff.
+ * Permanent errors (invalid key, rate limit exceeded, bad request) fail immediately.
  */
 suspend fun <T> retryWithBackoff(
     maxAttempts: Int = 3,

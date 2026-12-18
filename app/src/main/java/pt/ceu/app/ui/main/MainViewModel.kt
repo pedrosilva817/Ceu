@@ -61,7 +61,7 @@ class MainViewModel @Inject constructor(
     private val statuses = MutableStateFlow<Map<StatusKey, PageStatus>>(emptyMap())
     private val currentPage: StateFlow<Int> = savedState.getStateFlow(KEY_PAGE, 0)
 
-    /** Atualiza os textos relativos ("Atualizado há 5 min", "Agora"). */
+    /** Refreshes relative texts ("Atualizado há 5 min", "Agora"). */
     private val ticker: Flow<Instant> = flow {
         while (true) {
             emit(Instant.now())
@@ -90,10 +90,10 @@ class MainViewModel @Inject constructor(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MainUiState())
 
     init {
-        // Ao abrir: atualiza a localização do dispositivo (se houver permissão).
+        // On open: refresh the device location (if permission was granted).
         viewModelScope.launch { locationRepo.refreshDeviceLocation() }
 
-        // Sempre que muda a página visível ou o modelo: atualiza se a cache estiver velha.
+        // Whenever the visible page or the model changes: refresh if the cache is stale.
         viewModelScope.launch {
             combine(locationRepo.locations, session.activeModel, currentPage) { locations, model, page ->
                 locations.getOrNull(page.coerceIn(0, (locations.size - 1).coerceAtLeast(0)))?.let { it to model }
@@ -105,7 +105,7 @@ class MainViewModel @Inject constructor(
                 .collect { (location, model) -> launch { refreshIfStale(location, model) } }
         }
 
-        // Pedidos vindos de outros ecrãs (ex. toque numa localização da lista).
+        // Requests coming from other screens (e.g. tapping a location in the list).
         viewModelScope.launch {
             session.requestedLocationId.filterNotNull().collect { id ->
                 val index = locationRepo.locations.first().indexOfFirst { it.id == id }
@@ -119,7 +119,7 @@ class MainViewModel @Inject constructor(
         savedState[KEY_PAGE] = index
     }
 
-    /** Pull-to-refresh ou botão "Tentar novamente". */
+    /** Pull-to-refresh or the "Tentar novamente" (retry) button. */
     fun refresh(locationId: Long? = uiState.value.currentLocationId) {
         viewModelScope.launch {
             val locations = locationRepo.locations.first()

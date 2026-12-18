@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.stateIn
 import pt.ceu.app.domain.model.ThemePreference
 import pt.ceu.app.domain.repository.SettingsRepository
 
-/** Estado global da app ao nível da Activity (por agora, só o tema). */
+/** App-wide state at Activity level (for now, only the theme). */
 @HiltViewModel
 class AppViewModel @Inject constructor(settings: SettingsRepository) : ViewModel() {
     val theme: StateFlow<ThemePreference> = settings.preferences

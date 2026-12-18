@@ -64,7 +64,7 @@ import pt.ceu.app.BuildConfig
 import pt.ceu.app.ui.components.temperatureColor
 import pt.ceu.app.ui.theme.TextColors
 
-/** Mapa com a temperatura atual de cada localização guardada. */
+/** Map with the current temperature of each saved location. */
 @Composable
 fun MapScreen(onBack: () -> Unit, viewModel: MapViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -164,7 +164,7 @@ private fun rememberMapView(context: Context): MapView {
         Configuration.getInstance().apply {
             load(context, context.getSharedPreferences("osmdroid", Context.MODE_PRIVATE))
             userAgentValue = BuildConfig.APPLICATION_ID
-            // Cache em armazenamento interno: sem permissões de armazenamento em nenhuma versão.
+            // Cache in internal storage: no storage permissions on any version.
             osmdroidBasePath = context.filesDir
             osmdroidTileCache = java.io.File(context.cacheDir, "osmdroid")
         }
@@ -175,7 +175,7 @@ private fun rememberMapView(context: Context): MapView {
             minZoomLevel = 3.0
             maxZoomLevel = 14.0
             controller.setZoom(7.0)
-            // Mapa escuro, para combinar com a app.
+            // Dark map, to match the app.
             overlayManager.tilesOverlay.setColorFilter(TilesOverlay.INVERT_COLORS)
             setTilesScaledToDpi(true)
         }
@@ -198,7 +198,7 @@ private fun rememberMapView(context: Context): MapView {
     return mapView
 }
 
-/** Marcador "pílula" com a temperatura, na cor da escala. */
+/** "Pill" marker with the temperature, in the scale colour. */
 private fun pillBitmap(context: Context, text: String, color: Int): Bitmap {
     val d = context.resources.displayMetrics.density
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

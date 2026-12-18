@@ -5,7 +5,7 @@ import kotlin.math.roundToInt
 import pt.ceu.app.domain.model.DailyForecast
 import pt.ceu.app.domain.model.HourlyForecast
 
-/** Constrói a previsão diária a partir da horária, para fontes que só dão séries temporais. */
+/** Builds the daily forecast from the hourly one, for sources that only provide time series. */
 object DailyAggregator {
 
     fun aggregate(

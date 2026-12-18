@@ -11,20 +11,20 @@ import pt.ceu.app.domain.model.WeatherModel
 import pt.ceu.app.domain.util.suspendRunCatching
 
 /**
- * Contrato de cada fonte de previsão. Implementações mapeiam a resposta da API para [Forecast]
- * e lançam sempre [pt.ceu.app.domain.error.WeatherError] em caso de falha.
+ * Contract for each forecast source. Implementations map the API response to [Forecast]
+ * and always throw [pt.ceu.app.domain.error.WeatherError] on failure.
  */
 interface WeatherProvider {
     val source: ForecastSource
     val models: List<WeatherModel>
     val defaultModel: WeatherModel get() = models.first()
 
-    /** Falso quando a fonte precisa de configuração que falta (ex. chave de API). */
+    /** False when the source needs configuration that is missing (e.g. an API key). */
     val isConfigured: Flow<Boolean> get() = flowOf(true)
 
     /**
-     * @param timeZone fuso da localização, quando conhecido. Fontes que não devolvem fuso
-     * (Windy) usam-no para agrupar os dias; as outras podem ignorá-lo.
+     * @param timeZone the location's time zone, when known. Sources that do not return a time zone
+     * (Windy) use it to group days; the others may ignore it.
      */
     suspend fun getForecast(
         lat: Double,
@@ -34,9 +34,9 @@ interface WeatherProvider {
     ): Forecast
 
     /**
-     * Vários modelos de uma vez (ecrã de Comparação). Por defeito faz pedidos em paralelo;
-     * fontes que suportam pedidos multi-modelo (Open-Meteo) sobrepõem isto com um só pedido.
-     * Falhas são devolvidas por modelo, para mostrar os restantes.
+     * Several models at once (Comparison screen). By default it makes parallel requests;
+     * sources that support multi-model requests may override this with a single request.
+     * Failures are returned per model, so the others can still be shown.
      */
     suspend fun getForecasts(
         lat: Double,

@@ -7,7 +7,7 @@ import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-/** Conversões de unidades e fórmulas meteorológicas simples. */
+/** Unit conversions and simple meteorological formulas. */
 object Units {
     fun kelvinToCelsius(k: Double): Double = k - 273.15
     fun msToKmh(ms: Double): Double = ms * 3.6
@@ -19,8 +19,8 @@ object Units {
     fun fahrenheitToCelsius(f: Double): Double = (f - 32.0) * 5.0 / 9.0
 
     /**
-     * Converte um valor da Windy para as unidades da app, a partir da unidade que a própria
-     * resposta indica (campo "units"). Unidades desconhecidas ficam como estão.
+     * Converts a Windy value to the app's units, based on the unit the response itself
+     * reports (the "units" field). Unknown units are left unchanged.
      */
     fun fromWindyUnit(value: Double, unit: String?): Double = when (unit?.trim()) {
         "K" -> kelvinToCelsius(value)
@@ -30,19 +30,19 @@ object Units {
         else -> value
     }
 
-    /** Velocidade a partir das componentes u (este) e v (norte), na mesma unidade. */
+    /** Speed from the u (east) and v (north) components, in the same unit. */
     fun windSpeed(u: Double, v: Double): Double = hypot(u, v)
 
     /**
-     * Direção meteorológica (de onde sopra), 0° = norte, 90° = este.
-     * Vento de norte tem v negativo (sopra para sul).
+     * Meteorological direction (where it blows from), 0° = north, 90° = east.
+     * A northerly wind has a negative v (it blows southwards).
      */
     fun windDirection(u: Double, v: Double): Double {
         val deg = Math.toDegrees(atan2(-u, -v))
         return (deg + 360.0) % 360.0
     }
 
-    /** Ponto de orvalho pela fórmula de Magnus. */
+    /** Dew point using the Magnus formula. */
     fun dewPoint(tempC: Double, relativeHumidity: Double): Double {
         val a = 17.62
         val b = 243.12
@@ -51,20 +51,20 @@ object Units {
         return b * gamma / (a - gamma)
     }
 
-    /** Humidade relativa a partir da temperatura e do ponto de orvalho (Magnus). */
+    /** Relative humidity from temperature and dew point (Magnus). */
     fun relativeHumidity(tempC: Double, dewPointC: Double): Double {
         val a = 17.62
         val b = 243.12
         return (100.0 * exp(a * dewPointC / (b + dewPointC)) / exp(a * tempC / (b + tempC))).coerceIn(0.0, 100.0)
     }
 
-    /** Arrefecimento pelo vento (fórmula canadiana/NWS), válido para T ≤ 10 °C e vento > 4,8 km/h. */
+    /** Wind chill (Canadian/NWS formula), valid for T ≤ 10 °C and wind > 4.8 km/h. */
     fun windChill(tempC: Double, windKmh: Double): Double {
         val v = windKmh.pow(0.16)
         return 13.12 + 0.6215 * tempC - 11.37 * v + 0.3965 * tempC * v
     }
 
-    /** Índice de calor (regressão de Rothfusz, NWS), válido para T ≥ 27 °C e HR ≥ 40 %. */
+    /** Heat index (Rothfusz regression, NWS), valid for T ≥ 27 °C and RH ≥ 40 %. */
     fun heatIndex(tempC: Double, relativeHumidity: Double): Double {
         val t = celsiusToFahrenheit(tempC)
         val r = relativeHumidity
@@ -74,7 +74,7 @@ object Units {
         return fahrenheitToCelsius(hi)
     }
 
-    /** Sensação térmica para fontes que não a fornecem. */
+    /** Feels-like temperature for sources that do not provide it. */
     fun apparentTemperature(tempC: Double, relativeHumidity: Double?, windKmh: Double?): Double = when {
         tempC <= 10.0 && windKmh != null && windKmh > 4.8 -> windChill(tempC, windKmh)
         tempC >= 27.0 && relativeHumidity != null && relativeHumidity >= 40.0 -> heatIndex(tempC, relativeHumidity)
@@ -86,7 +86,7 @@ object Units {
         "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO",
     )
 
-    /** Rumo em português (O = oeste). */
+    /** Compass point in Portuguese (O = oeste, west). */
     fun compassPoint(degrees: Double): String {
         val index = (((degrees % 360 + 360) % 360) / 22.5).roundToInt() % 16
         return compassPoints[index]

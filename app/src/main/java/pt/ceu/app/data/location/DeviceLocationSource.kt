@@ -21,7 +21,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Posição aproximada do dispositivo (ACCESS_COARSE_LOCATION) e nome da localidade. */
+/** Approximate device position (ACCESS_COARSE_LOCATION) and place name. */
 @Singleton
 class DeviceLocationSource @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -38,7 +38,7 @@ class DeviceLocationSource @Inject constructor(
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
 
-    @SuppressLint("MissingPermission") // verificado em hasPermission()
+    @SuppressLint("MissingPermission") // checked in hasPermission()
     suspend fun currentFix(): Fix? {
         if (!hasPermission()) return null
         val client = LocationServices.getFusedLocationProviderClient(context)
@@ -50,7 +50,7 @@ class DeviceLocationSource @Inject constructor(
         return reverseGeocode(location)
     }
 
-    @Suppress("DEPRECATION") // a versão assíncrona só existe a partir da API 33
+    @Suppress("DEPRECATION") // the async version only exists from API 33
     private suspend fun reverseGeocode(location: Location): Fix = withContext(Dispatchers.IO) {
         val address = runCatching {
             if (!Geocoder.isPresent()) null

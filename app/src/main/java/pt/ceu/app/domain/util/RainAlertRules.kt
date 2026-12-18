@@ -5,12 +5,12 @@ import java.time.Instant
 import pt.ceu.app.domain.model.Forecast
 import pt.ceu.app.domain.model.HourlyForecast
 
-/** Decide se vale a pena avisar que vai chover em breve. */
+/** Decides whether it is worth warning that rain is coming soon. */
 object RainAlertRules {
 
     /**
-     * Primeira hora nas próximas [window] com precipitação (condição) ou probabilidade ≥ [minProbability].
-     * Não avisa se já estiver a chover agora.
+     * First hour within the next [window] with precipitation (condition) or probability ≥ [minProbability].
+     * No alert if it is already raining now.
      */
     fun upcomingRain(
         forecast: Forecast,
