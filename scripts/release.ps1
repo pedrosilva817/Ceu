@@ -37,6 +37,10 @@ Copy-Item app\build\outputs\apk\debug\app-debug.apk $apk -Force
 git push
 if ($LASTEXITCODE -ne 0) { throw "git push failed." }
 if (-not $Notes) { $Notes = "Céu $version" }
-gh release create $tag $apk --title "Céu $version" --notes $Notes
+# Notes go through a file: Windows PowerShell mangles quotes in native arguments.
+$notesFile = New-TemporaryFile
+[System.IO.File]::WriteAllText($notesFile, $Notes, (New-Object System.Text.UTF8Encoding $false))
+gh release create $tag $apk --title "Céu $version" --notes-file $notesFile
+Remove-Item $notesFile
 if ($LASTEXITCODE -ne 0) { throw "gh release create failed." }
 Write-Host "Published $tag with $apk"
