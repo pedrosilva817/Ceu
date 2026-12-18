@@ -43,7 +43,7 @@ class OpenMeteoMapper @Inject constructor() {
         val lon = response.longitude
 
         val allHourly = response.hourly?.let { parseHourly(Columns(it, modelId), lat, lon, zone) }.orEmpty()
-        if (allHourly.isEmpty()) throw WeatherError.BadResponse(IllegalStateException("Sem dados horários para $modelId"))
+        if (allHourly.isEmpty()) throw WeatherError.BadResponse(IllegalStateException("No hourly data for $modelId"))
 
         val hourStart = now.truncatedTo(ChronoUnit.HOURS)
         val windowEnd = hourStart.plus(hourlyHours, ChronoUnit.HOURS)

@@ -1,5 +1,6 @@
 package pt.ceu.app.data.remote.openmeteo
 
+import pt.ceu.app.domain.i18n.tr
 import java.time.Instant
 import java.time.ZoneId
 import javax.inject.Inject
@@ -24,8 +25,9 @@ class OpenMeteoProvider @Inject constructor(
 
     override val source = ForecastSource.OPEN_METEO
 
-    override val models = listOf(
-        WeatherModel(source, BLEND_ID, "Combinado", "Média ponderada de ECMWF, ICON, Met Office, Météo-France, GFS e GEM"),
+    // A getter, so names follow the interface language.
+    override val models get() = listOf(
+        WeatherModel(source, BLEND_ID, tr("Combinado", "Blend"), tr("Média ponderada de ECMWF, ICON, Met Office, Météo-France, GFS e GEM", "Weighted average of ECMWF, ICON, Met Office, Météo-France, GFS and GEM")),
     )
 
     override suspend fun getForecast(lat: Double, lon: Double, model: WeatherModel, timeZone: ZoneId?): Forecast =
@@ -36,7 +38,7 @@ class OpenMeteoProvider @Inject constructor(
                 runCatching { ForecastBlender.Member(m.id, mapper.map(response, m.id, now, multiModel = true)) }.getOrNull()
             }
             if (members.isEmpty()) {
-                throw WeatherError.BadResponse(IllegalStateException("Nenhum modelo devolveu dados"))
+                throw WeatherError.BadResponse(IllegalStateException("No model returned data"))
             }
             ForecastBlender.blend(members, BLEND_ID, now, ::weight)
         }

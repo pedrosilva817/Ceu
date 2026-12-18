@@ -7,12 +7,15 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
+import pt.ceu.app.domain.i18n.I18n
+import pt.ceu.app.domain.i18n.tr
 import pt.ceu.app.domain.model.TemperatureUnit
 import pt.ceu.app.domain.model.WeatherModel
 import pt.ceu.app.domain.model.WindSpeedUnit
 import pt.ceu.app.domain.util.Units
 
-val PT_PT: Locale = Locale.forLanguageTag("pt-PT")
+/** Locale of the current interface language (decimal separator, month names). */
+val appLocale: Locale get() = I18n.locale
 
 /** Formats domain values (always °C, km/h, mm, hPa) in the units chosen by the user. */
 class UnitFormatter(
@@ -40,7 +43,7 @@ class UnitFormatter(
     val windUnitLabel: String = when (windUnit) {
         WindSpeedUnit.KMH -> "km/h"
         WindSpeedUnit.MS -> "m/s"
-        WindSpeedUnit.KNOTS -> "nós"
+        WindSpeedUnit.KNOTS -> tr("nós", "kn")
     }
 
     fun windNumber(kmh: Double): String = windValue(kmh).roundToInt().toString()
@@ -59,43 +62,48 @@ class UnitFormatter(
     }
 
     companion object {
-        fun decimal(value: Double, digits: Int): String = String.format(PT_PT, "%.${digits}f", value)
+        fun decimal(value: Double, digits: Int): String = String.format(appLocale, "%.${digits}f", value)
     }
 }
 
 object TimeFormat {
-    private val hourFmt = DateTimeFormatter.ofPattern("HH", PT_PT)
-    private val timeFmt = DateTimeFormatter.ofPattern("HH:mm", PT_PT)
-    private val shortDays = listOf("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom")
-    private val longDays = listOf(
+    private val hourFmt = DateTimeFormatter.ofPattern("HH")
+    private val timeFmt = DateTimeFormatter.ofPattern("HH:mm")
+    private val shortDaysPt = listOf("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom")
+    private val shortDaysEn = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+    private val longDaysPt = listOf(
         "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo",
     )
+    private val longDaysEn = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
     fun hour(instant: Instant, zone: ZoneId): String = hourFmt.format(instant.atZone(zone))
     fun time(instant: Instant, zone: ZoneId): String = timeFmt.format(instant.atZone(zone))
 
     fun shortDay(date: LocalDate, today: LocalDate): String =
-        if (date == today) "Hoje" else shortDays[date.dayOfWeek.value - 1]
+        if (date == today) tr("Hoje", "Today")
+        else (if (I18n.isEnglish) shortDaysEn else shortDaysPt)[date.dayOfWeek.value - 1]
 
+    /** Lower-case in Portuguese ("amanhã"), capitalised in English ("Tomorrow"), as each language writes it mid-sentence. */
     fun longDay(date: LocalDate, today: LocalDate): String = when (date) {
-        today -> "hoje"
-        today.plusDays(1) -> "amanhã"
-        else -> longDays[date.dayOfWeek.value - 1]
+        today -> tr("hoje", "today")
+        today.plusDays(1) -> tr("amanhã", "tomorrow")
+        else -> (if (I18n.isEnglish) longDaysEn else longDaysPt)[date.dayOfWeek.value - 1]
     }
 
-    private val dayMonthFmt = DateTimeFormatter.ofPattern("d 'de' MMMM", PT_PT)
-
-    /** "Hoje, 20 de novembro", "Amanhã, 21 de novembro", "Domingo, 22 de novembro" */
-    fun dayTitle(date: LocalDate, today: LocalDate): String =
-        "${longDay(date, today).replaceFirstChar { it.uppercase() }}, ${dayMonthFmt.format(date)}"
+    /** "Hoje, 20 de novembro" / "Today, November 20" */
+    fun dayTitle(date: LocalDate, today: LocalDate): String {
+        val pattern = if (I18n.isEnglish) "MMMM d" else "d 'de' MMMM"
+        val dayMonth = DateTimeFormatter.ofPattern(pattern, appLocale).format(date)
+        return "${longDay(date, today).replaceFirstChar { it.uppercase() }}, $dayMonth"
+    }
 
     fun updatedAgo(fetchedAt: Instant, now: Instant): String {
         val minutes = Duration.between(fetchedAt, now).toMinutes().coerceAtLeast(0)
         return when {
-            minutes < 1 -> "Atualizado agora"
-            minutes < 60 -> "Atualizado há $minutes min"
-            minutes < 24 * 60 -> "Atualizado há ${minutes / 60} h"
-            else -> "Atualizado há ${minutes / (24 * 60)} d"
+            minutes < 1 -> tr("Atualizado agora", "Updated just now")
+            minutes < 60 -> tr("Atualizado há $minutes min", "Updated $minutes min ago")
+            minutes < 24 * 60 -> tr("Atualizado há ${minutes / 60} h", "Updated ${minutes / 60} h ago")
+            else -> tr("Atualizado há ${minutes / (24 * 60)} d", "Updated ${minutes / (24 * 60)} d ago")
         }
     }
 }

@@ -1,6 +1,8 @@
 package pt.ceu.app.ui.settings
 
+import pt.ceu.app.domain.i18n.tr
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -66,6 +68,10 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pt.ceu.app.BuildConfig
+import pt.ceu.app.MainActivity
+import pt.ceu.app.data.prefs.LanguageStore
+import pt.ceu.app.domain.i18n.AppLanguage
+import pt.ceu.app.domain.i18n.I18n
 import pt.ceu.app.domain.model.ForecastSource
 import pt.ceu.app.domain.model.TemperatureUnit
 import pt.ceu.app.domain.model.ThemePreference
@@ -97,9 +103,9 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Definições", fontWeight = FontWeight.SemiBold) },
+                title = { Text(tr("Definições", "Settings"), fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Voltar", "Back")) }
                 },
             )
         },
@@ -110,7 +116,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
             modifier = Modifier.fillMaxSize(),
         ) {
             // ---------- Source ----------
-            item { SectionTitle("Fonte e modelo por defeito") }
+            item { SectionTitle(tr("Fonte e modelo por defeito", "Default source and model")) }
             state.sources.forEach { source ->
                 item(key = "src-${source.source}") {
                     Text(
@@ -121,7 +127,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
                     )
                     if (!source.isConfigured) {
                         Text(
-                            "Introduza a chave da Windy abaixo para ativar.",
+                            tr("Introduza a chave da Windy abaixo para ativar.", "Enter the Windy key below to enable it."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -141,7 +147,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
             }
 
             // ---------- Windy key ----------
-            item { SectionTitle("Chave da Windy") }
+            item { SectionTitle(tr("Chave da Windy", "Windy key")) }
             item {
                 WindyKeySection(
                     state = state,
@@ -152,10 +158,10 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
             }
 
             // ---------- Units ----------
-            item { SectionTitle("Unidades") }
+            item { SectionTitle(tr("Unidades", "Units")) }
             item {
                 LabeledSegmented(
-                    label = "Temperatura",
+                    label = tr("Temperatura", "Temperature"),
                     options = TemperatureUnit.entries,
                     selected = state.preferences.temperatureUnit,
                     text = { if (it == TemperatureUnit.CELSIUS) "°C" else "°F" },
@@ -164,14 +170,14 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
             }
             item {
                 LabeledSegmented(
-                    label = "Vento",
+                    label = tr("Vento", "Wind"),
                     options = WindSpeedUnit.entries,
                     selected = state.preferences.windSpeedUnit,
                     text = {
                         when (it) {
                             WindSpeedUnit.KMH -> "km/h"
                             WindSpeedUnit.MS -> "m/s"
-                            WindSpeedUnit.KNOTS -> "nós"
+                            WindSpeedUnit.KNOTS -> tr("nós", "knots")
                         }
                     },
                     onSelect = viewModel::setWindSpeedUnit,
@@ -179,24 +185,43 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
             }
             item {
                 Text(
-                    "Precipitação em mm, pressão em hPa e visibilidade em km.",
+                    tr("Precipitação em mm, pressão em hPa e visibilidade em km.", "Precipitation in mm, pressure in hPa and visibility in km."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
-            // ---------- Theme ----------
-            item { SectionTitle("Aspeto") }
+            // ---------- Language and theme ----------
+            item { SectionTitle(tr("Aspeto", "Appearance")) }
             item {
                 LabeledSegmented(
-                    label = "Tema",
+                    label = tr("Idioma", "Language"),
+                    options = AppLanguage.entries,
+                    selected = I18n.language,
+                    text = { it.nativeName },
+                    onSelect = { language ->
+                        if (language != I18n.language) {
+                            LanguageStore.save(context, language)
+                            I18n.language = language
+                            // Restart the UI so every screen and view model rebuilds its text.
+                            context.startActivity(
+                                Intent(context, MainActivity::class.java)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+                            )
+                        }
+                    },
+                )
+            }
+            item {
+                LabeledSegmented(
+                    label = tr("Tema", "Theme"),
                     options = ThemePreference.entries,
                     selected = state.preferences.theme,
                     text = {
                         when (it) {
-                            ThemePreference.SYSTEM -> "Sistema"
-                            ThemePreference.LIGHT -> "Claro"
-                            ThemePreference.DARK -> "Escuro"
+                            ThemePreference.SYSTEM -> tr("Sistema", "System")
+                            ThemePreference.LIGHT -> tr("Claro", "Light")
+                            ThemePreference.DARK -> tr("Escuro", "Dark")
                         }
                     },
                     onSelect = viewModel::setTheme,
@@ -204,7 +229,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
             }
 
             // ---------- Notifications ----------
-            item { SectionTitle("Notificações") }
+            item { SectionTitle(tr("Notificações", "Notifications")) }
             item {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -218,9 +243,9 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
                         .padding(vertical = 8.dp),
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("Avisos de chuva", style = MaterialTheme.typography.bodyLarge)
+                        Text(tr("Avisos de chuva", "Rain alerts"), style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            "Notifica quando se prevê chuva nas próximas 3 h na primeira localização da lista.",
+                            tr("Notifica quando se prevê chuva nas próximas 3 h na primeira localização da lista.", "Notifies you when rain is expected in the next 3 h at the first location in the list."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -230,14 +255,14 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
             }
 
             // ---------- Attribution ----------
-            item { SectionTitle("Dados e atribuição") }
+            item { SectionTitle(tr("Dados e atribuição", "Data and attribution")) }
             state.attributions.forEach { a ->
                 item(key = "attr-${a.name}") {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(onClickLabel = "Abrir ${a.name}") { uriHandler.openUri(a.url) }
+                            .clickable(onClickLabel = tr("Abrir ${a.name}", "Open ${a.name}")) { uriHandler.openUri(a.url) }
                             .padding(vertical = 8.dp),
                     ) {
                         Column(Modifier.weight(1f)) {
@@ -329,26 +354,30 @@ private fun WindyKeySection(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val status = when {
-            state.hasCustomWindyKey -> "Chave guardada neste dispositivo (cifrada)."
-            state.windyKeyConfigured -> "A usar a chave de local.properties (compilação de desenvolvimento)."
-            else -> "Sem chave. A Windy fica desativada; a Open-Meteo funciona sem chave."
+            state.hasCustomWindyKey -> tr("Chave guardada neste dispositivo (cifrada).", "Key stored on this device (encrypted).")
+            state.windyKeyConfigured -> tr("A usar a chave de local.properties (compilação de desenvolvimento).", "Using the key from local.properties (development build).")
+            else -> tr("Sem chave. A Windy fica desativada; a Open-Meteo funciona sem chave.", "No key. Windy is disabled; Open-Meteo works without one.")
         }
         Text(status, style = MaterialTheme.typography.bodyMedium)
         Text(
-            "Crie uma chave da Point Forecast API em api.windy.com/keys. A chave de teste gratuita devolve " +
-                "dados baralhados de propósito; só serve para experimentar a integração.",
+            tr(
+                "Crie uma chave da Point Forecast API em api.windy.com/keys. A chave de teste gratuita devolve " +
+                    "dados baralhados de propósito; só serve para experimentar a integração.",
+                "Create a Point Forecast API key at api.windy.com/keys. The free trial key returns deliberately " +
+                    "scrambled data; it is only useful for trying out the integration.",
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         OutlinedButton(onClick = onOpenKeys) {
             Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Obter chave")
+            Text(tr("Obter chave", "Get a key"))
         }
         OutlinedTextField(
             value = key,
             onValueChange = { key = it },
-            label = { Text(if (state.hasCustomWindyKey) "Nova chave" else "Chave da API") },
+            label = { Text(if (state.hasCustomWindyKey) tr("Nova chave", "New key") else tr("Chave da API", "API key")) },
             singleLine = true,
             visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
@@ -356,7 +385,7 @@ private fun WindyKeySection(
                 IconButton(onClick = { visible = !visible }) {
                     Icon(
                         if (visible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                        contentDescription = if (visible) "Ocultar chave" else "Mostrar chave",
+                        contentDescription = if (visible) tr("Ocultar chave", "Hide key") else tr("Mostrar chave", "Show key"),
                     )
                 }
             },
@@ -369,9 +398,9 @@ private fun WindyKeySection(
                     key = ""
                 },
                 enabled = key.isNotBlank() && state.keyCheck != KeyCheck.Checking,
-            ) { Text("Guardar e testar") }
+            ) { Text(tr("Guardar e testar", "Save and test")) }
             if (state.hasCustomWindyKey) {
-                OutlinedButton(onClick = onClear) { Text("Remover") }
+                OutlinedButton(onClick = onClear) { Text(tr("Remover", "Remove")) }
             }
         }
         when (val check = state.keyCheck) {
@@ -379,12 +408,12 @@ private fun WindyKeySection(
             KeyCheck.Checking -> Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(8.dp))
-                Text("A testar a chave…", style = MaterialTheme.typography.bodySmall)
+                Text(tr("A testar a chave…", "Testing the key…"), style = MaterialTheme.typography.bodySmall)
             }
             KeyCheck.Valid -> Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = Color(0xFF43A047))
                 Spacer(Modifier.width(8.dp))
-                Text("Chave válida. A Windy está disponível no seletor de fontes.", style = MaterialTheme.typography.bodySmall)
+                Text(tr("Chave válida. A Windy está disponível no seletor de fontes.", "Valid key. Windy is now available in the source picker."), style = MaterialTheme.typography.bodySmall)
             }
             is KeyCheck.Invalid -> Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)

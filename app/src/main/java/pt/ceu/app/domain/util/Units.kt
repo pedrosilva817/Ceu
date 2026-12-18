@@ -1,5 +1,6 @@
 package pt.ceu.app.domain.util
 
+import pt.ceu.app.domain.i18n.I18n
 import kotlin.math.atan2
 import kotlin.math.exp
 import kotlin.math.hypot
@@ -81,14 +82,18 @@ object Units {
         else -> tempC
     }
 
-    private val compassPoints = listOf(
+    private val compassPointsPt = listOf(
         "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
         "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO",
     )
+    private val compassPointsEn = listOf(
+        "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+        "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
+    )
 
-    /** Compass point in Portuguese (O = oeste, west). */
+    /** Compass point in the interface language (Portuguese uses O = oeste for west). */
     fun compassPoint(degrees: Double): String {
         val index = (((degrees % 360 + 360) % 360) / 22.5).roundToInt() % 16
-        return compassPoints[index]
+        return (if (I18n.isEnglish) compassPointsEn else compassPointsPt)[index]
     }
 }

@@ -1,5 +1,6 @@
 package pt.ceu.app.data.repository
 
+import pt.ceu.app.domain.i18n.tr
 import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -67,7 +68,7 @@ class LocationRepositoryImpl @Inject constructor(
         val fix = device.currentFix() ?: return existing?.toDomain()
         val entity = LocationEntity(
             id = existing?.id ?: 0,
-            name = fix.name ?: existing?.name ?: "Localização atual",
+            name = fix.name ?: existing?.name ?: tr("Localização atual", "Current location"),
             region = fix.region,
             country = fix.country,
             latitude = fix.latitude,

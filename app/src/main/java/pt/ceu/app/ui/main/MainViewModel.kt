@@ -1,5 +1,6 @@
 package pt.ceu.app.ui.main
 
+import pt.ceu.app.domain.i18n.tr
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -198,7 +199,7 @@ class MainViewModel @Inject constructor(
                     name = a.source.displayName,
                     models = a.models,
                     enabled = a.isConfigured,
-                    hint = if (a.isConfigured) null else "Requer chave de API (Definições)",
+                    hint = if (a.isConfigured) null else tr("Requer chave de API (Definições)", "Requires an API key (Settings)"),
                 )
             },
         )

@@ -1,5 +1,6 @@
 package pt.ceu.app.ui.main
 
+import pt.ceu.app.domain.i18n.tr
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -305,7 +306,7 @@ private fun LocationHeader(page: LocationPageUi, modifier: Modifier = Modifier) 
             .semantics(mergeDescendants = true) { heading() },
     ) {
         if (page.isDeviceLocation) {
-            Text("A MINHA LOCALIZAÇÃO", style = MaterialTheme.typography.labelSmall, color = TextColors.Primary)
+            Text(tr("A MINHA LOCALIZAÇÃO", "MY LOCATION"), style = MaterialTheme.typography.labelSmall, color = TextColors.Primary)
         }
         Text(
             page.name,
@@ -342,7 +343,7 @@ private fun PageStatus(page: LocationPageUi, onRetry: () -> Unit, onSelectModel:
     Box(Modifier.fillMaxWidth().padding(top = 24.dp), contentAlignment = Alignment.Center) {
         val error = page.error
         if (error == null) {
-            CircularProgressIndicator(color = Color.White, modifier = Modifier.semantics { contentDescription = "A carregar previsão" })
+            CircularProgressIndicator(color = Color.White, modifier = Modifier.semantics { contentDescription = tr("A carregar previsão", "Loading forecast") })
         } else {
             ErrorBanner(error, onRetry, onSelectModel)
         }
@@ -366,11 +367,11 @@ private fun ErrorBanner(error: ErrorUi, onRetry: () -> Unit, onSelectModel: (Wea
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (error.canRetry) {
-                TextButton(onClick = onRetry) { Text("Tentar novamente", color = Color.White) }
+                TextButton(onClick = onRetry) { Text(tr("Tentar novamente", "Try again"), color = Color.White) }
             }
             error.fallback?.let { fallback ->
                 TextButton(onClick = { onSelectModel(fallback) }) {
-                    Text("Usar ${fallback.source.displayName}", color = Color.White)
+                    Text(tr("Usar ${fallback.source.displayName}", "Use ${fallback.source.displayName}"), color = Color.White)
                 }
             }
         }
@@ -387,7 +388,7 @@ private fun SourceChip(label: String, onClick: () -> Unit) {
         modifier = Modifier
             .testTag("source_chip")
             .clip(CircleShape)
-            .clickable(onClickLabel = "Mudar fonte de dados", role = Role.Button, onClick = onClick)
+            .clickable(onClickLabel = tr("Mudar fonte de dados", "Change data source"), role = Role.Button, onClick = onClick)
             .semantics { stateDescription = label },
     ) {
         Row(
@@ -423,7 +424,7 @@ private fun SourceSheet(
     ) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
             Text(
-                "Fonte dos dados",
+                tr("Fonte dos dados", "Data source"),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(bottom = 8.dp).semantics { heading() },
             )
@@ -477,7 +478,7 @@ private fun SourceSheet(
             ) {
                 Icon(Icons.Outlined.Insights, contentDescription = null)
                 Spacer(Modifier.width(12.dp))
-                Text("Comparar modelos", style = MaterialTheme.typography.bodyLarge)
+                Text(tr("Comparar modelos", "Compare models"), style = MaterialTheme.typography.bodyLarge)
             }
         }
     }
@@ -511,11 +512,11 @@ private fun TopBar(
         }
         if (state.pages.isNotEmpty()) {
             IconButton(onClick = onOpenMap) {
-                Icon(Icons.Outlined.Map, contentDescription = "Mapa de temperaturas", tint = Color.White)
+                Icon(Icons.Outlined.Map, contentDescription = tr("Mapa de temperaturas", "Temperature map"), tint = Color.White)
             }
         }
         IconButton(onClick = onOpenLocations) {
-            Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Localizações", tint = Color.White)
+            Icon(Icons.AutoMirrored.Filled.List, contentDescription = tr("Localizações", "Locations"), tint = Color.White)
         }
     }
 }
@@ -526,7 +527,7 @@ private fun PageIndicator(pages: List<LocationPageUi>, current: Int) {
         horizontalArrangement = Arrangement.spacedBy(7.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.semantics(mergeDescendants = true) {
-            contentDescription = "Página ${current + 1} de ${pages.size}: ${pages.getOrNull(current)?.name.orEmpty()}"
+            contentDescription = tr("Página ${current + 1} de ${pages.size}: ${pages.getOrNull(current)?.name.orEmpty()}", "Page ${current + 1} of ${pages.size}: ${pages.getOrNull(current)?.name.orEmpty()}")
         },
     ) {
         pages.forEachIndexed { i, page ->
@@ -552,14 +553,14 @@ private fun EmptyState(onRequestLocation: () -> Unit, onOpenLocations: () -> Uni
             .padding(32.dp),
     ) {
         Text(
-            "Bem-vindo ao Céu",
+            tr("Bem-vindo ao Céu", "Welcome to Céu"),
             style = MaterialTheme.typography.headlineMedium,
             color = Color.White,
             modifier = Modifier.semantics { heading() },
         )
         Spacer(Modifier.height(12.dp))
         Text(
-            "Permita o acesso à localização aproximada para ver o tempo onde está, ou pesquise uma localidade.",
+            tr("Permita o acesso à localização aproximada para ver o tempo onde está, ou pesquise uma localidade.", "Allow approximate location access to see the weather where you are, or search for a place."),
             style = MaterialTheme.typography.bodyLarge,
             color = TextColors.Primary,
             textAlign = TextAlign.Center,
@@ -571,11 +572,11 @@ private fun EmptyState(onRequestLocation: () -> Unit, onOpenLocations: () -> Uni
         ) {
             Icon(Icons.Filled.NearMe, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Usar a minha localização", fontWeight = FontWeight.Medium)
+            Text(tr("Usar a minha localização", "Use my location"), fontWeight = FontWeight.Medium)
         }
         Spacer(Modifier.height(8.dp))
         OutlinedButton(onClick = onOpenLocations) {
-            Text("Pesquisar localidade", color = Color.White, fontSize = 15.sp)
+            Text(tr("Pesquisar localidade", "Search for a place"), color = Color.White, fontSize = 15.sp)
         }
     }
 }

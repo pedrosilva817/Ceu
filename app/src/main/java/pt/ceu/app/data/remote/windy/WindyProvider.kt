@@ -1,5 +1,6 @@
 package pt.ceu.app.data.remote.windy
 
+import pt.ceu.app.domain.i18n.tr
 import java.time.Instant
 import java.time.ZoneId
 import javax.inject.Inject
@@ -27,11 +28,12 @@ class WindyProvider @Inject constructor(
      * Point Forecast API models (confirmed in the official docs). ECMWF is not available in this API.
      * The "Trial" key returns intentionally scrambled data (only for testing the integration).
      */
-    override val models = listOf(
-        WeatherModel(source, "gfs", "GFS", "Global (NOAA), passos de 3 h"),
+    // A getter, so names follow the interface language.
+    override val models get() = listOf(
+        WeatherModel(source, "gfs", "GFS", tr("Global (NOAA), passos de 3 h", "Global (NOAA), 3 h steps")),
         WeatherModel(source, "icon", "ICON", "Global (DWD)"),
-        WeatherModel(source, "iconEu", "ICON-EU", "Europa, inclui Portugal, passos de 1 h"),
-        WeatherModel(source, "arome", "AROME", "França e arredores (não cobre Portugal)"),
+        WeatherModel(source, "iconEu", "ICON-EU", tr("Europa, inclui Portugal, passos de 1 h", "Europe, includes Portugal, 1 h steps")),
+        WeatherModel(source, "arome", "AROME", tr("França e arredores (não cobre Portugal)", "France and surroundings (does not cover Portugal)")),
     )
 
     override val isConfigured: Flow<Boolean> = keyStore.windyKey.map { !it.isNullOrBlank() }

@@ -1,5 +1,6 @@
 package pt.ceu.app.ui.main
 
+import pt.ceu.app.domain.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,7 +53,7 @@ import pt.ceu.app.ui.theme.TextColors
 
 @Composable
 fun HourlyCard(summary: String, items: List<HourlyItemUi>, modifier: Modifier = Modifier) {
-    GlassCard(title = "Previsão horária", icon = Icons.Outlined.Schedule, modifier = modifier) {
+    GlassCard(title = tr("Previsão horária", "Hourly forecast"), icon = Icons.Outlined.Schedule, modifier = modifier) {
         Text(summary, style = MaterialTheme.typography.bodyMedium, color = TextColors.Primary)
         HorizontalDivider(color = GlassColors.Divider, thickness = 0.5.dp)
         HourlyRow(items)
@@ -104,7 +105,7 @@ fun DayDetailSheet(row: DailyRowUi, onDismiss: () -> Unit) {
             }
             if (d.hours.isEmpty()) {
                 Text(
-                    "Esta fonte não tem previsão hora a hora para este dia.",
+                    tr("Esta fonte não tem previsão hora a hora para este dia.", "This source has no hourly forecast for this day."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextColors.Secondary,
                 )
@@ -139,7 +140,7 @@ private fun HourCell(item: HourlyItemUi.Hour) {
         Text(
             item.label,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (item.label == "Agora") FontWeight.SemiBold else FontWeight.Medium,
+            fontWeight = if (item.label == tr("Agora", "Now")) FontWeight.SemiBold else FontWeight.Medium,
             color = TextColors.Primary,
         )
         Spacer(Modifier.height(8.dp))
@@ -174,7 +175,7 @@ private fun SunEventCell(item: HourlyItemUi.SunEvent) {
             )
         }
         Text(
-            if (item.isSunrise) "Nascer" else "Pôr do sol",
+            if (item.isSunrise) tr("Nascer", "Sunrise") else tr("Pôr do sol", "Sunset"),
             style = MaterialTheme.typography.labelSmall,
             color = TextColors.Primary,
             textAlign = TextAlign.Center,
@@ -184,7 +185,7 @@ private fun SunEventCell(item: HourlyItemUi.SunEvent) {
 
 @Composable
 fun DailyCard(rows: List<DailyRowUi>, onDayClick: (Int) -> Unit, modifier: Modifier = Modifier) {
-    GlassCard(title = "Previsão a ${rows.size} dias", icon = Icons.Outlined.CalendarMonth, modifier = modifier) {
+    GlassCard(title = tr("Previsão a ${rows.size} dias", "${rows.size}-day forecast"), icon = Icons.Outlined.CalendarMonth, modifier = modifier) {
         Column {
             rows.forEachIndexed { index, row ->
                 HorizontalDivider(color = GlassColors.Divider, thickness = 0.5.dp)
@@ -202,11 +203,11 @@ private fun DailyRow(row: DailyRowUi, onSelect: () -> Unit, modifier: Modifier =
             .fillMaxWidth()
             .heightIn(min = 52.dp)
             .clip(RoundedCornerShape(10.dp))
-            .clickable(onClickLabel = "Ver hora a hora", role = Role.Button, onClick = onSelect)
+            .clickable(onClickLabel = tr("Ver hora a hora", "View hourly"), role = Role.Button, onClick = onSelect)
             .clearAndSetSemantics {
                 contentDescription = row.contentDescription
                 role = Role.Button
-                onClick(label = "Ver hora a hora") { onSelect(); true }
+                onClick(label = tr("Ver hora a hora", "View hourly")) { onSelect(); true }
             },
     ) {
         Text(

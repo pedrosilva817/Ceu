@@ -73,6 +73,6 @@ class ForecastRepositoryImpl @Inject constructor(
     /** An unreadable cache entry (e.g. after the domain model changes) is treated as missing. */
     private fun decode(entity: CachedForecastEntity): Forecast? =
         runCatching { json.decodeFromString(Forecast.serializer(), entity.payload) }
-            .onFailure { Log.w("ForecastRepository", "Cache inválida para ${entity.locationKey}", it) }
+            .onFailure { Log.w("ForecastRepository", "Invalid cache entry for ${entity.locationKey}", it) }
             .getOrNull()
 }

@@ -1,5 +1,6 @@
 package pt.ceu.app.ui.main
 
+import pt.ceu.app.domain.i18n.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,9 +67,9 @@ fun DetailsGrid(details: DetailsUi, modifier: Modifier = Modifier) {
         details.sun?.let { add { m -> SunCard(it, m) } }
         details.wind?.let { add { m -> WindCard(it, m) } }
         details.precipitation?.let { add { m -> PrecipitationCard(it, m) } }
-        details.feelsLike?.let { add { m -> ValueCard("Sensação térmica", Icons.Outlined.Thermostat, it.value, null, it.detail, m) } }
-        details.humidity?.let { add { m -> ValueCard("Humidade", Icons.Outlined.WaterDrop, it.value, null, it.detail, m) } }
-        details.visibility?.let { add { m -> ValueCard("Visibilidade", Icons.Outlined.Visibility, it.value, null, it.detail, m) } }
+        details.feelsLike?.let { add { m -> ValueCard(tr("Sensação térmica", "Feels like"), Icons.Outlined.Thermostat, it.value, null, it.detail, m) } }
+        details.humidity?.let { add { m -> ValueCard(tr("Humidade", "Humidity"), Icons.Outlined.WaterDrop, it.value, null, it.detail, m) } }
+        details.visibility?.let { add { m -> ValueCard(tr("Visibilidade", "Visibility"), Icons.Outlined.Visibility, it.value, null, it.detail, m) } }
         details.pressure?.let { add { m -> PressureCard(it, m) } }
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -109,7 +110,7 @@ private fun ValueCard(title: String, icon: ImageVector, value: String, subtitle:
 
 @Composable
 private fun UvCard(uv: UvUi, modifier: Modifier) {
-    SquareCard("Índice UV", Icons.Outlined.WbSunny, "Índice UV ${uv.value}, ${uv.level}. ${uv.advice}", modifier) {
+    SquareCard(tr("Índice UV", "UV index"), Icons.Outlined.WbSunny, tr("Índice UV ${uv.value}, ${uv.level}. ${uv.advice}", "UV index ${uv.value}, ${uv.level}. ${uv.advice}"), modifier) {
         Text(uv.value.toString(), style = BigValue)
         Text(uv.level, style = MaterialTheme.typography.titleMedium, color = TextColors.Primary)
         Spacer(Modifier.height(4.dp))
@@ -135,7 +136,7 @@ private fun SunCard(sun: SunUi, modifier: Modifier) {
     SquareCard(
         sun.title.lowercase().replaceFirstChar { it.uppercase() },
         Icons.Outlined.WbTwilight,
-        "${sun.title.lowercase()} às ${sun.nextTime}. ${sun.secondary}",
+        tr("${sun.title.lowercase()} às ${sun.nextTime}. ${sun.secondary}", "${sun.title.lowercase()} at ${sun.nextTime}. ${sun.secondary}"),
         modifier,
     ) {
         Text(sun.nextTime, style = BigValue)
@@ -168,13 +169,13 @@ private fun SunCard(sun: SunUi, modifier: Modifier) {
 @Composable
 private fun WindCard(wind: WindUi, modifier: Modifier) {
     val description = buildString {
-        append("Vento ${wind.speed} ${wind.unit}")
-        wind.compass?.let { append(" de $it") }
-        wind.gust?.let { append(". Rajadas até $it ${wind.unit}") }
+        append(tr("Vento ${wind.speed} ${wind.unit}", "Wind ${wind.speed} ${wind.unit}"))
+        wind.compass?.let { append(tr(" de $it", " from $it")) }
+        wind.gust?.let { append(tr(". Rajadas até $it ${wind.unit}", ". Gusts up to $it ${wind.unit}")) }
     }
     val measurer = rememberTextMeasurer()
     val letterStyle = TextStyle(fontSize = 10.sp, color = TextColors.Secondary, fontWeight = FontWeight.Medium)
-    SquareCard("Vento", Icons.Outlined.Air, description, modifier) {
+    SquareCard(tr("Vento", "Wind"), Icons.Outlined.Air, description, modifier) {
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val r = size.minDimension / 2f * 0.92f
@@ -218,13 +219,13 @@ private fun WindCard(wind: WindUi, modifier: Modifier) {
                 Text(wind.unit, style = MaterialTheme.typography.labelSmall, color = TextColors.Secondary)
             }
         }
-        wind.gust?.let { Text("Rajadas: $it ${wind.unit}", style = Detail) }
+        wind.gust?.let { Text(tr("Rajadas: $it ${wind.unit}", "Gusts: $it ${wind.unit}"), style = Detail) }
     }
 }
 
 @Composable
 private fun PrecipitationCard(p: PrecipitationUi, modifier: Modifier) {
-    ValueCard("Precipitação", Icons.Outlined.Umbrella, p.amount, p.period, p.detail, modifier)
+    ValueCard(tr("Precipitação", "Precipitation"), Icons.Outlined.Umbrella, p.amount, p.period, p.detail, modifier)
 }
 
 @Composable
@@ -234,7 +235,7 @@ private fun PressureCard(p: PressureUi, modifier: Modifier) {
         PressureTrend.FALLING -> Icons.Filled.ArrowDownward
         PressureTrend.STEADY -> Icons.Filled.Remove
     }
-    SquareCard("Pressão", Icons.Outlined.Speed, "Pressão ${p.value} ${p.unit}, ${p.trend.label}", modifier) {
+    SquareCard(tr("Pressão", "Pressure"), Icons.Outlined.Speed, tr("Pressão ${p.value} ${p.unit}, ${p.trend.label}", "Pressure ${p.value} ${p.unit}, ${p.trend.label}"), modifier) {
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val stroke = 6.dp.toPx()

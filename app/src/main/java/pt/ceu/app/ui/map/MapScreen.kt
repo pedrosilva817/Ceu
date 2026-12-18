@@ -1,5 +1,6 @@
 package pt.ceu.app.ui.map
 
+import pt.ceu.app.domain.i18n.tr
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Paint
@@ -97,7 +98,7 @@ fun MapScreen(onBack: () -> Unit, viewModel: MapViewModel = hiltViewModel()) {
             factory = { mapView },
             modifier = Modifier
                 .fillMaxSize()
-                .semantics { contentDescription = "Mapa de temperaturas com ${state.markers.size} localizações" },
+                .semantics { contentDescription = tr("Mapa de temperaturas com ${state.markers.size} localizações", "Temperature map with ${state.markers.size} locations") },
         )
 
         Row(
@@ -109,13 +110,13 @@ fun MapScreen(onBack: () -> Unit, viewModel: MapViewModel = hiltViewModel()) {
         ) {
             Surface(shape = CircleShape, color = Color(0xCC1B2333)) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = Color.White)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Voltar", "Back"), tint = Color.White)
                 }
             }
             Spacer(Modifier.width(12.dp))
             Surface(shape = CircleShape, color = Color(0xCC1B2333)) {
                 Text(
-                    "Temperaturas",
+                    tr("Temperaturas", "Temperatures"),
                     color = Color.White,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
@@ -150,7 +151,7 @@ fun MapScreen(onBack: () -> Unit, viewModel: MapViewModel = hiltViewModel()) {
                 Text("38°", color = Color.White, style = MaterialTheme.typography.labelSmall)
             }
             Text(
-                "© contribuidores do OpenStreetMap",
+                tr("© contribuidores do OpenStreetMap", "© OpenStreetMap contributors"),
                 style = MaterialTheme.typography.labelSmall,
                 color = TextColors.Tertiary,
             )

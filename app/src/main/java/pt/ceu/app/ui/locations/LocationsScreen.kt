@@ -1,5 +1,6 @@
 package pt.ceu.app.ui.locations
 
+import pt.ceu.app.domain.i18n.tr
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -111,8 +112,8 @@ fun LocationsScreen(
                 is LocationsEvent.Open -> onBack()
                 is LocationsEvent.Removed -> launch {
                     val result = snackbar.showSnackbar(
-                        message = "${event.name} removida",
-                        actionLabel = "Anular",
+                        message = tr("${event.name} removida", "${event.name} removed"),
+                        actionLabel = tr("Anular", "Undo"),
                         duration = SnackbarDuration.Short,
                     )
                     if (result == SnackbarResult.ActionPerformed) viewModel.undoRemove()
@@ -165,10 +166,10 @@ fun LocationsContent(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text("Localizações", fontWeight = FontWeight.SemiBold) },
+                title = { Text(tr("Localizações", "Locations"), fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Voltar", "Back"))
                     }
                 },
                 actions = {
@@ -177,11 +178,11 @@ fun LocationsContent(
                     } else {
                         Box {
                             IconButton(onClick = { menuOpen = true }) {
-                                Icon(Icons.Filled.MoreVert, contentDescription = "Mais opções")
+                                Icon(Icons.Filled.MoreVert, contentDescription = tr("Mais opções", "More options"))
                             }
                             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                 DropdownMenuItem(
-                                    text = { Text("Editar lista") },
+                                    text = { Text(tr("Editar lista", "Edit list")) },
                                     enabled = state.locations.count { !it.isDeviceLocation } > 0,
                                     onClick = {
                                         menuOpen = false
@@ -190,7 +191,7 @@ fun LocationsContent(
                                 )
                                 if (!hasDevice) {
                                     DropdownMenuItem(
-                                        text = { Text("Usar a minha localização") },
+                                        text = { Text(tr("Usar a minha localização", "Use my location")) },
                                         onClick = {
                                             menuOpen = false
                                             onUseDeviceLocation()
@@ -198,7 +199,7 @@ fun LocationsContent(
                                     )
                                 }
                                 DropdownMenuItem(
-                                    text = { Text("Definições") },
+                                    text = { Text(tr("Definições", "Settings")) },
                                     onClick = {
                                         menuOpen = false
                                         onOpenSettings()
@@ -245,11 +246,11 @@ private fun SearchField(query: String, onChange: (String) -> Unit, onClear: () -
     TextField(
         value = query,
         onValueChange = onChange,
-        placeholder = { Text("Pesquisar cidade ou localidade") },
+        placeholder = { Text(tr("Pesquisar cidade ou localidade", "Search for a city or place")) },
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
         trailingIcon = {
             if (query.isNotEmpty()) {
-                IconButton(onClick = onClear) { Icon(Icons.Filled.Close, contentDescription = "Limpar pesquisa") }
+                IconButton(onClick = onClear) { Icon(Icons.Filled.Close, contentDescription = tr("Limpar pesquisa", "Clear search")) }
             }
         },
         singleLine = true,
@@ -291,7 +292,7 @@ private fun SearchResults(state: LocationsUiState, onPick: (PlaceSuggestion) -> 
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .clickable(onClickLabel = "Adicionar e abrir") { onPick(result.suggestion) }
+                    .clickable(onClickLabel = tr("Adicionar e abrir", "Add and open")) { onPick(result.suggestion) }
                     .padding(horizontal = 20.dp, vertical = 12.dp),
             ) {
                 Text(result.title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
@@ -337,14 +338,14 @@ private fun LocationList(
                 TextButton(onClick = onUseDeviceLocation, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Filled.NearMe, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Usar a minha localização")
+                    Text(tr("Usar a minha localização", "Use my location"))
                 }
             }
         }
         if (state.locations.isEmpty() && !state.isLoading) {
             item(key = "empty") {
                 Text(
-                    "Ainda não há localizações. Pesquise uma cidade acima.",
+                    tr("Ainda não há localizações. Pesquise uma cidade acima.", "No locations yet. Search for a city above."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(8.dp),
@@ -374,11 +375,11 @@ private fun LocationList(
                             card = card,
                             onCardClick = { onOpen(card.id) },
                             actions = buildList {
-                                if (favIndex > 0) add(CustomAccessibilityAction("Mover para cima") { onMoveBy(card.id, -1); true })
+                                if (favIndex > 0) add(CustomAccessibilityAction(tr("Mover para cima", "Move up")) { onMoveBy(card.id, -1); true })
                                 if (favIndex in 0 until favourites.lastIndex) {
-                                    add(CustomAccessibilityAction("Mover para baixo") { onMoveBy(card.id, 1); true })
+                                    add(CustomAccessibilityAction(tr("Mover para baixo", "Move down")) { onMoveBy(card.id, 1); true })
                                 }
-                                add(CustomAccessibilityAction("Remover") { onRemove(card.id); true })
+                                add(CustomAccessibilityAction(tr("Remover", "Remove")) { onRemove(card.id); true })
                             },
                         )
                     }
@@ -387,7 +388,7 @@ private fun LocationList(
         }
         item(key = "attribution") {
             Text(
-                "Pesquisa de localidades: Open-Meteo Geocoding (GeoNames)",
+                tr("Pesquisa de localidades: Open-Meteo Geocoding (GeoNames)", "Place search: Open-Meteo Geocoding (GeoNames)"),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -449,7 +450,7 @@ private fun LocationCard(
             .clearAndSetSemantics {
                 contentDescription = card.contentDescription
                 role = Role.Button
-                if (onCardClick != null) onClick(label = "Abrir previsão") { onCardClick(); true }
+                if (onCardClick != null) onClick(label = tr("Abrir previsão", "Open forecast")) { onCardClick(); true }
                 customActions = actions
             }
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -461,7 +462,7 @@ private fun LocationCard(
                     Spacer(Modifier.width(4.dp))
                 }
                 Text(
-                    if (card.isDeviceLocation) "A minha localização" else card.name,
+                    if (card.isDeviceLocation) tr("A minha localização", "My location") else card.name,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
@@ -496,13 +497,13 @@ private fun LocationCard(
 private fun EditableCard(card: LocationCardUi, reorder: ReorderState, onRemove: (Long) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { onRemove(card.id) }) {
-            Icon(Icons.Filled.RemoveCircle, contentDescription = "Remover ${card.name}", tint = Color(0xFFE5533D))
+            Icon(Icons.Filled.RemoveCircle, contentDescription = tr("Remover ${card.name}", "Remove ${card.name}"), tint = Color(0xFFE5533D))
         }
         LocationCard(card, onCardClick = null, modifier = Modifier.weight(1f))
         if (!card.isDeviceLocation) {
             Icon(
                 Icons.Filled.DragHandle,
-                contentDescription = "Arrastar para reordenar ${card.name}",
+                contentDescription = tr("Arrastar para reordenar ${card.name}", "Drag to reorder ${card.name}"),
                 tint = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier
                     .padding(start = 8.dp)

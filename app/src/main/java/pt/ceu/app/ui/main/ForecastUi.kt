@@ -1,5 +1,6 @@
 package pt.ceu.app.ui.main
 
+import pt.ceu.app.domain.i18n.tr
 import pt.ceu.app.domain.model.WeatherCondition
 import pt.ceu.app.ui.common.SkyUi
 
@@ -134,7 +135,13 @@ data class HumidityUi(val value: String, val detail: String?)
 
 data class VisibilityUi(val value: String, val detail: String)
 
-enum class PressureTrend(val label: String) { RISING("A subir"), FALLING("A descer"), STEADY("Estável") }
+enum class PressureTrend(private val labelPt: String, private val labelEn: String) {
+    RISING("A subir", "rising"),
+    FALLING("A descer", "falling"),
+    STEADY("Estável", "steady");
+
+    val label: String get() = tr(labelPt, labelEn)
+}
 
 data class PressureUi(
     val value: String,

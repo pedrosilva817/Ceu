@@ -1,5 +1,6 @@
 package pt.ceu.app.ui.settings
 
+import pt.ceu.app.domain.i18n.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -40,13 +41,13 @@ data class SettingsUiState(
     /** The key was entered in Settings (it can be removed). */
     val hasCustomWindyKey: Boolean = false,
     val keyCheck: KeyCheck = KeyCheck.Idle,
-    val attributions: List<AttributionUi> = ATTRIBUTIONS,
+    val attributions: List<AttributionUi> = attributions(),
 )
 
-private val ATTRIBUTIONS: List<AttributionUi> =
+private fun attributions(): List<AttributionUi> =
     ForecastSource.entries.map { AttributionUi(it.displayName, it.attribution, it.attributionUrl) } +
         listOf(
-            AttributionUi("OpenStreetMap", "Mapa © contribuidores do OpenStreetMap (ODbL).", "https://www.openstreetmap.org/copyright"),
+            AttributionUi("OpenStreetMap", tr("Mapa © contribuidores do OpenStreetMap (ODbL).", "Map © OpenStreetMap contributors (ODbL)."), "https://www.openstreetmap.org/copyright"),
         )
 
 @HiltViewModel

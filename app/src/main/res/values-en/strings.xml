@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown by the system (widget picker), so it follows the phone's language rather than the in-app setting. -->
+<resources>
+    <string name="app_name">Céu</string>
+    <string name="widget_name">Céu — current weather</string>
+    <string name="widget_description">Current temperature and condition for the first location.</string>
+</resources>

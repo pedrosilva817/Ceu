@@ -5,7 +5,9 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
+import pt.ceu.app.data.prefs.LanguageStore
 import pt.ceu.app.data.sync.ForecastSyncWorker
+import pt.ceu.app.domain.i18n.I18n
 
 @HiltAndroidApp
 class CeuApp : Application(), Configuration.Provider {
@@ -20,6 +22,7 @@ class CeuApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        I18n.language = LanguageStore.read(this)
         ForecastSyncWorker.schedule(this)
     }
 }

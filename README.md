@@ -2,7 +2,7 @@
 
 **Céu** (Portuguese for "sky") is a native Android weather app written in Kotlin with Jetpack Compose and Material 3. It shows forecasts for multiple locations behind a living, animated sky, and lets you switch between data sources: a free multi-model **blended forecast**, Portugal's official **IPMA** forecast, and **Windy** (with your own API key).
 
-The UI is in European Portuguese and uses metric units by default. All visual assets are original: hand-drawn vector condition icons, the system Roboto font and Material Symbols. No third-party logos, icon sets or fonts are bundled.
+The UI is in European Portuguese by default, with English available in Settings, and uses metric units by default. All visual assets are original: hand-drawn vector condition icons, the system Roboto font and Material Symbols. No third-party logos, icon sets or fonts are bundled.
 
 - Package: `pt.ceu.app` · Version 0.1.0
 - Android 8.0 (API 26) or newer · targets API 35

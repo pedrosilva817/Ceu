@@ -1,5 +1,6 @@
 package pt.ceu.app.data.notifications
 
+import pt.ceu.app.domain.i18n.tr
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
@@ -32,8 +33,8 @@ class RainAlertNotifier @Inject constructor(
     private val prefs by lazy { context.getSharedPreferences("rain_alerts", Context.MODE_PRIVATE) }
 
     fun ensureChannel() {
-        val channel = NotificationChannel(CHANNEL_ID, "Avisos de chuva", NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = "Aviso quando se prevê chuva nas próximas horas"
+        val channel = NotificationChannel(CHANNEL_ID, tr("Avisos de chuva", "Rain alerts"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = tr("Aviso quando se prevê chuva nas próximas horas", "Alert when rain is expected in the next few hours")
         }
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
@@ -63,8 +64,8 @@ class RainAlertNotifier @Inject constructor(
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_rain)
-            .setContentTitle("Chuva prevista em ${location.name}")
-            .setContentText("${hour.condition.label} por volta das $time$chance.")
+            .setContentTitle(tr("Chuva prevista em ${location.name}", "Rain expected in ${location.name}"))
+            .setContentText(tr("${hour.condition.label} por volta das $time$chance.", "${hour.condition.label} around $time$chance."))
             .setContentIntent(intent)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

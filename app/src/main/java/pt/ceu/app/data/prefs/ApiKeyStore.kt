@@ -88,7 +88,7 @@ class ApiKeyStore @Inject constructor(
         } catch (e: Exception) {
             // Corrupted keystore (happens after restores/updates on some manufacturers' devices):
             // delete the file and recreate it. The user will have to enter the key again.
-            Log.w(TAG, "EncryptedSharedPreferences inválidas; a recriar", e)
+            Log.w(TAG, "Invalid EncryptedSharedPreferences; recreating", e)
             context.deleteSharedPreferences(FILE_NAME)
             build()
         }

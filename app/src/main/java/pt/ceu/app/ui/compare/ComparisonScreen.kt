@@ -1,5 +1,6 @@
 package pt.ceu.app.ui.compare
 
+import pt.ceu.app.domain.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -93,17 +94,17 @@ fun ComparisonContent(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Comparar modelos", fontWeight = FontWeight.SemiBold)
+                        Text(tr("Comparar modelos", "Compare models"), fontWeight = FontWeight.SemiBold)
                         if (state.locationName.isNotBlank()) {
                             Text(state.locationName, style = MaterialTheme.typography.bodySmall, color = TextColors.Secondary)
                         }
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Voltar", "Back")) }
                 },
                 actions = {
-                    IconButton(onClick = onRetry) { Icon(Icons.Outlined.Refresh, contentDescription = "Atualizar") }
+                    IconButton(onClick = onRetry) { Icon(Icons.Outlined.Refresh, contentDescription = tr("Atualizar", "Refresh")) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = background,
@@ -166,7 +167,7 @@ fun ComparisonContent(
             state.errors.forEach { Notice(it, isError = true) }
 
             Text(
-                "Modelos",
+                tr("Modelos", "Models"),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() },
             )
@@ -178,7 +179,7 @@ fun ComparisonContent(
                     color = TextColors.Secondary,
                 )
                 if (options.none { it.enabled }) {
-                    Text("Requer chave de API (Definições).", style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFD27A))
+                    Text(tr("Requer chave de API (Definições).", "Requires an API key (Settings)."), style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFD27A))
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     options.forEach { option -> ModelChip(option, onToggleModel) }
@@ -186,8 +187,12 @@ fun ComparisonContent(
             }
 
             Text(
-                "A divergência é a diferença entre o valor mais alto e o mais baixo previsto pelos modelos em cada " +
-                    "momento. Quanto maior, mais incerta é a previsão.",
+                tr(
+                    "A divergência é a diferença entre o valor mais alto e o mais baixo previsto pelos modelos em cada " +
+                        "momento. Quanto maior, mais incerta é a previsão.",
+                    "Divergence is the difference between the highest and the lowest value the models predict at each " +
+                        "moment. The larger it is, the less certain the forecast.",
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextColors.Tertiary,
                 modifier = Modifier.padding(bottom = 24.dp),
@@ -260,10 +265,10 @@ private fun Legend(chart: ChartUi) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         chart.series.forEach { s ->
             val values = s.values.filterNotNull()
-            val range = if (values.isEmpty()) "sem dados" else {
+            val range = if (values.isEmpty()) tr("sem dados", "no data") else {
                 val lo = format(values.min(), chart.unit)
                 val hi = format(values.max(), chart.unit)
-                "$lo a $hi"
+                tr("$lo a $hi", "$lo to $hi")
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) {}) {
                 Box(Modifier.size(width = 16.dp, height = 4.dp).clip(CircleShape).background(seriesColor(s.colorIndex)))

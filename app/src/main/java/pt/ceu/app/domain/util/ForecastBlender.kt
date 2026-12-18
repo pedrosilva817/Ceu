@@ -46,7 +46,7 @@ object ForecastBlender {
         now: Instant,
         weight: (modelId: String, leadHours: Long) -> Double,
     ): Forecast {
-        require(members.isNotEmpty()) { "Sem modelos para combinar" }
+        require(members.isNotEmpty()) { "No models to blend" }
         val base = members.first().forecast
         val start = now.truncatedTo(ChronoUnit.HOURS)
 

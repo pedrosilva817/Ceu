@@ -48,7 +48,7 @@ class WindyMapper @Inject constructor() {
         hourlyHours: Long = 240,
     ): Forecast {
         val ts = json["ts"]?.jsonArray?.mapNotNull { it.jsonPrimitive.longOrNull }?.map(Instant::ofEpochMilli)
-        if (ts.isNullOrEmpty()) throw WeatherError.BadResponse(IllegalStateException("Resposta da Windy sem \"ts\""))
+        if (ts.isNullOrEmpty()) throw WeatherError.BadResponse(IllegalStateException("Windy response without \"ts\""))
 
         val units: Map<String, String?> =
             json["units"]?.jsonObject?.mapValues { (_, v) -> v.jsonPrimitive.contentOrNull }.orEmpty()
@@ -114,7 +114,7 @@ class WindyMapper @Inject constructor() {
                 cloudCoverPct = cloud?.roundToInt(),
             )
         }
-        if (entries.isEmpty()) throw WeatherError.BadResponse(IllegalStateException("Windy sem temperaturas"))
+        if (entries.isEmpty()) throw WeatherError.BadResponse(IllegalStateException("Windy returned no temperatures"))
 
         val currentIndex = entries.indices.minBy { abs(Duration.between(entries[it].time, now).seconds) }
         val windowEnd = now.plus(Duration.ofHours(hourlyHours))

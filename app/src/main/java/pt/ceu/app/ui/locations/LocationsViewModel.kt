@@ -1,5 +1,6 @@
 package pt.ceu.app.ui.locations
 
+import pt.ceu.app.domain.i18n.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -116,8 +117,8 @@ class LocationsViewModel @Inject constructor(
                         SearchState(
                             loading = false,
                             results = result.getOrDefault(emptyList()),
-                            error = result.exceptionOrNull()?.let { (it as? WeatherError)?.message ?: "Erro na pesquisa." }
-                                ?: if (result.getOrNull().isNullOrEmpty()) "Sem resultados para \"$q\"." else null,
+                            error = result.exceptionOrNull()?.let { (it as? WeatherError)?.message ?: tr("Erro na pesquisa.", "Search failed.") }
+                                ?: if (result.getOrNull().isNullOrEmpty()) tr("Sem resultados para \"$q\".", "No results for \"$q\".") else null,
                         ),
                     )
                 }
@@ -260,11 +261,11 @@ class LocationsViewModel @Inject constructor(
     fun onLocationPermissionResult(granted: Boolean) {
         viewModelScope.launch {
             if (!granted) {
-                events.send(LocationsEvent.Message("Sem permissão de localização. Pode pesquisar uma localidade."))
+                events.send(LocationsEvent.Message(tr("Sem permissão de localização. Pode pesquisar uma localidade.", "No location permission. You can search for a place.")))
                 return@launch
             }
             val device = locationRepo.refreshDeviceLocation()
-            if (device == null) events.send(LocationsEvent.Message("Não foi possível obter a localização atual."))
+            if (device == null) events.send(LocationsEvent.Message(tr("Não foi possível obter a localização atual.", "Could not get the current location.")))
         }
     }
 
@@ -275,8 +276,8 @@ class LocationsViewModel @Inject constructor(
         val day = forecast?.daily?.firstOrNull { it.date == today } ?: forecast?.daily?.firstOrNull()
         val cur = forecast?.current
         val temperature = cur?.let { fmt.temp(it.temperatureC) }
-        val highLow = day?.let { "Máx.: ${fmt.temp(it.maxC)} Mín.: ${fmt.temp(it.minC)}" }
-        val subtitle = if (location.isDeviceLocation) "A minha localização" else localTime ?: listOfNotNull(location.region, location.country).joinToString(", ")
+        val highLow = day?.let { tr("Máx.: ${fmt.temp(it.maxC)} Mín.: ${fmt.temp(it.minC)}", "H: ${fmt.temp(it.maxC)} L: ${fmt.temp(it.minC)}") }
+        val subtitle = if (location.isDeviceLocation) tr("A minha localização", "My location") else localTime ?: listOfNotNull(location.region, location.country).joinToString(", ")
         return LocationCardUi(
             id = location.id,
             name = location.name,

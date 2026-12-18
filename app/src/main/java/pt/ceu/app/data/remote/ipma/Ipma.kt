@@ -1,5 +1,6 @@
 package pt.ceu.app.data.remote.ipma
 
+import pt.ceu.app.domain.i18n.tr
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
@@ -93,7 +94,7 @@ class IpmaMapper @Inject constructor() {
             .mapNotNull { e -> hour(e, latitude, longitude, zone) }
             .distinctBy { it.time }
             .sortedBy { it.time }
-        if (all.isEmpty()) throw WeatherError.BadResponse(IllegalStateException("IPMA sem previsão horária"))
+        if (all.isEmpty()) throw WeatherError.BadResponse(IllegalStateException("IPMA returned no hourly forecast"))
 
         val currentIndex = all.indices.minBy { abs(Duration.between(all[it].time, now).seconds) }
         val end = now.plus(Duration.ofHours(hourlyHours))
@@ -203,8 +204,9 @@ class IpmaProvider @Inject constructor(
 
     override val source = ForecastSource.IPMA
 
-    override val models = listOf(
-        WeatherModel(source, IpmaMapper.MODEL_ID, "IPMA", "Portugal: horária até 3 dias, diária até 10 dias"),
+    // A getter, so names follow the interface language.
+    override val models get() = listOf(
+        WeatherModel(source, IpmaMapper.MODEL_ID, "IPMA", tr("Portugal: horária até 3 dias, diária até 10 dias", "Portugal: hourly up to 3 days, daily up to 10 days")),
     )
 
     private val mutex = Mutex()
@@ -214,7 +216,7 @@ class IpmaProvider @Inject constructor(
         safeApiCall {
             val nearest = locations()
                 .minByOrNull { distanceKm(lat, lon, it.latitude.toDouble(), it.longitude.toDouble()) }
-                ?: throw WeatherError.BadResponse(IllegalStateException("Lista de locais do IPMA vazia"))
+                ?: throw WeatherError.BadResponse(IllegalStateException("IPMA location list is empty"))
             if (distanceKm(lat, lon, nearest.latitude.toDouble(), nearest.longitude.toDouble()) > MAX_DISTANCE_KM) {
                 throw WeatherError.OutsideCoverage(source.displayName)
             }

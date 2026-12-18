@@ -1,5 +1,6 @@
 package pt.ceu.app.widget
 
+import pt.ceu.app.domain.i18n.tr
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
@@ -101,7 +102,7 @@ class CeuWidget : GlanceAppWidget() {
             temperature = fmt.temp(cur.temperatureC),
             condition = cur.condition,
             isDay = cur.isDay,
-            highLow = day?.let { "Máx.: ${fmt.temp(it.maxC)} Mín.: ${fmt.temp(it.minC)}" },
+            highLow = day?.let { tr("Máx.: ${fmt.temp(it.maxC)} Mín.: ${fmt.temp(it.minC)}", "H: ${fmt.temp(it.maxC)} L: ${fmt.temp(it.minC)}") },
             sky = skyKindOf(cur.condition, cur.isDay),
         )
     }
@@ -120,7 +121,7 @@ class CeuWidget : GlanceAppWidget() {
         ) {
             if (data == null) {
                 Text("Céu", style = TextStyle(color = white, fontSize = 16.sp, fontWeight = FontWeight.Bold))
-                Text("Abra a app para carregar a previsão.", style = TextStyle(color = white, fontSize = 12.sp))
+                Text(tr("Abra a app para carregar a previsão.", "Open the app to load the forecast."), style = TextStyle(color = white, fontSize = 12.sp))
             } else {
                 Text(data.name, maxLines = 1, style = TextStyle(color = white, fontSize = 14.sp, fontWeight = FontWeight.Bold))
             Text(data.temperature, style = TextStyle(color = white, fontSize = 40.sp))
@@ -136,7 +137,7 @@ class CeuWidget : GlanceAppWidget() {
                     data.condition.label,
                     maxLines = 1,
                     style = TextStyle(color = white, fontSize = 12.sp),
-                    modifier = GlanceModifier.semantics { contentDescription = "Condição: ${data.condition.label}" },
+                    modifier = GlanceModifier.semantics { contentDescription = tr("Condição: ${data.condition.label}", "Condition: ${data.condition.label}") },
                 )
             }
             data.highLow?.let { Text(it, maxLines = 1, style = TextStyle(color = white, fontSize = 12.sp)) }

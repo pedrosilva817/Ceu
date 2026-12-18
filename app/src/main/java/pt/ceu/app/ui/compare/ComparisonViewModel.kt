@@ -1,5 +1,6 @@
 package pt.ceu.app.ui.compare
 
+import pt.ceu.app.domain.i18n.tr
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -36,15 +37,19 @@ import pt.ceu.app.ui.common.UnitFormatter
 import pt.ceu.app.ui.common.fullLabel
 import pt.ceu.app.ui.common.key
 
-enum class ComparisonParameter(val label: String) {
-    TEMPERATURE("Temperatura"),
-    PRECIPITATION("Precipitação"),
-    WIND("Vento"),
+enum class ComparisonParameter(private val labelPt: String, private val labelEn: String) {
+    TEMPERATURE("Temperatura", "Temperature"),
+    PRECIPITATION("Precipitação", "Precipitation"),
+    WIND("Vento", "Wind");
+
+    val label: String get() = tr(labelPt, labelEn)
 }
 
-enum class ComparisonRange(val label: String) {
-    HOURS_48("48 horas"),
-    DAYS_10("10 dias"),
+enum class ComparisonRange(private val labelPt: String, private val labelEn: String) {
+    HOURS_48("48 horas", "48 hours"),
+    DAYS_10("10 dias", "10 days");
+
+    val label: String get() = tr(labelPt, labelEn)
 }
 
 enum class ChartKind { LINE, BAR }
@@ -142,7 +147,7 @@ class ComparisonViewModel @Inject constructor(
             location.value = loc
             if (loc == null) {
                 loading.value = false
-                message.value = "Adiciona uma localização para comparar modelos."
+                message.value = tr("Adiciona uma localização para comparar modelos.", "Add a location to compare models.")
                 return@launch
             }
             selection.value = defaultSelection(session.activeModel.first(), registry.availability().first())
@@ -166,7 +171,7 @@ class ComparisonViewModel @Inject constructor(
             return
         }
         if (current.size >= MAX_MODELS) {
-            message.value = "Podes comparar até $MAX_MODELS modelos de cada vez."
+            message.value = tr("Podes comparar até $MAX_MODELS modelos de cada vez.", "You can compare up to $MAX_MODELS models at a time.")
             return
         }
         message.value = null
@@ -193,7 +198,7 @@ class ComparisonViewModel @Inject constructor(
         }
         loading.value = true
         val loaded = suspendRunCatching { forecastRepo.compare(loc, missing) }.getOrElse { e ->
-            message.value = e.message ?: "Erro ao obter previsões."
+            message.value = e.message ?: tr("Erro ao obter previsões.", "Could not get the forecasts.")
             emptyList()
         }
         results.update { it + loaded.associateBy { r -> r.model.key } }
@@ -242,7 +247,7 @@ class ComparisonViewModel @Inject constructor(
             chart = chart,
             agreement = agreement,
             errors = errors,
-            message = msg ?: if (!isLoading && inputs.selection.size < 2) "Escolhe pelo menos dois modelos." else null,
+            message = msg ?: if (!isLoading && inputs.selection.size < 2) tr("Escolhe pelo menos dois modelos.", "Pick at least two models.") else null,
         )
     }
 
@@ -327,7 +332,7 @@ class ComparisonViewModel @Inject constructor(
 
         val stats = analyze(inputs, aligned.raw)
         val highlightLabel = stats.maxSpreadIndex?.let { idx ->
-            "Maior diferença: ${formatSpread(inputs, stats.maxSpread, fmt)} (${aligned.labels[idx]})"
+            tr("Maior diferença: ${formatSpread(inputs, stats.maxSpread, fmt)} (${aligned.labels[idx]})", "Largest difference: ${formatSpread(inputs, stats.maxSpread, fmt)} (${aligned.labels[idx]})")
         }
         return ChartUi(
             kind = kind,
@@ -338,8 +343,10 @@ class ComparisonViewModel @Inject constructor(
             yMax = yMax,
             highlightIndex = stats.maxSpreadIndex,
             highlightLabel = highlightLabel,
-            contentDescription = "Gráfico de ${inputs.parameter.label.lowercase()} para ${series.size} modelos, " +
-                inputs.range.label + ". " + (highlightLabel ?: ""),
+            contentDescription = tr(
+                "Gráfico de ${inputs.parameter.label.lowercase()} para ${series.size} modelos, ",
+                "Chart of ${inputs.parameter.label.lowercase()} for ${series.size} models, ",
+            ) + inputs.range.label + ". " + (highlightLabel ?: ""),
         )
     }
 
@@ -348,9 +355,9 @@ class ComparisonViewModel @Inject constructor(
         val stats = analyze(inputs, align(inputs, forecasts).raw)
         val mean = formatSpread(inputs, stats.meanSpread, fmt)
         return when (stats.agreement) {
-            Agreement.AGREE -> AgreementUi(Agreement.AGREE, "Os modelos concordam", "Diferença média de $mean entre modelos.")
-            Agreement.SOME -> AgreementUi(Agreement.SOME, "Alguma divergência", "Diferença média de $mean; confiança moderada.")
-            Agreement.LARGE -> AgreementUi(Agreement.LARGE, "Grande divergência", "Diferença média de $mean: previsão incerta.")
+            Agreement.AGREE -> AgreementUi(Agreement.AGREE, tr("Os modelos concordam", "The models agree"), tr("Diferença média de $mean entre modelos.", "Mean difference of $mean between models."))
+            Agreement.SOME -> AgreementUi(Agreement.SOME, tr("Alguma divergência", "Some divergence"), tr("Diferença média de $mean; confiança moderada.", "Mean difference of $mean; moderate confidence."))
+            Agreement.LARGE -> AgreementUi(Agreement.LARGE, tr("Grande divergência", "Large divergence"), tr("Diferença média de $mean: previsão incerta.", "Mean difference of $mean: uncertain forecast."))
         }
     }
 

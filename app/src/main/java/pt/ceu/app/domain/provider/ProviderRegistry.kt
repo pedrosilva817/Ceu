@@ -18,7 +18,7 @@ class ProviderRegistry @Inject constructor(
         get() = ForecastSource.entries.filter { it in providers }
 
     fun provider(source: ForecastSource): WeatherProvider =
-        providers[source] ?: error("Fonte $source não registada em ProviderModule")
+        providers[source] ?: error("Source $source is not registered in ProviderModule")
 
     fun model(source: ForecastSource, modelId: String?): WeatherModel = provider(source).model(modelId)
 
