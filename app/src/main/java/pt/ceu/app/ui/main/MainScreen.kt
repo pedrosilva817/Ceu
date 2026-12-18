@@ -92,7 +92,7 @@ import pt.ceu.app.ui.theme.GlassColors
 import pt.ceu.app.ui.theme.TemperatureHero
 import pt.ceu.app.ui.theme.TextColors
 
-private val HeaderHeight = 270.dp
+private val HeaderHeight = 288.dp
 private val ChipAreaHeight = 52.dp
 
 @Composable
@@ -305,6 +305,12 @@ private fun LocationHeader(page: LocationPageUi, modifier: Modifier = Modifier) 
             Text(f.header.temperature, style = TemperatureHero)
             Text(f.header.condition, style = MaterialTheme.typography.titleLarge, color = TextColors.Primary)
             Text(f.header.highLow, style = MaterialTheme.typography.titleMedium, color = TextColors.Primary)
+            Text(
+                f.header.sourceNote,
+                style = MaterialTheme.typography.labelSmall,
+                color = TextColors.Secondary,
+                modifier = Modifier.padding(top = 4.dp),
+            )
         } else {
             Text("--°", style = TemperatureHero)
         }

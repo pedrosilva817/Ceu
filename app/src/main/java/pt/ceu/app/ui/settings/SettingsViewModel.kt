@@ -53,7 +53,6 @@ data class SettingsUiState(
 private fun attributions(): List<AttributionUi> =
     ForecastSource.entries.map { AttributionUi(it.displayName, it.attribution, it.attributionUrl) } +
         listOf(
-            AttributionUi("Open-Meteo", tr("Pesquisa de localidades por Open-Meteo Geocoding (dados GeoNames), licença CC BY 4.0.", "Place search by Open-Meteo Geocoding (GeoNames data), CC BY 4.0 licence."), "https://open-meteo.com/"),
             AttributionUi("OpenStreetMap", tr("Mapa © contribuidores do OpenStreetMap (ODbL).", "Map © OpenStreetMap contributors (ODbL)."), "https://www.openstreetmap.org/copyright"),
         )
 

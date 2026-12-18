@@ -17,6 +17,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import pt.ceu.app.data.remote.openmeteo.OpenMeteoApi
+import pt.ceu.app.data.remote.openmeteo.OpenMeteoMapper
 import pt.ceu.app.data.remote.safeApiCall
 import pt.ceu.app.domain.error.WeatherError
 import pt.ceu.app.domain.i18n.tr
@@ -223,17 +225,25 @@ class IpmaMapper @Inject constructor() {
 /** "-99" (and similar) is IPMA's code for "no data". */
 private fun String?.num(): Double? = this?.toDoubleOrNull()?.takeIf { it > -90.0 }
 
+/**
+ * The app's forecast: IPMA for places in Portugal. A place with no IPMA location within
+ * [MAX_DISTANCE_KM] (outside Portugal) gets Open-Meteo's "best match" instead, which picks the best
+ * high-resolution models for that spot (national weather services' models, then ECMWF and GFS).
+ * An IPMA outage inside Portugal is shown as an error, not replaced.
+ */
 @Singleton
 class IpmaProvider @Inject constructor(
     private val api: IpmaApi,
     private val mapper: IpmaMapper,
+    private val openMeteo: OpenMeteoApi,
+    private val openMeteoMapper: OpenMeteoMapper,
 ) : WeatherProvider {
 
     override val source = ForecastSource.IPMA
 
     // A getter, so names follow the interface language.
     override val models get() = listOf(
-        WeatherModel(source, IpmaMapper.MODEL_ID, "IPMA", tr("Portugal: horária até 3 dias, diária até 10 dias", "Portugal: hourly up to 3 days, daily up to 10 days")),
+        WeatherModel(source, IpmaMapper.MODEL_ID, "IPMA", tr("Portugal: IPMA. Fora de Portugal: Open-Meteo", "Portugal: IPMA. Outside Portugal: Open-Meteo")),
     )
 
     private val mutex = Mutex()
@@ -245,7 +255,7 @@ class IpmaProvider @Inject constructor(
                 .minByOrNull { distanceKm(lat, lon, it.latitude.toDouble(), it.longitude.toDouble()) }
                 ?: throw WeatherError.BadResponse(IllegalStateException("IPMA location list is empty"))
             if (distanceKm(lat, lon, nearest.latitude.toDouble(), nearest.longitude.toDouble()) > MAX_DISTANCE_KM) {
-                throw WeatherError.OutsideCoverage()
+                return@safeApiCall openMeteoMapper.map(openMeteo.forecast(lat, lon, OPEN_METEO_MODEL), OPEN_METEO_MODEL, Instant.now())
             }
             // The Azores have their own time zone; mainland Portugal and Madeira follow Lisbon time.
             val zone = if (nearest.regionId == 3) ZoneId.of("Atlantic/Azores") else ZoneId.of("Europe/Lisbon")
@@ -259,6 +269,9 @@ class IpmaProvider @Inject constructor(
     companion object {
         /** IPMA has a location in every municipality; farther than this from all of them is outside Portugal. */
         const val MAX_DISTANCE_KM = 25.0
+
+        /** Open-Meteo's automatic choice of the best models for the place. */
+        const val OPEN_METEO_MODEL = "best_match"
 
         internal fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
             val r = 6371.0

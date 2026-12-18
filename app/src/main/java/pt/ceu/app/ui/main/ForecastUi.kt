@@ -28,6 +28,8 @@ data class HeaderUi(
     val highLow: String,
     /** Collapsed header line: "18° | Céu limpo" */
     val compactLine: String,
+    /** Small note under the highs and lows: "Previsão: IPMA". */
+    val sourceNote: String = "",
 )
 
 sealed interface HourlyItemUi {

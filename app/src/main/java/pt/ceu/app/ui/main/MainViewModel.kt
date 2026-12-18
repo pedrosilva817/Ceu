@@ -40,7 +40,6 @@ import pt.ceu.app.domain.repository.SettingsRepository
 import pt.ceu.app.domain.repository.WidgetUpdater
 import pt.ceu.app.ui.common.SessionStore
 import pt.ceu.app.ui.common.UnitFormatter
-import pt.ceu.app.ui.common.fullLabel
 import pt.ceu.app.ui.common.key
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -180,7 +179,14 @@ class MainViewModel @Inject constructor(
                 locationId = location.id,
                 name = location.name,
                 isDeviceLocation = location.isDeviceLocation,
-                forecast = forecast?.let { mapper.map(location, it, tr("Previsão do IPMA", "IPMA forecast")) },
+                forecast = forecast?.let {
+                    val label = when (it.source) {
+                        ForecastSource.IPMA -> tr("Previsão do IPMA", "IPMA forecast")
+                        // Outside Portugal IPMA has no forecast.
+                        else -> tr("Previsão Open-Meteo (fora da cobertura do IPMA)", "Open-Meteo forecast (outside IPMA's coverage)")
+                    }
+                    mapper.map(location, it, label)
+                },
                 isRefreshing = status?.refreshing == true,
                 error = status?.error?.let(::errorUi),
             )

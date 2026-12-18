@@ -45,6 +45,7 @@ class ForecastUiMapper(
             condition = cur.condition.label,
             highLow = todayDaily?.let { tr("Máx.: ${fmt.temp(it.maxC)} Mín.: ${fmt.temp(it.minC)}", "H: ${fmt.temp(it.maxC)} L: ${fmt.temp(it.minC)}") }.orEmpty(),
             compactLine = "${fmt.temp(cur.temperatureC)} | ${cur.condition.label}",
+            sourceNote = tr("Previsão: ${forecast.source.displayName}", "Forecast: ${forecast.source.displayName}"),
         )
 
         return ForecastUi(

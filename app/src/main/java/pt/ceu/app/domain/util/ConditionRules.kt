@@ -18,6 +18,23 @@ import kotlin.math.max
 
 object ConditionRules {
 
+    /** Simplified WMO 4677 codes, as used by Open-Meteo. Rain intensity: 61/80 light, 63/81 moderate, 65/82 heavy. */
+    fun fromWmo(code: Int): WeatherCondition = when (code) {
+        0 -> CLEAR
+        1 -> MOSTLY_CLEAR
+        2 -> PARTLY_CLOUDY
+        3 -> CLOUDY
+        45, 48 -> FOG
+        51, 53, 55 -> DRIZZLE
+        56, 57, 66, 67 -> SLEET
+        61, 80 -> LIGHT_RAIN
+        63, 81 -> RAIN
+        65, 82 -> HEAVY_RAIN
+        71, 73, 75, 77, 85, 86 -> SNOW
+        95, 96, 99 -> THUNDERSTORM
+        else -> CLOUDY
+    }
+
     /**
      * A period's representative condition: thunderstorm if any; otherwise the most severe precipitation
      * if it covers at least 15 % of the hours (and at least 2); otherwise the most frequent condition.

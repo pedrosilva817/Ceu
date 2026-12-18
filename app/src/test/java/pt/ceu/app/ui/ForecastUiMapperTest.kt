@@ -94,6 +94,7 @@ class ForecastUiMapperTest {
         assertEquals("15°", ui.header.temperature)
         assertEquals("Nublado", ui.header.condition)
         assertEquals("Máx.: 18° Mín.: 10°", ui.header.highLow)
+        assertEquals("Previsão: IPMA", ui.header.sourceNote)
         assertEquals("15° | Nublado", ui.header.compactLine)
         assertEquals("Atualizado há 5 min", ui.updatedLabel)
         assertEquals(SkyKind.CLOUDY_DAY, ui.sky.kind)
