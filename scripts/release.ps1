@@ -1,4 +1,4 @@
-<#
+﻿<#
 Publishes a new version of Céu as a GitHub release, which the app's "Check for updates" picks up.
 
 Usage (from the repository root):
@@ -12,7 +12,9 @@ param(
     [string]$Notes = "",
     [string]$JavaHome = "$env:USERPROFILE\.ceu-build\jdk\jdk-17.0.21.1+2"
 )
-$ErrorActionPreference = "Stop"
+# Native tools (git, gh, gradle) write progress to stderr, which Windows PowerShell 5.1 turns into
+# errors under "Stop"; exit codes are checked explicitly instead.
+$ErrorActionPreference = "Continue"
 Set-Location (Split-Path $PSScriptRoot -Parent)
 
 $gradle = Get-Content app\build.gradle.kts -Raw
@@ -21,7 +23,7 @@ $version = $Matches[1]
 $tag = "v$version"
 
 if (git status --porcelain) { throw "Commit your changes before releasing." }
-gh release view $tag 2>$null | Out-Null
+gh release view $tag *> $null
 if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists. Bump appVersionName first." }
 
 if (Test-Path $JavaHome) { $env:JAVA_HOME = $JavaHome; $env:Path = "$JavaHome\bin;$env:Path" }
@@ -33,6 +35,8 @@ $apk = "build\release\ceu-$version.apk"
 Copy-Item app\build\outputs\apk\debug\app-debug.apk $apk -Force
 
 git push
+if ($LASTEXITCODE -ne 0) { throw "git push failed." }
 if (-not $Notes) { $Notes = "Céu $version" }
 gh release create $tag $apk --title "Céu $version" --notes $Notes
+if ($LASTEXITCODE -ne 0) { throw "gh release create failed." }
 Write-Host "Published $tag with $apk"
