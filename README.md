@@ -1,6 +1,6 @@
 # Céu — weather for Android
 
-**Céu** (Portuguese for "sky") is a native Android weather app written in Kotlin with Jetpack Compose and Material 3. It shows forecasts for multiple locations behind a living, animated sky. It shows **one forecast**: a free multi-model blend tuned for precision, which only says it will rain when the models clearly agree.
+**Céu** (Portuguese for "sky") is a native Android weather app written in Kotlin with Jetpack Compose and Material 3. It shows forecasts for multiple locations behind a living, animated sky. It shows **IPMA's official forecast** (Instituto Português do Mar e da Atmosfera), so it works for places in Portugal: mainland, Madeira and the Azores.
 
 The UI is in European Portuguese by default, with English available in Settings, and uses metric units by default. All visual assets are original: hand-drawn vector condition icons, the system Roboto font and Material Symbols. No third-party logos, icon sets or fonts are bundled.
 
@@ -14,12 +14,12 @@ The UI is in European Portuguese by default, with English available in Settings,
 - **Animated sky background** that follows the current condition and time of day: clear day, starry night, clouds, rain (three depth layers with streaks, wind lean and ground mist), thunderstorm, snow and fog. It stays still when the system "Remove animations" setting is on.
 - **Collapsing header**: the large temperature shrinks into a compact line pinned at the top as you scroll.
 - **Hourly forecast** for the next 24 hours, with a "Now" marker and sunrise/sunset markers.
-- **10-day forecast** with temperature range bars. **Tap any day** to open its hour-by-hour forecast, together with precipitation, max wind and gusts, sunrise/sunset, max UV and (for the blended forecast) how well the models agree.
-- **Detail cards**: UV index, sun, wind (with compass), precipitation, feels-like, humidity and dew point, visibility and pressure. A card is hidden when its data is missing.
+- **10-day forecast** with temperature range bars. **Tap any day** to open its hour-by-hour forecast, together with precipitation, max wind and gusts, sunrise/sunset, and max UV.
+- **Detail cards**: UV index, sun, wind (with compass), precipitation, feels-like, humidity and dew point, visibility and pressure. A card is hidden when its data is missing (IPMA gives no pressure, visibility, gusts or rain amounts, so those cards do not appear).
 - **Top bar**: page dots, a **+** button to add a place and a menu (⋮) with manage places, map and settings. Swipe sideways to switch between places.
 
 ### Locations
-- Search for places worldwide (Open-Meteo Geocoding).
+- Search for places (Open-Meteo Geocoding). Places outside Portugal can be saved but show a message, since IPMA only covers Portugal.
 - Add your current location (approximate location only).
 - Cards that preview each place's sky and temperature.
 - Reorder by dragging, with accessible "Move up/down" alternatives; swipe to delete with "Undo".
@@ -44,43 +44,20 @@ The UI is in European Portuguese by default, with English available in Settings,
 
 ## Data sources
 
-### One blended forecast (Open-Meteo, free, no key)
-Instead of relying on a single numerical model, Céu requests five global and regional models in **one free request** and blends them into one forecast. High-resolution regional models lead in the first 48 hours; ECMWF at 9 km leads after that.
-
-| Model | Provider | Weight (first 48 h → later) | Range |
-|---|---|---|---|
-| AROME → ARPEGE | Météo-France | 2.0 → 0.8 | AROME ~2 days (covers northern Portugal), then ARPEGE |
-| ECMWF IFS 9 km | ECMWF | 1.5 → 2.0 | 10 days |
-| ICON (D2/EU/global) | DWD | 1.3 → 1.0 | ~7 days |
-| UKMO | Met Office | 1.0 → 1.2 | ~7 days |
-| GFS | NOAA | 0.6 → 0.8 | 10 days |
-
-How the blend works (`domain/util/ForecastBlender.kt`):
-- **Continuous values** (temperature, feels-like, wind, gusts, pressure, humidity, cloud cover, UV) are weighted averages. A model contributes only while it has data for that hour or day.
-- **Wind direction** is a vector mean, weighted by wind speed.
-- **Model agreement**: the spread between the warmest and coldest model is shown in each day's detail sheet.
-
-### Rain: calibrated against observations (`domain/util/RainCalibration.kt`)
-Rain does **not** come from the blend above. It comes from six global models with equal weight: ECMWF IFS 9 km, ICON, UKMO, GFS, GEM and JMA. GEM and JMA are fetched only for rain.
-
-The chance of rain is a logistic regression with three inputs: how many of the six models predict rain, their median amount, and how far ahead the forecast is. It was fitted on 13 months (Nov 2025 – Dec 2026) of day-0 to day-6 forecasts (Open-Meteo Previous Runs API) against METAR reports from Porto airport (LPPR), about 10 km from Póvoa de Varzim / Vila do Conde.
-- **Hourly**: Brier skill 0.42 on months left out of the fit. When the app says 80–90 %, it rained ~85 % of the time.
-- **Daily (07–22 h)**: Brier skill 0.55. Days marked as rainy were wet 88 % of the time, and 80 % of rainy days were caught.
-- **Icon and percentage always agree**: the rain icon appears only from 60 % (as shown, rounded). Below that the icon is dry.
-- **Intensity**, also checked against the airport's METARs (4,505 rainy hours: 70 % light, 18 % moderate, 8 % drizzle only, 3 % thunder, 1.6 % heavy). A rainy hour is **light rain** below a 2 mm/h median of the models, **rain** from 2 mm/h (over 40 % of those hours were moderate or heavy), and **heavy rain** from 5 mm/h (over half). A rainy day takes its most intense rainy hour. **Drizzle is not shown** by the calibrated forecast: at no forecast amount, and with no model weather code, was it more than 17 % of wet hours. **Thunder** needs at least half of the wet rain models to predict it.
-- **Météo-France is excluded from rain.** On the Portuguese coast AROME returns almost always 0 mm (the edge of its domain): over the 13 months it caught only 6 % of the rainy hours. Its temperatures are fine, so it stays in the blend for those.
-
-The calibration is site-specific (northern Portuguese coast). Elsewhere it is still sensible, because it is driven by model agreement, but it is not verified there.
-
-### Optional: IPMA forecast (Settings › Forecast)
-With **IPMA forecast** switched on, places in Portugal use the official forecast of IPMA (Instituto Português do Mar e da Atmosfera, open data, no key). IPMA covers 423 locations, every municipality, so the nearest one within 15 km is used. Its forecast is hourly for ~3 days, 3-hourly to day 6 and daily for 10 days.
-- IPMA decides temperature, sky, the chance and kind of rain (with its own light/moderate/heavy intensity), humidity, wind and feels-like (UTCI), plus daily min/max and UV.
-- What IPMA does not provide stays from the blend, so nothing is empty: pressure, visibility, hourly UV, gusts, rain amounts (kept only where IPMA also says it rains) and days 11+.
-- Places outside Portugal, or an IPMA outage, fall back to the blend. The footer says which forecast is shown.
-- Code: `data/remote/ipma/Ipma.kt` (`IpmaOverlay`).
+### IPMA (open data, no key)
+The forecast comes only from IPMA (`data/remote/ipma/Ipma.kt`):
+- **Locations:** 423, one in every municipality plus islands and beaches (`public-data/forecast/locations.json`). The app uses the nearest one, up to 25 km away; farther than that the place is outside Portugal and the app says so. Póvoa de Varzim and Vila do Conde have their own.
+- **Forecast** (`public-data/forecast/aggregate/{id}.json`): hourly for about 3 days, every 3 hours up to day 6, and daily for 10 days. Temperature, sky, chance of precipitation, precipitation intensity, humidity, wind, feels-like (UTCI), daily min/max and UV.
+- **Icons follow IPMA's weather type and intensity.** Types that already say it ("chuva fraca", "aguaceiros fortes") are used as given; the generic rain types (rain, showers, spells of rain) take IPMA's intensity: weak = light rain, moderate = rain, strong = heavy rain. Drizzle, fog, snow, hail and thunder have their own icons.
+- **Chance of rain:** hourly rows carry it every 3 hours, for the 3 hours ending then; the hours in between take that value.
+- Sunrise and sunset are calculated on the device.
 
 ### Daily summary (`domain/util/DaySummary.kt`)
-A day's icon and chance of rain describe the waking hours, **07:00 to 22:59**, from the hourly forecast. Rain at 00:00–01:00 belongs to the night: it stays in the hourly forecast and in the day's total (mm), but does not make it a rainy day. The day's chance uses each model's total for those hours (see above).
+A day's icon and chance of rain describe the waking hours, **07:00 to midnight**, not the whole 24 hours:
+- The day shows rain if it rains for at least 2 of those hours. The icon is then the **most frequent** kind of rain (light rain, rain, heavy rain, thunder…), not the strongest.
+- Otherwise the icon is the most frequent sky.
+- The chance is the highest chance in those hours.
+- 3-hourly rows count for three hours. Days without hourly data (from about day 7) keep IPMA's own daily value.
 
 ## Getting started
 
@@ -138,7 +115,7 @@ pt.ceu.app
 │   ├── repository/    Repository interfaces
 │   └── util/          Units, sunrise/sunset, condition rules, ForecastBlender, DaySummary, rain alerts
 ├── data/
-│   ├── remote/        Open-Meteo forecast and Geocoding, GitHub releases (Retrofit + kotlinx.serialization)
+│   ├── remote/        IPMA forecast, Open-Meteo Geocoding, GitHub releases (Retrofit + kotlinx.serialization)
 │   ├── local/         Room: saved locations and forecast cache
 │   ├── prefs/         DataStore preferences and the language
 │   ├── repository/    Repository implementations
@@ -152,7 +129,6 @@ pt.ceu.app
 
 Design notes:
 - **Single domain model.** The source implements `WeatherProvider` and maps its response to `Forecast` in normalized units (°C, km/h, mm, hPa). A `null` field means the data is missing, and the UI hides that card.
-- **Multi-model requests.** Open-Meteo returns each model's columns with a suffix (for example `temperature_2m_gfs_seamless`). The mapper splits them per model before blending.
 - **Errors.** No network, timeouts, rate limits and server errors each show a clear message. Transient errors are retried with exponential backoff.
 
 ## Tech stack
@@ -171,8 +147,8 @@ Design notes:
 ## Tests
 
 - **Unit tests** (`app/src/test`), run against sample JSON responses:
-  - mapping for Open-Meteo (one model and several);
-  - the forecast blender and the daily summary;
+  - mapping a real IPMA response (Póvoa de Varzim) and the icon for each weather type;
+  - the daily summary;
   - unit conversions and sunrise/sunset;
   - mapping to the main-screen UI state;
   - version comparison and rain-alert rules.
@@ -189,7 +165,8 @@ Design notes:
 
 | Source | Used for | Terms |
 |---|---|---|
-| [Open-Meteo](https://open-meteo.com/) | Blended forecast and place search | CC BY 4.0; free for non-commercial use, commercial use needs a plan |
+| [IPMA](https://www.ipma.pt/) | Forecast | Open data; credit IPMA |
+| [Open-Meteo](https://open-meteo.com/) | Place search | CC BY 4.0; free for non-commercial use, commercial use needs a plan |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | Base map | ODbL; follow the tile usage policy |
 
 Attributions are shown in the app under **Settings → Data and attribution** and in the map footer. Before any public release, check each service's current terms. In particular, use a tile provider with its own plan rather than the public OpenStreetMap servers.
@@ -197,8 +174,8 @@ Attributions are shown in the app under **Settings → Data and attribution** an
 ## Known limitations
 
 - Cards are translucent but do not blur the background. Real blur would need a library such as Haze; the effect is centralised in `GlassCard`.
-- No forecast is always right: showing rain only when models agree means fewer false alarms, but an isolated shower the models disagree on can still happen (the probability shows it).
-- The blended forecast has no correction from real-time observations, so local effects (sea breeze, coastal fog) can be missed.
+- Only Portugal is covered: IPMA has no forecast for other countries.
+- IPMA's forecast is per municipality, so it is less detailed between locations, and it has no rain amounts, pressure, visibility or gusts.
 - Rain alerts depend on the background refresh, which Android may delay.
 
 ## License

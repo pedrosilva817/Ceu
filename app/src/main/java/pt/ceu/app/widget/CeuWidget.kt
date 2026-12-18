@@ -91,7 +91,7 @@ class CeuWidget : GlanceAppWidget() {
         val ep = EntryPointAccessors.fromApplication(context.applicationContext, WidgetEntryPoint::class.java)
         val location = ep.locations().locations.first().firstOrNull() ?: return null
         val prefs = ep.settings().preferences.first()
-        val model = ep.registry().forecastModel(prefs.useIpma)
+        val model = ep.registry().forecastModel
         val forecast = ep.forecasts().observeCached(location, model).first() ?: return null
         val fmt = UnitFormatter(prefs.temperatureUnit, prefs.windSpeedUnit)
         val today = Instant.now().atZone(forecast.timeZone).toLocalDate()

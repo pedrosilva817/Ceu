@@ -66,10 +66,8 @@ data class HourlyForecast(
     val cloudCoverPct: Int? = null,
     val visibilityKm: Double? = null,
     val uvIndex: Double? = null,
-    /** Blended forecast: difference between the warmest and the coldest model (°C). */
-    val temperatureSpreadC: Double? = null,
-    /** Blended forecast: how many models contributed. */
-    val modelCount: Int? = null,
+    /** How many hours this row stands for: 1, or 3 where IPMA's forecast is 3-hourly. */
+    val stepHours: Int = 1,
 )
 
 @Serializable
@@ -85,8 +83,4 @@ data class DailyForecast(
     val uvIndexMax: Double? = null,
     val windSpeedMaxKmh: Double? = null,
     val windGustMaxKmh: Double? = null,
-    /** Blended forecast: largest difference between models in the highs or lows (°C). */
-    val temperatureSpreadC: Double? = null,
-    /** Blended forecast: how many models contributed. */
-    val modelCount: Int? = null,
 )

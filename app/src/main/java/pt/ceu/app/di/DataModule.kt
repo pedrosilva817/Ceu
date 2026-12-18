@@ -19,7 +19,7 @@ import pt.ceu.app.data.local.CeuDatabase
 import pt.ceu.app.data.local.ForecastDao
 import pt.ceu.app.data.local.LocationDao
 import pt.ceu.app.data.prefs.SettingsRepositoryImpl
-import pt.ceu.app.data.remote.openmeteo.OpenMeteoProvider
+import pt.ceu.app.data.remote.ipma.IpmaProvider
 import pt.ceu.app.domain.repository.WidgetUpdater
 import pt.ceu.app.widget.GlanceWidgetUpdater
 import pt.ceu.app.data.repository.ForecastRepositoryImpl
@@ -61,8 +61,8 @@ abstract class ProviderModule {
 
     @Binds
     @IntoMap
-    @SourceKey(ForecastSource.OPEN_METEO)
-    abstract fun bindOpenMeteo(provider: OpenMeteoProvider): WeatherProvider
+    @SourceKey(ForecastSource.IPMA)
+    abstract fun bindIpma(provider: IpmaProvider): WeatherProvider
 }
 
 @Module

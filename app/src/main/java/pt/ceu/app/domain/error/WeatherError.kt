@@ -45,6 +45,13 @@ sealed class WeatherError(message: String, cause: Throwable? = null) : Exception
         cause,
     )
 
+    class OutsideCoverage : WeatherError(
+        tr(
+            "A previsão do IPMA só está disponível em Portugal (continente, Madeira e Açores).",
+            "IPMA's forecast is only available in Portugal (mainland, Madeira and the Azores).",
+        ),
+    )
+
     class Unknown(cause: Throwable? = null) :
         WeatherError(tr("Ocorreu um erro inesperado.", "An unexpected error occurred."), cause)
 }

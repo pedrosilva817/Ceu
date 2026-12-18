@@ -51,7 +51,7 @@ class ForecastUiMapperTest {
         return Forecast(
             latitude = 38.72,
             longitude = -9.14,
-            source = ForecastSource.OPEN_METEO,
+            source = ForecastSource.IPMA,
             modelId = "best_match",
             timeZone = zone,
             fetchedAt = Instant.parse("2026-11-20T16:25:00Z"),

@@ -20,7 +20,7 @@ class RainAlertRulesTest {
     private fun forecast(current: WeatherCondition, hours: List<Pair<WeatherCondition, Int?>>) = Forecast(
         latitude = 0.0,
         longitude = 0.0,
-        source = ForecastSource.OPEN_METEO,
+        source = ForecastSource.IPMA,
         modelId = "best_match",
         timeZone = ZoneOffset.UTC,
         fetchedAt = now,

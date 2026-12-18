@@ -153,35 +153,6 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
                 )
             }
 
-            // ---------- Forecast ----------
-            item { SectionTitle(tr("Previsão", "Forecast")) }
-            item {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .toggleable(
-                            value = state.preferences.useIpma,
-                            role = Role.Switch,
-                            onValueChange = viewModel::setUseIpma,
-                        )
-                        .padding(vertical = 8.dp),
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(tr("Previsão do IPMA", "IPMA forecast"), style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            tr(
-                                "Em Portugal, usa a previsão oficial do IPMA: temperatura, céu, chuva, vento e humidade (por hora até 3 dias, diária até 10). O que o IPMA não dá, e os locais fora de Portugal, vêm da previsão combinada.",
-                                "In Portugal, uses IPMA's official forecast: temperature, sky, rain, wind and humidity (hourly for 3 days, daily for 10). What IPMA does not give, and places outside Portugal, come from the blend.",
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Switch(checked = state.preferences.useIpma, onCheckedChange = null)
-                }
-            }
-
             // ---------- Language and theme ----------
             item { SectionTitle(tr("Aspeto", "Appearance")) }
             item {

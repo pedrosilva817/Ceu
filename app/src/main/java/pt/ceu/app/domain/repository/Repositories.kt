@@ -52,5 +52,4 @@ interface SettingsRepository {
     suspend fun setWindSpeedUnit(unit: WindSpeedUnit)
     suspend fun setTheme(theme: ThemePreference)
     suspend fun setRainAlertsEnabled(enabled: Boolean)
-    suspend fun setUseIpma(enabled: Boolean)
 }
