@@ -1,0 +1,38 @@
+<#
+Publishes a new version of Céu as a GitHub release, which the app's "Check for updates" picks up.
+
+Usage (from the repository root):
+    .\scripts\release.ps1 -Notes "What changed in this version"
+
+Before running: bump appVersionName in app/build.gradle.kts and commit. The release tag is
+"v<versionName>". The APK is signed with this machine's debug key, so phones that installed
+an APK built on this machine can update it in place.
+#>
+param(
+    [string]$Notes = "",
+    [string]$JavaHome = "$env:USERPROFILE\.ceu-build\jdk\jdk-17.0.21.1+2"
+)
+$ErrorActionPreference = "Stop"
+Set-Location (Split-Path $PSScriptRoot -Parent)
+
+$gradle = Get-Content app\build.gradle.kts -Raw
+if ($gradle -notmatch 'val appVersionName = "([^"]+)"') { throw "appVersionName not found in app/build.gradle.kts" }
+$version = $Matches[1]
+$tag = "v$version"
+
+if (git status --porcelain) { throw "Commit your changes before releasing." }
+gh release view $tag 2>$null | Out-Null
+if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists. Bump appVersionName first." }
+
+if (Test-Path $JavaHome) { $env:JAVA_HOME = $JavaHome; $env:Path = "$JavaHome\bin;$env:Path" }
+.\gradlew.bat testDebugUnitTest assembleDebug --console=plain -q
+if ($LASTEXITCODE -ne 0) { throw "Build failed." }
+
+New-Item -ItemType Directory -Force build\release | Out-Null
+$apk = "build\release\ceu-$version.apk"
+Copy-Item app\build\outputs\apk\debug\app-debug.apk $apk -Force
+
+git push
+if (-not $Notes) { $Notes = "Céu $version" }
+gh release create $tag $apk --title "Céu $version" --notes $Notes
+Write-Host "Published $tag with $apk"

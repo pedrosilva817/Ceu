@@ -14,6 +14,7 @@ import pt.ceu.app.BuildConfig
 import pt.ceu.app.data.remote.openmeteo.GeocodingApi
 import pt.ceu.app.data.remote.openmeteo.OpenMeteoApi
 import pt.ceu.app.data.remote.ipma.IpmaApi
+import pt.ceu.app.data.update.GitHubApi
 import pt.ceu.app.data.remote.windy.WindyApi
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
@@ -63,6 +64,11 @@ object NetworkModule {
     @Singleton
     fun provideIpmaApi(client: OkHttpClient, json: Json): IpmaApi =
         retrofit("https://api.ipma.pt/", client, json).create(IpmaApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideGitHubApi(client: OkHttpClient, json: Json): GitHubApi =
+        retrofit("https://api.github.com/", client, json).create(GitHubApi::class.java)
 
     private fun retrofit(baseUrl: String, client: OkHttpClient, json: Json): Retrofit =
         Retrofit.Builder()

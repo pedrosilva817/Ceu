@@ -17,6 +17,12 @@ val localProps = Properties().apply {
 }
 val windyApiKey: String = localProps.getProperty("windy.api.key", "")
 
+// Bump only the version name; the version code is derived from it (1.2.3 → 10203), so updates always install.
+val appVersionName = "0.2.0"
+val appVersionCode = appVersionName.split(".").map(String::toInt).let { (major, minor, patch) ->
+    major * 10_000 + minor * 100 + patch
+}
+
 android {
     namespace = "pt.ceu.app"
     compileSdk = 35
@@ -25,8 +31,8 @@ android {
         applicationId = "pt.ceu.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         testInstrumentationRunner = "pt.ceu.app.HiltTestRunner"
         vectorDrawables { useSupportLibrary = true }

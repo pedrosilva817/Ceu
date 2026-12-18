@@ -4,13 +4,20 @@ import pt.ceu.app.domain.i18n.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.File
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import pt.ceu.app.data.update.AppUpdate
+import pt.ceu.app.data.update.AppUpdater
+import pt.ceu.app.data.update.UpdateCheck
 import pt.ceu.app.domain.error.WeatherError
 import pt.ceu.app.domain.model.ForecastSource
 import pt.ceu.app.domain.model.SourceAvailability
@@ -28,6 +35,19 @@ sealed interface KeyCheck {
     data object Checking : KeyCheck
     data object Valid : KeyCheck
     data class Invalid(val message: String) : KeyCheck
+}
+
+sealed interface UpdateUi {
+    data object Idle : UpdateUi
+    data object Checking : UpdateUi
+    data object UpToDate : UpdateUi
+    data object NoReleases : UpdateUi
+    data class Available(val update: AppUpdate) : UpdateUi
+    /** [progress] from 0 to 1, or null while the size is unknown. */
+    data class Downloading(val version: String, val progress: Float?) : UpdateUi
+    /** Downloaded; [needsPermission] after sending the user to allow installs from this app. */
+    data class Ready(val version: String, val needsPermission: Boolean = false) : UpdateUi
+    data class Failed(val message: String) : UpdateUi
 }
 
 data class AttributionUi(val name: String, val text: String, val url: String)
@@ -55,7 +75,13 @@ class SettingsViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val registry: ProviderRegistry,
     private val session: SessionStore,
+    private val updater: AppUpdater,
 ) : ViewModel() {
+
+    private val update = MutableStateFlow<UpdateUi>(UpdateUi.Idle)
+    val updateState: StateFlow<UpdateUi> = update.asStateFlow()
+    private var downloadJob: Job? = null
+    private var downloadedApk: File? = null
 
     private val keyCheck = MutableStateFlow<KeyCheck>(KeyCheck.Idle)
 
@@ -116,6 +142,69 @@ class SettingsViewModel @Inject constructor(
             } catch (e: WeatherError) {
                 KeyCheck.Invalid(e.message.orEmpty())
             }
+        }
+    }
+
+    fun checkForUpdates() {
+        if (update.value is UpdateUi.Checking || update.value is UpdateUi.Downloading) return
+        viewModelScope.launch {
+            update.value = UpdateUi.Checking
+            update.value = try {
+                when (val result = updater.check()) {
+                    UpdateCheck.UpToDate -> UpdateUi.UpToDate
+                    UpdateCheck.NoReleases -> UpdateUi.NoReleases
+                    is UpdateCheck.Available -> UpdateUi.Available(result.update)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                UpdateUi.Failed(
+                    tr(
+                        "Não foi possível procurar atualizações. Verifique a ligação à internet.",
+                        "Could not check for updates. Check your internet connection.",
+                    ),
+                )
+            }
+        }
+    }
+
+    /** Downloads the update and opens the installer as soon as it is ready. */
+    fun downloadUpdate() {
+        val target = (update.value as? UpdateUi.Available)?.update ?: return
+        downloadJob = viewModelScope.launch {
+            update.value = UpdateUi.Downloading(target.version, 0f)
+            try {
+                downloadedApk = updater.download(target) { progress ->
+                    update.value = UpdateUi.Downloading(target.version, progress)
+                }
+                update.value = UpdateUi.Ready(target.version)
+                installUpdate()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                update.value = UpdateUi.Failed(
+                    tr("A transferência falhou. Tente novamente.", "The download failed. Try again."),
+                )
+            }
+        }
+    }
+
+    fun cancelDownload() {
+        downloadJob?.cancel()
+        downloadJob = null
+        update.value = UpdateUi.Idle
+    }
+
+    fun installUpdate() {
+        val apk = downloadedApk ?: return
+        val version = (update.value as? UpdateUi.Ready)?.version ?: return
+        if (updater.canInstall()) {
+            update.value = UpdateUi.Ready(version)
+            updater.install(apk)
+        } else {
+            // The system asks once to allow installs from this app; then the user taps Install again.
+            update.value = UpdateUi.Ready(version, needsPermission = true)
+            updater.openInstallPermissionSettings()
         }
     }
 

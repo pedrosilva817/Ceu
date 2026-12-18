@@ -36,8 +36,10 @@ The UI is in European Portuguese by default, with English available in Settings,
 - Default source.
 - Windy API key, stored encrypted on the device and checked with a real request.
 - Units: °C/°F and km/h, m/s or knots.
+- Language: Portuguese (default) or English.
 - Theme.
 - Rain alerts.
+- Updates: checks this repository's latest GitHub release and downloads and installs it.
 - Data attribution.
 
 ### Home screen widget
@@ -110,6 +112,14 @@ The key is **never stored in the source code or the repository**. Provide it in 
 
 Create keys at <https://api.windy.com/keys> and choose **Point Forecast API**.
 
+### Publishing an update
+The in-app updater reads the latest [GitHub release](https://github.com/pedrosilva817/Ceu/releases) and installs its `.apk` asset.
+
+1. Bump `appVersionName` in `app/build.gradle.kts` (the version code is derived from it) and commit.
+2. Run `.\scripts\release.ps1 -Notes "What changed"`. It builds, tests, pushes and creates the release `v<version>` with the APK (requires the GitHub CLI).
+
+Android only installs an update signed with the same key as the installed app. Release APKs are currently signed with the debug key of the machine that builds them.
+
 ## Permissions
 
 | Permission | Why |
@@ -117,8 +127,9 @@ Create keys at <https://api.windy.com/keys> and choose **Point Forecast API**.
 | `INTERNET`, `ACCESS_NETWORK_STATE` | Fetch forecasts, and refresh in the background only when online |
 | `ACCESS_COARSE_LOCATION` | Optional: "current location" (approximate only, asked at runtime) |
 | `POST_NOTIFICATIONS` | Optional: rain alerts (Android 13+, asked at runtime) |
+| `REQUEST_INSTALL_PACKAGES` | Optional: install a downloaded update (Android asks you to allow it once, and to confirm each install) |
 
-The app has no accounts, analytics or ads. Forecast requests send only the coordinates of the places you add.
+The app has no accounts, analytics or ads. Forecast requests send only the coordinates of the places you add. Update checks only read public release data from GitHub.
 
 ## Architecture
 

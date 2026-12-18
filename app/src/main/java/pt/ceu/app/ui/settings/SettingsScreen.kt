@@ -35,6 +35,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -45,6 +46,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -70,12 +72,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pt.ceu.app.BuildConfig
 import pt.ceu.app.MainActivity
 import pt.ceu.app.data.prefs.LanguageStore
+import pt.ceu.app.data.update.AppUpdater
 import pt.ceu.app.domain.i18n.AppLanguage
 import pt.ceu.app.domain.i18n.I18n
 import pt.ceu.app.domain.model.ForecastSource
 import pt.ceu.app.domain.model.TemperatureUnit
 import pt.ceu.app.domain.model.ThemePreference
 import pt.ceu.app.domain.model.WindSpeedUnit
+import pt.ceu.app.ui.common.UnitFormatter
 import pt.ceu.app.ui.common.fullLabel
 
 private const val WINDY_KEYS_URL = "https://api.windy.com/keys"
@@ -84,6 +88,7 @@ private const val WINDY_KEYS_URL = "https://api.windy.com/keys"
 @Composable
 fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
 
@@ -254,6 +259,19 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
                 }
             }
 
+            // ---------- Updates ----------
+            item { SectionTitle(tr("Atualizações", "Updates")) }
+            item {
+                UpdateSection(
+                    state = updateState,
+                    onCheck = viewModel::checkForUpdates,
+                    onDownload = viewModel::downloadUpdate,
+                    onCancel = viewModel::cancelDownload,
+                    onInstall = viewModel::installUpdate,
+                    onOpenPage = uriHandler::openUri,
+                )
+            }
+
             // ---------- Attribution ----------
             item { SectionTitle(tr("Dados e atribuição", "Data and attribution")) }
             state.attributions.forEach { a ->
@@ -281,6 +299,90 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
                     modifier = Modifier.padding(top = 16.dp),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun UpdateSection(
+    state: UpdateUi,
+    onCheck: () -> Unit,
+    onDownload: () -> Unit,
+    onCancel: () -> Unit,
+    onInstall: () -> Unit,
+    onOpenPage: (String) -> Unit,
+) {
+    val small = MaterialTheme.typography.bodySmall
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+    ) {
+        Text(
+            tr("Versão instalada: ${BuildConfig.VERSION_NAME}", "Installed version: ${BuildConfig.VERSION_NAME}"),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        when (state) {
+            UpdateUi.Idle -> Unit
+            UpdateUi.Checking -> Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(tr("A procurar atualizações…", "Checking for updates…"), style = small)
+            }
+            UpdateUi.UpToDate -> Text(tr("Tem a versão mais recente.", "You have the latest version."), style = small, color = muted)
+            UpdateUi.NoReleases -> Text(
+                tr("Ainda não há versões publicadas.", "No versions have been published yet."),
+                style = small,
+                color = muted,
+            )
+            is UpdateUi.Available -> {
+                val update = state.update
+                val size = if (update.sizeBytes > 0) " (${UnitFormatter.decimal(update.sizeBytes / 1_048_576.0, 1)} MB)" else ""
+                Text(
+                    tr("Nova versão disponível: ${update.version}$size", "New version available: ${update.version}$size"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                update.notes?.let { Text(it, style = small, color = muted, maxLines = 8) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Button(onClick = onDownload) { Text(tr("Transferir e instalar", "Download and install")) }
+                    Spacer(Modifier.width(8.dp))
+                    TextButton(onClick = { onOpenPage(update.pageUrl) }) { Text(tr("Ver no GitHub", "View on GitHub")) }
+                }
+            }
+            is UpdateUi.Downloading -> {
+                Text(tr("A transferir a versão ${state.version}…", "Downloading version ${state.version}…"), style = small)
+                val progress = state.progress
+                if (progress == null) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                } else {
+                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                }
+                Text(tr("Mantenha este ecrã aberto até terminar.", "Keep this screen open until it finishes."), style = small, color = muted)
+                TextButton(onClick = onCancel) { Text(tr("Cancelar", "Cancel")) }
+            }
+            is UpdateUi.Ready -> {
+                Text(tr("Versão ${state.version} transferida.", "Version ${state.version} downloaded."), style = small)
+                if (state.needsPermission) {
+                    Text(
+                        tr(
+                            "Permita que o Céu instale apps no ecrã que abriu e depois toque em Instalar.",
+                            "Allow Céu to install apps on the screen that opened, then tap Install.",
+                        ),
+                        style = small,
+                        color = muted,
+                    )
+                }
+                Button(onClick = onInstall) { Text(tr("Instalar", "Install")) }
+            }
+            is UpdateUi.Failed -> Text(state.message, style = small, color = MaterialTheme.colorScheme.error)
+        }
+        val busy = state is UpdateUi.Checking || state is UpdateUi.Downloading
+        if (!busy && state !is UpdateUi.Available && state !is UpdateUi.Ready) {
+            OutlinedButton(onClick = onCheck) { Text(tr("Procurar atualizações", "Check for updates")) }
+        }
+        if (state is UpdateUi.NoReleases || state is UpdateUi.Failed) {
+            TextButton(onClick = { onOpenPage(AppUpdater.RELEASES_URL) }) { Text(tr("Abrir página de versões", "Open releases page")) }
         }
     }
 }
