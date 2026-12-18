@@ -31,12 +31,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.NearMe
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -61,6 +66,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -89,6 +95,8 @@ private val ChipAreaHeight = 52.dp
 @Composable
 fun MainScreen(
     onOpenLocations: () -> Unit,
+    onAddLocation: () -> Unit,
+    onOpenSettings: () -> Unit,
     onOpenMap: (Long?) -> Unit,
     viewModel: MainViewModel = hiltViewModel(),
 ) {
@@ -112,6 +120,8 @@ fun MainScreen(
         onRefresh = viewModel::refresh,
         onRequestLocation = { permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
         onOpenLocations = onOpenLocations,
+        onAddLocation = onAddLocation,
+        onOpenSettings = onOpenSettings,
         onOpenMap = { onOpenMap(state.currentLocationId) },
     )
 }
@@ -125,6 +135,8 @@ fun MainContent(
     onRefresh: (Long) -> Unit = {},
     onRequestLocation: () -> Unit = {},
     onOpenLocations: () -> Unit = {},
+    onAddLocation: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     onOpenMap: () -> Unit = {},
 ) {
     val pagerState = rememberPagerState(initialPage = state.currentPage) { state.pages.size }
@@ -148,7 +160,7 @@ fun MainContent(
 
         when {
             state.isLoading -> Unit
-            state.isEmpty -> EmptyState(onRequestLocation, onOpenLocations)
+            state.isEmpty -> EmptyState(onRequestLocation, onAddLocation)
             else -> HorizontalPager(
                 state = pagerState,
                 key = { state.pages[it].locationId },
@@ -163,8 +175,10 @@ fun MainContent(
             TopBar(
                 state = state,
                 current = pagerState.currentPage,
-                onOpenMap = onOpenMap,
+                onAddLocation = onAddLocation,
                 onOpenLocations = onOpenLocations,
+                onOpenMap = onOpenMap,
+                onOpenSettings = onOpenSettings,
                 modifier = Modifier.align(Alignment.TopCenter),
             )
         }
@@ -346,10 +360,13 @@ private fun ErrorBanner(error: ErrorUi, onRetry: () -> Unit) {
 private fun TopBar(
     state: MainUiState,
     current: Int,
-    onOpenMap: () -> Unit,
+    onAddLocation: () -> Unit,
     onOpenLocations: () -> Unit,
+    onOpenMap: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var menuOpen by remember { mutableStateOf(false) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
@@ -363,15 +380,30 @@ private fun TopBar(
             Spacer(Modifier.width(12.dp))
         }
         Spacer(Modifier.weight(1f))
-        if (state.pages.isNotEmpty()) {
-            IconButton(onClick = onOpenMap) {
-                Icon(Icons.Outlined.Map, contentDescription = tr("Mapa de temperaturas", "Temperature map"), tint = Color.White)
+        // A single menu; switching between places is done by swiping the pages.
+        Box {
+            IconButton(onClick = { menuOpen = true }, modifier = Modifier.testTag("main_menu")) {
+                Icon(Icons.Filled.MoreVert, contentDescription = tr("Menu", "Menu"), tint = Color.White)
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                MenuItem(Icons.Filled.Add, tr("Adicionar local", "Add place")) { menuOpen = false; onAddLocation() }
+                if (state.pages.isNotEmpty()) {
+                    MenuItem(Icons.AutoMirrored.Filled.List, tr("Gerir locais", "Manage places")) { menuOpen = false; onOpenLocations() }
+                    MenuItem(Icons.Outlined.Map, tr("Mapa de temperaturas", "Temperature map")) { menuOpen = false; onOpenMap() }
+                }
+                MenuItem(Icons.Outlined.Settings, tr("Definições", "Settings")) { menuOpen = false; onOpenSettings() }
             }
         }
-        IconButton(onClick = onOpenLocations) {
-            Icon(Icons.AutoMirrored.Filled.List, contentDescription = tr("Localizações", "Locations"), tint = Color.White)
-        }
     }
+}
+
+@Composable
+private fun MenuItem(icon: ImageVector, text: String, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(text) },
+        leadingIcon = { Icon(icon, contentDescription = null) },
+        onClick = onClick,
+    )
 }
 
 @Composable

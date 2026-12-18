@@ -2,6 +2,7 @@ package pt.ceu.app
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -46,5 +47,22 @@ class MainScreenTest {
         rule.waitForIdle()
 
         assertEquals(7L, retried)
+    }
+
+    @Test
+    fun menuOffersAddPlace() {
+        var added = false
+        val state = MainUiState(
+            isLoading = false,
+            pages = listOf(LocationPageUi(1, "Porto", false, forecast = null, isRefreshing = true, error = null)),
+        )
+
+        rule.setContent { CeuTheme { MainContent(state = state, onAddLocation = { added = true }) } }
+
+        rule.onNodeWithTag("main_menu").performClick()
+        rule.onNodeWithText("Adicionar local").performClick()
+        rule.waitForIdle()
+
+        assertEquals(true, added)
     }
 }

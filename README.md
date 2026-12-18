@@ -16,7 +16,7 @@ The UI is in European Portuguese by default, with English available in Settings,
 - **Hourly forecast** for the next 24 hours, with a "Now" marker and sunrise/sunset markers.
 - **10-day forecast** with temperature range bars. **Tap any day** to open its hour-by-hour forecast, together with precipitation, max wind and gusts, sunrise/sunset, max UV and (for the blended forecast) how well the models agree.
 - **Detail cards**: UV index, sun, wind (with compass), precipitation, feels-like, humidity and dew point, visibility and pressure. A card is hidden when its data is missing.
-- **Top bar**: page dots, map and locations.
+- **Top bar**: page dots and a single menu (⋮): add a place, manage places, temperature map and settings. Swipe sideways to switch between places.
 
 ### Locations
 - Search for places worldwide (Open-Meteo Geocoding).

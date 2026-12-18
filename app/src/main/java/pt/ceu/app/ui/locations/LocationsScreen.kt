@@ -58,6 +58,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -98,6 +100,7 @@ import pt.ceu.app.ui.theme.TextColors
 fun LocationsScreen(
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
+    startWithSearch: Boolean = false,
     viewModel: LocationsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -128,6 +131,7 @@ fun LocationsScreen(
         snackbar = snackbar,
         onBack = onBack,
         onOpenSettings = onOpenSettings,
+        startWithSearch = startWithSearch,
         onQueryChange = viewModel::onQueryChange,
         onClearQuery = viewModel::clearQuery,
         onPick = viewModel::addPlace,
@@ -147,6 +151,7 @@ fun LocationsContent(
     snackbar: SnackbarHostState,
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
+    startWithSearch: Boolean = false,
     onQueryChange: (String) -> Unit,
     onClearQuery: () -> Unit,
     onPick: (PlaceSuggestion) -> Unit,
@@ -166,7 +171,12 @@ fun LocationsContent(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text(tr("Localizações", "Locations"), fontWeight = FontWeight.SemiBold) },
+                title = {
+                    Text(
+                        if (startWithSearch) tr("Adicionar local", "Add place") else tr("Localizações", "Locations"),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Voltar", "Back"))
@@ -219,7 +229,16 @@ fun LocationsContent(
                 .fillMaxSize(),
         ) {
             if (!editing) {
-                SearchField(state.query, onQueryChange, onClearQuery, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                val focusRequester = remember { FocusRequester() }
+                if (startWithSearch) {
+                    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+                }
+                SearchField(
+                    state.query,
+                    onQueryChange,
+                    onClearQuery,
+                    Modifier.padding(horizontal = 16.dp, vertical = 4.dp).focusRequester(focusRequester),
+                )
             }
             if (state.isSearchActive && !editing) {
                 SearchResults(state, onPick)
