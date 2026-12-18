@@ -4,7 +4,7 @@
 
 The UI is in European Portuguese by default, with English available in Settings, and uses metric units by default. All visual assets are original: hand-drawn vector condition icons, the system Roboto font and Material Symbols. No third-party logos, icon sets or fonts are bundled.
 
-- Package: `pt.ceu.app` · Version 0.3.1
+- Package: `pt.ceu.app` · Version 0.3.2
 - Android 8.0 (API 26) or newer · targets API 35
 
 ## Features
