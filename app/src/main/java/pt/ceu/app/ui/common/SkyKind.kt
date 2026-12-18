@@ -18,7 +18,7 @@ fun skyKindOf(condition: WeatherCondition, isDay: Boolean): SkyKind = when (cond
     WeatherCondition.CLOUDY ->
         if (isDay) SkyKind.CLOUDY_DAY else SkyKind.CLOUDY_NIGHT
     WeatherCondition.FOG -> SkyKind.FOG
-    WeatherCondition.DRIZZLE, WeatherCondition.RAIN, WeatherCondition.HEAVY_RAIN -> SkyKind.RAIN
+    WeatherCondition.DRIZZLE, WeatherCondition.LIGHT_RAIN, WeatherCondition.RAIN, WeatherCondition.HEAVY_RAIN -> SkyKind.RAIN
     WeatherCondition.SLEET, WeatherCondition.SNOW -> SkyKind.SNOW
     WeatherCondition.THUNDERSTORM -> SkyKind.THUNDER
 }

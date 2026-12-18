@@ -85,9 +85,18 @@ class RainCalibrationTest {
 
     @Test
     fun `clear agreement on real rain shows rain from 60 percent`() {
-        val h = blend(1.5, 2.0, 1.2, 1.8, 2.5, 1.0)
-        assertEquals(WeatherCondition.RAIN, h.condition)
+        val h = blend(1.5, 2.0, 1.2, 1.8, 2.5, 1.0) // median 1.65 mm/h: most rain here is light
+        assertEquals(WeatherCondition.LIGHT_RAIN, h.condition)
         assertTrue(h.precipitationProbability!! >= 60)
+    }
+
+    @Test
+    fun `intensity follows the amount, drizzle is never claimed`() {
+        assertEquals(WeatherCondition.RAIN, blend(2.5, 3.0, 2.2, 1.8, 2.6, 2.0).condition)
+        assertEquals(WeatherCondition.HEAVY_RAIN, blend(6.0, 7.5, 5.2, 4.8, 8.0, 5.5).condition)
+        // A light but sure wet hour is light rain, not drizzle.
+        val light = RainCalibration.intensity(0.2, RainCalibration.RAIN_HOUR_MM, RainCalibration.HEAVY_HOUR_MM)
+        assertEquals(WeatherCondition.LIGHT_RAIN, light)
     }
 
     @Test

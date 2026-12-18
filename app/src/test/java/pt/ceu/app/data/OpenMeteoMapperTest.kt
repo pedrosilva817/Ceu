@@ -44,7 +44,7 @@ class OpenMeteoMapperTest {
         // Hourly
         assertEquals(3, f.hourly.size)
         assertEquals(Instant.parse("2026-11-20T10:00:00Z"), f.hourly.first().time)
-        assertEquals(WeatherCondition.RAIN, f.hourly[2].condition)
+        assertEquals(WeatherCondition.LIGHT_RAIN, f.hourly[2].condition)
         assertEquals(40, f.hourly[2].precipitationProbability)
         assertEquals(9.0, f.hourly[2].visibilityKm!!, 0.001)
 
@@ -54,7 +54,7 @@ class OpenMeteoMapperTest {
         assertEquals(LocalDate.of(2026, 11, 20), today.date)
         assertEquals(18.2, today.maxC, 0.001)
         assertEquals(11.4, today.minC, 0.001)
-        assertEquals(WeatherCondition.RAIN, today.condition)
+        assertEquals(WeatherCondition.LIGHT_RAIN, today.condition) // WMO 61 = slight rain
         assertEquals(70, today.precipitationProbability)
         assertEquals(Instant.ofEpochSecond(1795160100), today.sunrise)
     }

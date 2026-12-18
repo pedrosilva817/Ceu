@@ -48,10 +48,9 @@ object DaySummary {
                 val condition = when {
                     !wet -> ConditionRules.dominant(hours.filterNot { it.condition.isPrecipitation }, daytimeOnly = false)
                     hours.any { it.condition == WeatherCondition.THUNDERSTORM } -> WeatherCondition.THUNDERSTORM
-                    else -> ForecastBlender.wetKind(
-                        hours.map { it.condition }.filter { it.isPrecipitation }.ifEmpty { listOf(WeatherCondition.RAIN) },
-                        light = RainCalibration.median(totals) < RainCalibration.DRIZZLE_DAY_MM,
-                    )
+                    // The day takes its most intense rainy hour; light rain if no single hour reached 60 %.
+                    else -> hours.map { it.condition }.filter { it.isPrecipitation }.maxByOrNull { it.severity }
+                        ?: WeatherCondition.LIGHT_RAIN
                 }
                 day.copy(condition = condition, precipitationProbability = RainCalibration.percent(calibrated))
             } else if (hours.size < MIN_HOURS) {

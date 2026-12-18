@@ -4,7 +4,7 @@
 
 The UI is in European Portuguese by default, with English available in Settings, and uses metric units by default. All visual assets are original: hand-drawn vector condition icons, the system Roboto font and Material Symbols. No third-party logos, icon sets or fonts are bundled.
 
-- Package: `pt.ceu.app` · Version 0.3.2
+- Package: `pt.ceu.app` · Version 0.3.3
 - Android 8.0 (API 26) or newer · targets API 35
 
 ## Features
@@ -66,7 +66,8 @@ Rain does **not** come from the blend above. It comes from six global models wit
 The chance of rain is a logistic regression with three inputs: how many of the six models predict rain, their median amount, and how far ahead the forecast is. It was fitted on 13 months (Nov 2025 – Dec 2026) of day-0 to day-6 forecasts (Open-Meteo Previous Runs API) against METAR reports from Porto airport (LPPR), about 10 km from Póvoa de Varzim / Vila do Conde.
 - **Hourly**: Brier skill 0.42 on months left out of the fit. When the app says 80–90 %, it rained ~85 % of the time.
 - **Daily (07–22 h)**: Brier skill 0.55. Days marked as rainy were wet 88 % of the time, and 80 % of rainy days were caught.
-- **Icon and percentage always agree**: the rain icon appears only from 60 % (as shown, rounded). Below that the icon is dry. Drizzle shows instead of rain when it is likely but the median amount is light (< 0.3 mm/h, or < 3 mm over the day).
+- **Icon and percentage always agree**: the rain icon appears only from 60 % (as shown, rounded). Below that the icon is dry.
+- **Intensity**, also checked against the airport's METARs (4,505 rainy hours: 70 % light, 18 % moderate, 8 % drizzle only, 3 % thunder, 1.6 % heavy). A rainy hour is **light rain** below a 2 mm/h median of the models, **rain** from 2 mm/h (over 40 % of those hours were moderate or heavy), and **heavy rain** from 5 mm/h (over half). A rainy day takes its most intense rainy hour. **Drizzle is not shown** by the calibrated forecast: at no forecast amount, and with no model weather code, was it more than 17 % of wet hours. **Thunder** needs at least half of the wet rain models to predict it.
 - **Météo-France is excluded from rain.** On the Portuguese coast AROME returns almost always 0 mm (the edge of its domain): over the 13 months it caught only 6 % of the rainy hours. Its temperatures are fine, so it stays in the blend for those.
 
 The calibration is site-specific (northern Portuguese coast). Elsewhere it is still sensible, because it is driven by model agreement, but it is not verified there.

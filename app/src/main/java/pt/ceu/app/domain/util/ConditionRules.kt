@@ -9,6 +9,7 @@ import pt.ceu.app.domain.model.WeatherCondition.FOG
 import pt.ceu.app.domain.model.WeatherCondition.HEAVY_RAIN
 import pt.ceu.app.domain.model.WeatherCondition.MOSTLY_CLEAR
 import pt.ceu.app.domain.model.WeatherCondition.PARTLY_CLOUDY
+import pt.ceu.app.domain.model.WeatherCondition.LIGHT_RAIN
 import pt.ceu.app.domain.model.WeatherCondition.RAIN
 import pt.ceu.app.domain.model.WeatherCondition.SLEET
 import pt.ceu.app.domain.model.WeatherCondition.SNOW
@@ -26,7 +27,8 @@ object ConditionRules {
         45, 48 -> FOG
         51, 53, 55 -> DRIZZLE
         56, 57, 66, 67 -> SLEET
-        61, 63, 80, 81 -> RAIN
+        61, 80 -> LIGHT_RAIN
+        63, 81 -> RAIN
         65, 82 -> HEAVY_RAIN
         71, 73, 75, 77, 85, 86 -> SNOW
         95, 96, 99 -> THUNDERSTORM
@@ -57,7 +59,8 @@ object ConditionRules {
                 precipitationType == 3 || precipitationType == 7 || precipitationType == 8 -> SLEET
                 precipitationType == null && temperatureC <= 0.5 -> SNOW
                 precipitationMmPerHour < 0.5 -> DRIZZLE
-                precipitationMmPerHour < 4.0 -> RAIN
+                precipitationMmPerHour < RainCalibration.RAIN_HOUR_MM -> LIGHT_RAIN
+                precipitationMmPerHour < RainCalibration.HEAVY_HOUR_MM -> RAIN
                 else -> HEAVY_RAIN
             }
         }

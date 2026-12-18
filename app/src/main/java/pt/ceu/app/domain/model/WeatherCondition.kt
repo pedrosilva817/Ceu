@@ -15,11 +15,12 @@ enum class WeatherCondition(
     CLOUDY("Nublado", "Cloudy", 3, false),
     FOG("Nevoeiro", "Fog", 4, false),
     DRIZZLE("Chuvisco", "Drizzle", 5, true),
-    RAIN("Chuva", "Rain", 6, true),
-    HEAVY_RAIN("Chuva forte", "Heavy rain", 7, true),
-    SLEET("Chuva e neve", "Sleet", 8, true),
-    SNOW("Neve", "Snow", 9, true),
-    THUNDERSTORM("Trovoada", "Thunderstorm", 10, true);
+    LIGHT_RAIN("Chuva fraca", "Light rain", 6, true),
+    RAIN("Chuva", "Rain", 7, true),
+    HEAVY_RAIN("Chuva forte", "Heavy rain", 8, true),
+    SLEET("Chuva e neve", "Sleet", 9, true),
+    SNOW("Neve", "Snow", 10, true),
+    THUNDERSTORM("Trovoada", "Thunderstorm", 11, true);
 
     val label: String get() = tr(labelPt, labelEn)
 }

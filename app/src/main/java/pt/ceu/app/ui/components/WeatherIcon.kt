@@ -83,7 +83,13 @@ fun DrawScope.drawWeatherIcon(condition: WeatherCondition, isDay: Boolean) {
         }
         WeatherCondition.DRIZZLE -> {
             precipCloud(s, IconColors.Cloud)
-            drops(s, listOf(0.40f, 0.62f), 0.74f)
+            listOf(Offset(0.34f, 0.76f), Offset(0.52f, 0.86f), Offset(0.70f, 0.76f)).forEach {
+                drawCircle(IconColors.Drop, 0.045f * s, Offset(it.x * s, it.y * s))
+            }
+        }
+        WeatherCondition.LIGHT_RAIN -> {
+            precipCloud(s, IconColors.Cloud)
+            drops(s, listOf(0.40f, 0.62f), 0.84f)
         }
         WeatherCondition.RAIN -> {
             precipCloud(s, IconColors.Cloud)

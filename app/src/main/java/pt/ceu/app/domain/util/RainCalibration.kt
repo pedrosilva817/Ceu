@@ -1,6 +1,7 @@
 package pt.ceu.app.domain.util
 
 import kotlin.math.exp
+import pt.ceu.app.domain.model.WeatherCondition
 import kotlin.math.ln
 import kotlin.math.roundToInt
 
@@ -38,11 +39,31 @@ object RainCalibration {
     /** A day (07–22 h) where a model has at least this much (mm) counts as a "wet" vote. */
     const val WET_DAY_MM = 1.0
 
-    /** Below this median (mm/h), a rainy hour is drizzle. */
-    const val DRIZZLE_HOUR_MM = 0.3
+    /*
+     * Intensity, from the same METARs (4 505 rainy hours): 70 % of rain at Porto airport is light,
+     * 18 % moderate, 8 % drizzle only, 3 % thunder, 1.6 % heavy. The forecast amount separates them
+     * only weakly, so the scale moves up only where the heavier kinds become common:
+     * from 2 mm/h (median of the models) over 40 % of hours were moderate or heavy, from 5 mm/h over half.
+     * Drizzle is never shown here: at no forecast amount (or model weather code) was it more than
+     * 17 % of the wet hours, so it is never "certain".
+     */
 
-    /** Below this median (mm over 07–22 h), a rainy day is drizzle. */
-    const val DRIZZLE_DAY_MM = 3.0
+    /** Median model rain (mm/h) from which a rainy hour is "rain" instead of "light rain". */
+    const val RAIN_HOUR_MM = 2.0
+
+    /** Median model rain (mm/h) from which a rainy hour is "heavy rain". */
+    const val HEAVY_HOUR_MM = 5.0
+
+    /** For days without hours (end of the range): median 07–22 h totals for "rain" and "heavy rain". */
+    const val RAIN_DAY_MM = 10.0
+    const val HEAVY_DAY_MM = 25.0
+
+    /** Light rain, rain or heavy rain from an amount and the two thresholds. */
+    fun intensity(medianMm: Double, rainFrom: Double, heavyFrom: Double): WeatherCondition = when {
+        medianMm >= heavyFrom -> WeatherCondition.HEAVY_RAIN
+        medianMm >= rainFrom -> WeatherCondition.RAIN
+        else -> WeatherCondition.LIGHT_RAIN
+    }
 
     // Coefficients for [1, k, ln(m + 0.1), lead, k·lead, k·ln(m + 0.1), k²]
     // (k = share of wet votes, m = median mm, lead = days ahead).

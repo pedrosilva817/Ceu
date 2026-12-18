@@ -114,7 +114,10 @@ object ForecastBlender {
         if (calibrated != null) {
             val wet = RainCalibration.isRain(calibrated)
             condition = if (wet) {
-                wetKind(rainModels.map { it.condition }, RainCalibration.median(amounts) < RainCalibration.DRIZZLE_HOUR_MM)
+                wetKind(
+                    rainModels.map { it.condition },
+                    RainCalibration.intensity(RainCalibration.median(amounts), RainCalibration.RAIN_HOUR_MM, RainCalibration.HEAVY_HOUR_MM),
+                )
             } else {
                 condition(e.map { Weighted(it.v.condition, it.w) }, wet = false)
             }
@@ -165,7 +168,10 @@ object ForecastBlender {
         if (calibrated != null) {
             val wet = RainCalibration.isRain(calibrated)
             condition = if (wet) {
-                wetKind(rainModels.map { it.condition }, RainCalibration.median(totals) < RainCalibration.DRIZZLE_DAY_MM)
+                wetKind(
+                    rainModels.map { it.condition },
+                    RainCalibration.intensity(RainCalibration.median(totals), RainCalibration.RAIN_DAY_MM, RainCalibration.HEAVY_DAY_MM),
+                )
             } else {
                 condition(e.map { Weighted(it.v.condition, it.w) }, wet = false)
             }
@@ -215,21 +221,20 @@ object ForecastBlender {
         if (values.size > 1) values.max() - values.min() else null
 
     /**
-     * The kind of precipitation once an hour or day is known to be wet: thunder or snow when the
-     * rain models say so, drizzle when the amount is light, otherwise their most common kind.
+     * The kind of precipitation once an hour or day is known to be wet: thunder when at least half
+     * of the wet rain models say so, snow or sleet when most do, otherwise [intensity] (light rain,
+     * rain or heavy rain, from the amount).
      */
-    internal fun wetKind(conditions: List<WeatherCondition>, light: Boolean): WeatherCondition {
+    internal fun wetKind(conditions: List<WeatherCondition>, intensity: WeatherCondition): WeatherCondition {
         val wet = conditions.filter { it.isPrecipitation }
         val counts = wet.groupingBy { it }.eachCount()
         val top = counts.entries
             .sortedWith(compareByDescending<Map.Entry<WeatherCondition, Int>> { it.value }.thenByDescending { it.key.severity })
-            .firstOrNull()?.key ?: WeatherCondition.RAIN
+            .firstOrNull()?.key
         return when {
-            (counts[WeatherCondition.THUNDERSTORM] ?: 0) * 2 >= wet.size && wet.isNotEmpty() -> WeatherCondition.THUNDERSTORM
+            wet.isNotEmpty() && (counts[WeatherCondition.THUNDERSTORM] ?: 0) * 2 >= wet.size -> WeatherCondition.THUNDERSTORM
             top == WeatherCondition.SNOW || top == WeatherCondition.SLEET -> top
-            light -> WeatherCondition.DRIZZLE
-            top == WeatherCondition.DRIZZLE -> WeatherCondition.RAIN
-            else -> top
+            else -> intensity
         }
     }
 
