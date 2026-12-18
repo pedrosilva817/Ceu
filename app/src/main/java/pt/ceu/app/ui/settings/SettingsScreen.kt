@@ -72,6 +72,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pt.ceu.app.BuildConfig
 import pt.ceu.app.MainActivity
 import pt.ceu.app.data.prefs.LanguageStore
+import pt.ceu.app.data.prefs.PerformanceStore
 import pt.ceu.app.data.update.AppUpdater
 import pt.ceu.app.domain.i18n.AppLanguage
 import pt.ceu.app.domain.i18n.I18n
@@ -187,6 +188,30 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
                     },
                     onSelect = viewModel::setTheme,
                 )
+            }
+
+            item {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = PerformanceStore.liteMode,
+                            role = Role.Switch,
+                            onValueChange = { PerformanceStore.setLiteMode(context, it) },
+                        )
+                        .padding(vertical = 8.dp),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(tr("Modo leve", "Lite mode"), style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            tr("Céu sem animações, para telemóveis mais lentos.", "Sky without animations, for slower phones."),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(checked = PerformanceStore.liteMode, onCheckedChange = null)
+                }
             }
 
             // ---------- Notifications ----------

@@ -28,6 +28,7 @@ android {
 
         testInstrumentationRunner = "pt.ceu.app.HiltTestRunner"
         vectorDrawables { useSupportLibrary = true }
+        buildConfigField("boolean", "LITE", "false")
 
     }
 
@@ -39,6 +40,14 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+        }
+        // Optimised build for slow phones: R8, not debuggable, lite mode on by default.
+        // Signed with this machine's debug key so it updates/is updated by the normal APKs.
+        create("lite") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            buildConfigField("boolean", "LITE", "true")
         }
     }
 

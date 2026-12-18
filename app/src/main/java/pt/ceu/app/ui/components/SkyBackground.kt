@@ -2,6 +2,7 @@ package pt.ceu.app.ui.components
 
 import android.provider.Settings
 import androidx.compose.animation.Crossfade
+import pt.ceu.app.data.prefs.PerformanceStore
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
@@ -43,12 +44,14 @@ import pt.ceu.app.ui.theme.SkyColors
 @Composable
 fun SkyBackground(kind: SkyKind, modifier: Modifier = Modifier) {
     val colors = skyColors(kind)
-    val spec = tween<Color>(durationMillis = 1200)
+    val lite = PerformanceStore.liteMode
+    val spec = tween<Color>(durationMillis = if (lite) 0 else 1200)
     val top by animateColorAsState(colors[0], spec, label = "skyTop")
     val middle by animateColorAsState(colors[1], spec, label = "skyMiddle")
     val bottom by animateColorAsState(colors[2], spec, label = "skyBottom")
 
-    val animate = !rememberReduceMotion()
+    // Lite mode: the sky is drawn once (frozen particles) instead of on every frame.
+    val animate = !lite && !rememberReduceMotion()
     val time = rememberSkyTime(animate)
     val particles = remember { SkyParticles(seed = 7) }
 
@@ -57,7 +60,7 @@ fun SkyBackground(kind: SkyKind, modifier: Modifier = Modifier) {
             .fillMaxSize()
             .drawBehind { drawRect(Brush.verticalGradient(listOf(top, middle, bottom))) },
     ) {
-        Crossfade(targetState = kind, animationSpec = tween(1200), label = "skyParticles") { k ->
+        Crossfade(targetState = kind, animationSpec = tween(if (lite) 0 else 1200), label = "skyParticles") { k ->
             Spacer(
                 Modifier
                     .fillMaxSize()

@@ -87,6 +87,9 @@ From the command line (the Gradle Wrapper is included; `JAVA_HOME` must point to
 
 On Windows use `.\gradlew.bat`.
 
+### Lite build for slow phones
+`./gradlew assembleLite` builds an optimised APK (R8-shrunk, not debuggable, about 3.5 MB) in `app/build/outputs/apk/lite/`. It turns on **Lite mode** by default: the sky is drawn once instead of animated and colour fades are skipped. Lite mode is also switched on automatically on phones with less than 3 GB of RAM and can be toggled in Settings › Appearance. The lite APK has the same package and signing key as the normal one, so either can update the other.
+
 ### Publishing an update
 The in-app updater reads the latest [GitHub release](https://github.com/pedrosilva817/Ceu/releases) and installs its `.apk` asset.
 
