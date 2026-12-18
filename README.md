@@ -38,13 +38,7 @@ O layout e as interações seguem de perto as apps de meteorologia de referênci
 3. Opcional: acrescente a chave da Windy (ver abaixo).
 4. Deixe o Gradle sincronizar e corra a configuração **app**.
 
-Pela linha de comandos, o repositório inclui o `gradle-wrapper.properties` mas não o `gradle-wrapper.jar` nem os scripts `gradlew`. Gere-os uma vez com um Gradle instalado:
-
-```powershell
-gradle wrapper --gradle-version 8.11.1
-```
-
-Depois:
+Pela linha de comandos (o Gradle Wrapper está incluído; precisa de JDK 17 no `JAVA_HOME`):
 
 ```powershell
 .\gradlew assembleDebug
