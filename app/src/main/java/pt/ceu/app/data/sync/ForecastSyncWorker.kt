@@ -42,7 +42,7 @@ class ForecastSyncWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         val prefs = settings.preferences.first()
-        val model = registry.forecastModel
+        val model = registry.forecastModel(prefs.useIpma)
         val saved = locations.locations.first()
         if (saved.isEmpty()) return Result.success()
 

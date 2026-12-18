@@ -11,4 +11,6 @@ data class UserPreferences(
     val windSpeedUnit: WindSpeedUnit = WindSpeedUnit.KMH,
     val theme: ThemePreference = ThemePreference.DARK,
     val rainAlertsEnabled: Boolean = false,
+    /** Use IPMA's official forecast wherever it covers the place (Portugal). */
+    val useIpma: Boolean = false,
 )

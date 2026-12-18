@@ -33,6 +33,7 @@ class SettingsRepositoryImpl @Inject constructor(
                 windSpeedUnit = p[WIND_UNIT].toEnum(defaults.windSpeedUnit),
                 theme = p[THEME].toEnum(defaults.theme),
                 rainAlertsEnabled = p[RAIN_ALERTS] ?: defaults.rainAlertsEnabled,
+                useIpma = p[USE_IPMA] ?: defaults.useIpma,
             )
         }
         .distinctUntilChanged()
@@ -53,7 +54,12 @@ class SettingsRepositoryImpl @Inject constructor(
         dataStore.edit { it[RAIN_ALERTS] = enabled }
     }
 
+    override suspend fun setUseIpma(enabled: Boolean) {
+        dataStore.edit { it[USE_IPMA] = enabled }
+    }
+
     private companion object {
+        val USE_IPMA = booleanPreferencesKey("use_ipma")
         val TEMP_UNIT = stringPreferencesKey("temperature_unit")
         val WIND_UNIT = stringPreferencesKey("wind_unit")
         val THEME = stringPreferencesKey("theme")

@@ -10,7 +10,7 @@ plugins {
 }
 
 // Bump only the version name; the version code is derived from it (1.2.3 → 10203), so updates always install.
-val appVersionName = "0.3.3"
+val appVersionName = "0.3.4"
 val appVersionCode = appVersionName.split(".").map(String::toInt).let { (major, minor, patch) ->
     major * 10_000 + minor * 100 + patch
 }

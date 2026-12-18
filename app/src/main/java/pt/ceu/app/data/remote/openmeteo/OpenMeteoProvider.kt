@@ -13,6 +13,9 @@ import pt.ceu.app.domain.model.WeatherModel
 import pt.ceu.app.domain.provider.WeatherProvider
 import pt.ceu.app.domain.util.DaySummary
 import pt.ceu.app.domain.util.ForecastBlender
+import pt.ceu.app.data.remote.ipma.IpmaClient
+import pt.ceu.app.data.remote.ipma.IpmaOverlay
+import pt.ceu.app.domain.model.IPMA_MODEL_ID
 import pt.ceu.app.domain.util.RainCalibration
 
 /**
@@ -23,6 +26,7 @@ import pt.ceu.app.domain.util.RainCalibration
 class OpenMeteoProvider @Inject constructor(
     private val api: OpenMeteoApi,
     private val mapper: OpenMeteoMapper,
+    private val ipma: IpmaClient,
 ) : WeatherProvider {
 
     override val source = ForecastSource.OPEN_METEO
@@ -30,6 +34,7 @@ class OpenMeteoProvider @Inject constructor(
     // A getter, so names follow the interface language.
     override val models get() = listOf(
         WeatherModel(source, BLEND_ID, tr("Combinado", "Blend"), tr("Temperatura e vento: AROME, ECMWF 9 km, ICON, Met Office e GFS. Chuva: probabilidade calibrada com observações", "Temperature and wind: AROME, ECMWF 9 km, ICON, Met Office and GFS. Rain: chance calibrated against observations")),
+        WeatherModel(source, IPMA_MODEL_ID, "IPMA", tr("Previsão oficial do IPMA em Portugal, completada pelo combinado", "IPMA's official forecast in Portugal, completed by the blend")),
     )
 
     override suspend fun getForecast(lat: Double, lon: Double, model: WeatherModel, timeZone: ZoneId?): Forecast =
@@ -43,7 +48,15 @@ class OpenMeteoProvider @Inject constructor(
                 throw WeatherError.BadResponse(IllegalStateException("No model returned data"))
             }
             val blended = ForecastBlender.blend(members, BLEND_ID, now, ::weight, RainCalibration.MODELS)
-            DaySummary.apply(blended, members.filter { it.modelId in RainCalibration.MODELS }.map { it.forecast }, now)
+            val forecast = DaySummary.apply(blended, members.filter { it.modelId in RainCalibration.MODELS }.map { it.forecast }, now)
+            if (model.id == IPMA_MODEL_ID) {
+                // IPMA failing or not covering the place must not cost the forecast: the blend is kept.
+                runCatching { ipma.forecastFor(lat, lon) }.getOrNull()
+                    ?.let { (entries, zone) -> IpmaOverlay.apply(forecast, entries, zone) }
+                    ?: forecast
+            } else {
+                forecast
+            }
         }
 
     /** A model that takes part in the blend, and its weight depending on lead time. */

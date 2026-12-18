@@ -4,7 +4,7 @@
 
 The UI is in European Portuguese by default, with English available in Settings, and uses metric units by default. All visual assets are original: hand-drawn vector condition icons, the system Roboto font and Material Symbols. No third-party logos, icon sets or fonts are bundled.
 
-- Package: `pt.ceu.app` · Version 0.3.3
+- Package: `pt.ceu.app` · Version 0.3.4
 - Android 8.0 (API 26) or newer · targets API 35
 
 ## Features
@@ -71,6 +71,13 @@ The chance of rain is a logistic regression with three inputs: how many of the s
 - **Météo-France is excluded from rain.** On the Portuguese coast AROME returns almost always 0 mm (the edge of its domain): over the 13 months it caught only 6 % of the rainy hours. Its temperatures are fine, so it stays in the blend for those.
 
 The calibration is site-specific (northern Portuguese coast). Elsewhere it is still sensible, because it is driven by model agreement, but it is not verified there.
+
+### Optional: IPMA forecast (Settings › Forecast)
+With **IPMA forecast** switched on, places in Portugal use the official forecast of IPMA (Instituto Português do Mar e da Atmosfera, open data, no key). IPMA covers 423 locations, every municipality, so the nearest one within 15 km is used. Its forecast is hourly for ~3 days, 3-hourly to day 6 and daily for 10 days.
+- IPMA decides temperature, sky, the chance and kind of rain (with its own light/moderate/heavy intensity), humidity, wind and feels-like (UTCI), plus daily min/max and UV.
+- What IPMA does not provide stays from the blend, so nothing is empty: pressure, visibility, hourly UV, gusts, rain amounts (kept only where IPMA also says it rains) and days 11+.
+- Places outside Portugal, or an IPMA outage, fall back to the blend. The footer says which forecast is shown.
+- Code: `data/remote/ipma/Ipma.kt` (`IpmaOverlay`).
 
 ### Daily summary (`domain/util/DaySummary.kt`)
 A day's icon and chance of rain describe the waking hours, **07:00 to 22:59**, from the hourly forecast. Rain at 00:00–01:00 belongs to the night: it stays in the hourly forecast and in the day's total (mm), but does not make it a rainy day. The day's chance uses each model's total for those hours (see above).

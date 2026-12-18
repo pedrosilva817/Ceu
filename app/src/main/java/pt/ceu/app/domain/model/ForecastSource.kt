@@ -26,6 +26,9 @@ enum class ForecastSource(
     val attribution: String get() = tr(attributionPt, attributionEn)
 }
 
+/** Id of the forecast that puts IPMA's official forecast over the blend (Settings › IPMA forecast). */
+const val IPMA_MODEL_ID = "ipma"
+
 /** A numerical model available from a source (the Open-Meteo blend). */
 data class WeatherModel(
     val source: ForecastSource,

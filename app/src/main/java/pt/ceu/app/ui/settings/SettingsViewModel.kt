@@ -53,6 +53,7 @@ data class SettingsUiState(
 private fun attributions(): List<AttributionUi> =
     ForecastSource.entries.map { AttributionUi(it.displayName, it.attribution, it.attributionUrl) } +
         listOf(
+            AttributionUi("IPMA", tr("Previsão do IPMA (Instituto Português do Mar e da Atmosfera), dados abertos.", "Forecast by IPMA (Portuguese Institute for Sea and Atmosphere), open data."), "https://www.ipma.pt/"),
             AttributionUi("OpenStreetMap", tr("Mapa © contribuidores do OpenStreetMap (ODbL).", "Map © OpenStreetMap contributors (ODbL)."), "https://www.openstreetmap.org/copyright"),
         )
 
@@ -78,6 +79,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setWindSpeedUnit(unit: WindSpeedUnit) {
         viewModelScope.launch { settings.setWindSpeedUnit(unit) }
+    }
+
+    fun setUseIpma(enabled: Boolean) {
+        viewModelScope.launch { settings.setUseIpma(enabled) }
     }
 
     fun setTheme(theme: ThemePreference) {

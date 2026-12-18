@@ -11,6 +11,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import pt.ceu.app.BuildConfig
+import pt.ceu.app.data.remote.ipma.IpmaApi
 import pt.ceu.app.data.remote.openmeteo.GeocodingApi
 import pt.ceu.app.data.remote.openmeteo.OpenMeteoApi
 import pt.ceu.app.data.update.GitHubApi
@@ -55,6 +56,11 @@ object NetworkModule {
     @Singleton
     fun provideGitHubApi(client: OkHttpClient, json: Json): GitHubApi =
         retrofit("https://api.github.com/", client, json).create(GitHubApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideIpmaApi(client: OkHttpClient, json: Json): IpmaApi =
+        retrofit("https://api.ipma.pt/", client, json).create(IpmaApi::class.java)
 
     private fun retrofit(baseUrl: String, client: OkHttpClient, json: Json): Retrofit =
         Retrofit.Builder()

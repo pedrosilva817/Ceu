@@ -6,7 +6,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import pt.ceu.app.domain.repository.SettingsRepository
 import pt.ceu.app.domain.model.WeatherModel
 import pt.ceu.app.domain.provider.ProviderRegistry
 
@@ -18,8 +20,11 @@ import pt.ceu.app.domain.provider.ProviderRegistry
 @Singleton
 class SessionStore @Inject constructor(
     registry: ProviderRegistry,
+    settings: SettingsRepository,
 ) {
-    val activeModel: Flow<WeatherModel> = flowOf(registry.forecastModel)
+    val activeModel: Flow<WeatherModel> = settings.preferences
+        .map { registry.forecastModel(it.useIpma) }
+        .distinctUntilChanged()
 
     private val _requestedLocationId = MutableStateFlow<Long?>(null)
     val requestedLocationId: StateFlow<Long?> = _requestedLocationId.asStateFlow()

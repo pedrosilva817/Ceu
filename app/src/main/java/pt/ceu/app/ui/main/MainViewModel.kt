@@ -41,6 +41,7 @@ import pt.ceu.app.domain.repository.WidgetUpdater
 import pt.ceu.app.ui.common.SessionStore
 import pt.ceu.app.ui.common.UnitFormatter
 import pt.ceu.app.ui.common.fullLabel
+import pt.ceu.app.domain.model.IPMA_MODEL_ID
 import pt.ceu.app.ui.common.key
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -180,7 +181,11 @@ class MainViewModel @Inject constructor(
                 locationId = location.id,
                 name = location.name,
                 isDeviceLocation = location.isDeviceLocation,
-                forecast = forecast?.let { mapper.map(location, it, model.fullLabel) },
+                forecast = forecast?.let {
+                    // With IPMA on, a place outside Portugal falls back to the blend: say which one is shown.
+                    val label = if (it.modelId == IPMA_MODEL_ID) tr("Previsão do IPMA · completada por Open-Meteo", "IPMA forecast · completed by Open-Meteo") else model.fullLabel
+                    mapper.map(location, it, label)
+                },
                 isRefreshing = status?.refreshing == true,
                 error = status?.error?.let(::errorUi),
             )
