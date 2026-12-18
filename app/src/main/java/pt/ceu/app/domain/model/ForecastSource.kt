@@ -3,8 +3,8 @@ package pt.ceu.app.domain.model
 import pt.ceu.app.domain.i18n.tr
 
 /**
- * Data sources. To add one (e.g. MET Norway): a new entry here,
- * a WeatherProvider implementation and a @Binds @IntoMap in DataModule. The UI does not change.
+ * Data source. The app shows a single forecast: the Open-Meteo blend of several models.
+ * The provider abstraction stays so another source could be added later.
  */
 enum class ForecastSource(
     val displayName: String,
@@ -21,26 +21,12 @@ enum class ForecastSource(
         attributionEn = "Weather data by Open-Meteo.com, CC BY 4.0 licence. " +
             "Place search by Open-Meteo Geocoding (GeoNames data).",
         attributionUrl = "https://open-meteo.com/",
-    ),
-    WINDY(
-        displayName = "Windy",
-        requiresApiKey = true,
-        attributionPt = "Previsão fornecida pela Windy.com Point Forecast API.",
-        attributionEn = "Forecast provided by the Windy.com Point Forecast API.",
-        attributionUrl = "https://www.windy.com/",
-    ),
-    IPMA(
-        displayName = "IPMA",
-        requiresApiKey = false,
-        attributionPt = "Previsão do Instituto Português do Mar e da Atmosfera (IPMA), dados abertos.",
-        attributionEn = "Forecast by the Portuguese Institute for Sea and Atmosphere (IPMA), open data.",
-        attributionUrl = "https://www.ipma.pt/",
     );
 
     val attribution: String get() = tr(attributionPt, attributionEn)
 }
 
-/** A numerical model available from a source (e.g. the Open-Meteo blend, GFS on Windy). */
+/** A numerical model available from a source (the Open-Meteo blend). */
 data class WeatherModel(
     val source: ForecastSource,
     val id: String,
@@ -52,6 +38,6 @@ data class WeatherModel(
 data class SourceAvailability(
     val source: ForecastSource,
     val models: List<WeatherModel>,
-    /** False when configuration is missing (e.g. the Windy key). */
+    /** False when configuration is missing (e.g. an API key). */
     val isConfigured: Boolean,
 )

@@ -34,10 +34,10 @@ object ConditionRules {
     }
 
     /**
-     * Derives the condition from raw parameters, for sources without a condition code (Windy).
+     * Derives the condition from raw parameters, for data without a condition code.
      *
-     * @param precipitationType Windy precipitation type: 0 none, 1 rain, 3 freezing rain,
-     * 5 snow, 6 wet snow, 7 rain/snow mix, 8 ice pellets.
+     * @param precipitationType 0 none, 1 rain, 3 freezing rain, 5 snow, 6 wet snow,
+     * 7 rain/snow mix, 8 ice pellets.
      */
     fun derive(
         cloudCoverPct: Double?,
@@ -72,15 +72,17 @@ object ConditionRules {
     }
 
     /**
-     * A day's representative condition: thunderstorm if any; otherwise the most severe precipitation
-     * if it covers at least 15 % of daytime hours; otherwise the most frequent daytime condition.
+     * A period's representative condition: thunderstorm if any; otherwise the most severe precipitation
+     * if it covers at least 15 % of the hours (and at least 2); otherwise the most frequent condition.
+     *
+     * @param daytimeOnly use only the hours between sunrise and sunset (when there are any).
      */
-    fun dominant(hours: List<HourlyForecast>): WeatherCondition {
+    fun dominant(hours: List<HourlyForecast>, daytimeOnly: Boolean = true): WeatherCondition {
         if (hours.isEmpty()) return CLOUDY
-        val pool = hours.filter { it.isDay }.ifEmpty { hours }
+        val pool = if (daytimeOnly) hours.filter { it.isDay }.ifEmpty { hours } else hours
         if (pool.any { it.condition == THUNDERSTORM }) return THUNDERSTORM
         val wet = pool.filter { it.condition.isPrecipitation }
-        if (wet.isNotEmpty() && wet.size >= max(1.0, pool.size * 0.15)) {
+        if (wet.isNotEmpty() && wet.size >= max(2.0, pool.size * 0.15)) {
             return wet.maxBy { it.condition.severity }.condition
         }
         return pool.groupingBy { it.condition }.eachCount().maxBy { it.value }.key

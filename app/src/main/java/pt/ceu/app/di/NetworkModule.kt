@@ -13,9 +13,7 @@ import okhttp3.logging.HttpLoggingInterceptor
 import pt.ceu.app.BuildConfig
 import pt.ceu.app.data.remote.openmeteo.GeocodingApi
 import pt.ceu.app.data.remote.openmeteo.OpenMeteoApi
-import pt.ceu.app.data.remote.ipma.IpmaApi
 import pt.ceu.app.data.update.GitHubApi
-import pt.ceu.app.data.remote.windy.WindyApi
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
@@ -27,7 +25,6 @@ object NetworkModule {
     @Singleton
     fun provideJson(): Json = Json {
         ignoreUnknownKeys = true
-        encodeDefaults = true // Windy needs "levels" even with the default value
         explicitNulls = false
         coerceInputValues = true
     }
@@ -39,7 +36,6 @@ object NetworkModule {
         .readTimeout(20, TimeUnit.SECONDS)
         .apply {
             if (BuildConfig.DEBUG) {
-                // BASIC does not log bodies: the Windy key (in the POST body) never reaches the log.
                 addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
             }
         }
@@ -54,16 +50,6 @@ object NetworkModule {
     @Singleton
     fun provideGeocodingApi(client: OkHttpClient, json: Json): GeocodingApi =
         retrofit("https://geocoding-api.open-meteo.com/", client, json).create(GeocodingApi::class.java)
-
-    @Provides
-    @Singleton
-    fun provideWindyApi(client: OkHttpClient, json: Json): WindyApi =
-        retrofit("https://api.windy.com/", client, json).create(WindyApi::class.java)
-
-    @Provides
-    @Singleton
-    fun provideIpmaApi(client: OkHttpClient, json: Json): IpmaApi =
-        retrofit("https://api.ipma.pt/", client, json).create(IpmaApi::class.java)
 
     @Provides
     @Singleton

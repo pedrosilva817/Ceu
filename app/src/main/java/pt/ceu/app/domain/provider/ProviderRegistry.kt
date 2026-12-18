@@ -22,6 +22,9 @@ class ProviderRegistry @Inject constructor(
 
     fun model(source: ForecastSource, modelId: String?): WeatherModel = provider(source).model(modelId)
 
+    /** The app's single forecast. */
+    val forecastModel: WeatherModel get() = provider(ForecastSource.OPEN_METEO).defaultModel
+
     /** Sources with their models and whether they are ready to use. */
     fun availability(): Flow<List<SourceAvailability>> =
         combine(

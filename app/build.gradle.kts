@@ -1,4 +1,3 @@
-import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -10,15 +9,8 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
-// The Windy key never enters the repository: it is read from local.properties (git-ignored).
-val localProps = Properties().apply {
-    val file = rootProject.file("local.properties")
-    if (file.exists()) file.inputStream().use(::load)
-}
-val windyApiKey: String = localProps.getProperty("windy.api.key", "")
-
 // Bump only the version name; the version code is derived from it (1.2.3 → 10203), so updates always install.
-val appVersionName = "0.2.0"
+val appVersionName = "0.3.0"
 val appVersionCode = appVersionName.split(".").map(String::toInt).let { (major, minor, patch) ->
     major * 10_000 + minor * 100 + patch
 }
@@ -37,7 +29,6 @@ android {
         testInstrumentationRunner = "pt.ceu.app.HiltTestRunner"
         vectorDrawables { useSupportLibrary = true }
 
-        buildConfigField("String", "WINDY_API_KEY", "\"$windyApiKey\"")
     }
 
     buildTypes {
@@ -121,7 +112,6 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore.preferences)
-    implementation(libs.androidx.security.crypto)
 
     // Background work, widget, location, map
     implementation(libs.androidx.work.runtime.ktx)

@@ -16,14 +16,12 @@ import kotlinx.coroutines.flow.map
 import pt.ceu.app.domain.model.TemperatureUnit
 import pt.ceu.app.domain.model.ThemePreference
 import pt.ceu.app.domain.model.UserPreferences
-import pt.ceu.app.domain.model.WeatherModel
 import pt.ceu.app.domain.model.WindSpeedUnit
 import pt.ceu.app.domain.repository.SettingsRepository
 
 @Singleton
 class SettingsRepositoryImpl @Inject constructor(
     private val dataStore: DataStore<Preferences>,
-    private val apiKeyStore: ApiKeyStore,
 ) : SettingsRepository {
 
     override val preferences: Flow<UserPreferences> = dataStore.data
@@ -31,8 +29,6 @@ class SettingsRepositoryImpl @Inject constructor(
         .map { p ->
             val defaults = UserPreferences()
             UserPreferences(
-                defaultSource = p[DEFAULT_SOURCE].toEnum(defaults.defaultSource),
-                defaultModelId = p[DEFAULT_MODEL],
                 temperatureUnit = p[TEMP_UNIT].toEnum(defaults.temperatureUnit),
                 windSpeedUnit = p[WIND_UNIT].toEnum(defaults.windSpeedUnit),
                 theme = p[THEME].toEnum(defaults.theme),
@@ -40,17 +36,6 @@ class SettingsRepositoryImpl @Inject constructor(
             )
         }
         .distinctUntilChanged()
-
-    override val windyKeyConfigured: Flow<Boolean> = apiKeyStore.windyKey.map { !it.isNullOrBlank() }
-
-    override val hasCustomWindyKey: Flow<Boolean> = apiKeyStore.hasUserKey
-
-    override suspend fun setDefaultModel(model: WeatherModel) {
-        dataStore.edit {
-            it[DEFAULT_SOURCE] = model.source.name
-            it[DEFAULT_MODEL] = model.id
-        }
-    }
 
     override suspend fun setTemperatureUnit(unit: TemperatureUnit) {
         dataStore.edit { it[TEMP_UNIT] = unit.name }
@@ -68,11 +53,7 @@ class SettingsRepositoryImpl @Inject constructor(
         dataStore.edit { it[RAIN_ALERTS] = enabled }
     }
 
-    override suspend fun setWindyApiKey(key: String?) = apiKeyStore.setWindyKey(key)
-
     private companion object {
-        val DEFAULT_SOURCE = stringPreferencesKey("default_source")
-        val DEFAULT_MODEL = stringPreferencesKey("default_model")
         val TEMP_UNIT = stringPreferencesKey("temperature_unit")
         val WIND_UNIT = stringPreferencesKey("wind_unit")
         val THEME = stringPreferencesKey("theme")

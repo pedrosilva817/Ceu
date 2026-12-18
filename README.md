@@ -1,10 +1,10 @@
 # Céu — weather for Android
 
-**Céu** (Portuguese for "sky") is a native Android weather app written in Kotlin with Jetpack Compose and Material 3. It shows forecasts for multiple locations behind a living, animated sky, and lets you switch between data sources: a free multi-model **blended forecast**, Portugal's official **IPMA** forecast, and **Windy** (with your own API key).
+**Céu** (Portuguese for "sky") is a native Android weather app written in Kotlin with Jetpack Compose and Material 3. It shows forecasts for multiple locations behind a living, animated sky. It shows **one forecast**: a free multi-model blend tuned for precision, which only says it will rain when the models clearly agree.
 
 The UI is in European Portuguese by default, with English available in Settings, and uses metric units by default. All visual assets are original: hand-drawn vector condition icons, the system Roboto font and Material Symbols. No third-party logos, icon sets or fonts are bundled.
 
-- Package: `pt.ceu.app` · Version 0.1.0
+- Package: `pt.ceu.app` · Version 0.3.0
 - Android 8.0 (API 26) or newer · targets API 35
 
 ## Features
@@ -15,8 +15,8 @@ The UI is in European Portuguese by default, with English available in Settings,
 - **Collapsing header**: the large temperature shrinks into a compact line pinned at the top as you scroll.
 - **Hourly forecast** for the next 24 hours, with a "Now" marker and sunrise/sunset markers.
 - **10-day forecast** with temperature range bars. **Tap any day** to open its hour-by-hour forecast, together with precipitation, max wind and gusts, sunrise/sunset, max UV and (for the blended forecast) how well the models agree.
-- **Detail cards**: UV index, sun, wind (with compass), precipitation, feels-like, humidity and dew point, visibility and pressure. A card is hidden when the active source does not provide its data.
-- **Top bar**: page dots, a source picker chip (for example "Open-Meteo Combinado", "IPMA", "Windy GFS"), map and locations.
+- **Detail cards**: UV index, sun, wind (with compass), precipitation, feels-like, humidity and dew point, visibility and pressure. A card is hidden when its data is missing.
+- **Top bar**: page dots, map and locations.
 
 ### Locations
 - Search for places worldwide (Open-Meteo Geocoding).
@@ -24,17 +24,10 @@ The UI is in European Portuguese by default, with English available in Settings,
 - Cards that preview each place's sky and temperature.
 - Reorder by dragging, with accessible "Move up/down" alternatives; swipe to delete with "Undo".
 
-### Model comparison
-- Compare temperature, precipitation or wind over 48 hours or 10 days, as a line or bar chart.
-- Highlights the point where the forecasts diverge most and says whether they agree.
-- The lines differ by dash pattern as well as colour.
-
 ### Map
 - The current temperature of each saved location, shown on an OpenStreetMap base map.
 
 ### Settings
-- Default source.
-- Windy API key, stored encrypted on the device and checked with a real request.
 - Units: °C/°F and km/h, m/s or knots.
 - Language: Portuguese (default) or English.
 - Theme.
@@ -51,35 +44,26 @@ The UI is in European Portuguese by default, with English available in Settings,
 
 ## Data sources
 
-### Open-Meteo "Combinado" (default, free, no key)
-Instead of relying on a single numerical model, Céu requests six global and regional models in **one free request** and blends them into one forecast:
+### One blended forecast (Open-Meteo, free, no key)
+Instead of relying on a single numerical model, Céu requests five global and regional models in **one free request** and blends them into one forecast. High-resolution regional models lead in the first 48 hours; ECMWF at 9 km leads after that.
 
 | Model | Provider | Weight (first 48 h → later) | Range |
 |---|---|---|---|
-| ECMWF IFS 0.25° | ECMWF | 1.5 → 1.5 | 10 days |
+| AROME → ARPEGE | Météo-France | 2.0 → 0.8 | AROME ~2 days (covers northern Portugal), then ARPEGE |
+| ECMWF IFS 9 km | ECMWF | 1.5 → 2.0 | 10 days |
 | ICON (D2/EU/global) | DWD | 1.3 → 1.0 | ~7 days |
-| UKMO | Met Office | 1.2 → 1.2 | ~7 days |
-| ARPEGE/AROME | Météo-France | 1.3 → 0.9 | ~4 days |
-| GFS | NOAA | 1.0 → 1.0 | 10 days |
-| GEM | ECCC (Canada) | 0.8 → 0.8 | 10 days |
+| UKMO | Met Office | 1.0 → 1.2 | ~7 days |
+| GFS | NOAA | 0.6 → 0.8 | 10 days |
 
 How the blend works (`domain/util/ForecastBlender.kt`):
 - **Continuous values** (temperature, feels-like, wind, gusts, pressure, humidity, cloud cover, UV) are weighted averages. A model contributes only while it has data for that hour or day.
 - **Wind direction** is a vector mean, weighted by wind speed.
-- **Precipitation probability** is the weighted share of models that predict precipitation. When models provide their own probability, the two are averaged.
-- **Condition**: a weighted majority first decides whether it is wet or dry, then the strongest condition within that group wins.
-- **Model agreement**: the spread between the warmest and coldest model is shown in each day's detail sheet, for example "Good (1° difference) · 6 models".
+- **Precipitation probability** is the weighted share of models that predict at least 0.2 mm. When models provide their own probability, the two are averaged.
+- **Rain is shown only when it is likely**: an hour shows rain when at least 60 % of the weight predicts ≥ 0.2 mm and the average reaches it. Lighter amounts show as drizzle only when at least 80 % of the weight predicts ≥ 0.1 mm. Otherwise the hour is dry, and the probability still tells you about the doubt.
+- **Model agreement**: the spread between the warmest and coldest model is shown in each day's detail sheet.
 
-### IPMA (free, no key, Portugal only)
-- The official forecast from the Portuguese Institute for Sea and Atmosphere.
-- Uses the nearest of IPMA's 35 forecast points (district capitals and islands) within 60 km. Outside that range the app suggests switching to Open-Meteo.
-- Hourly data for about 3 days, then 3-hourly; daily forecast for 10 days.
-- Provides precipitation probability but not amounts.
-
-### Windy Point Forecast API (optional, your own key)
-- Models: GFS, ICON, ICON-EU and AROME. AROME covers France and its surroundings only.
-- Windy appears in the source picker only after a key is configured.
-- The free *Trial* key returns **intentionally scrambled data**; it is only useful for testing the integration. Real data requires a paid Windy plan.
+### Daily summary (`domain/util/DaySummary.kt`)
+A day's icon and chance of rain describe the waking hours, **07:00 to 22:59**, from the hourly forecast. Rain at 00:00–01:00 belongs to the night: it stays in the hourly forecast and in the day's total (mm), but does not make it a rainy day. A day needs at least 2–3 wet hours and 1 mm in those hours to show rain; less, when certain, shows as drizzle.
 
 ## Getting started
 
@@ -91,8 +75,7 @@ How the blend works (`domain/util/ForecastBlender.kt`):
 ### Build and run
 1. Clone the repository and open it in Android Studio (**File → Open**).
 2. Copy `local.properties.example` to `local.properties`. Android Studio fills in `sdk.dir`. `local.properties` is git-ignored.
-3. Optional: add a Windy key (see below).
-4. Let Gradle sync, then run the **app** configuration.
+3. Let Gradle sync, then run the **app** configuration.
 
 From the command line (the Gradle Wrapper is included; `JAVA_HOME` must point to a JDK 17):
 
@@ -103,14 +86,6 @@ From the command line (the Gradle Wrapper is included; `JAVA_HOME` must point to
 ```
 
 On Windows use `.\gradlew.bat`.
-
-### Windy API key (optional)
-The key is **never stored in the source code or the repository**. Provide it in one of two ways:
-
-- **In the app (recommended):** **Locations → ⋮ → Settings → Windy key → Save and test** (in the app: *Localizações → ⋮ → Definições → Chave da Windy → Guardar e testar*). The key is kept on the device in `EncryptedSharedPreferences`.
-- **For local development:** add `windy.api.key=YOUR_KEY` to `local.properties`. The key is injected into `BuildConfig` of your local build only. A key entered in the app takes precedence.
-
-Create keys at <https://api.windy.com/keys> and choose **Point Forecast API**.
 
 ### Publishing an update
 The in-app updater reads the latest [GitHub release](https://github.com/pedrosilva817/Ceu/releases) and installs its `.apk` asset.
@@ -141,32 +116,24 @@ pt.ceu.app
 │   ├── model/         Forecast, CurrentConditions, HourlyForecast, DailyForecast, WeatherCondition…
 │   ├── provider/      WeatherProvider (one per source) and ProviderRegistry
 │   ├── repository/    Repository interfaces
-│   └── util/          Units, sunrise/sunset, condition rules, ForecastBlender, comparison, rain alerts
+│   └── util/          Units, sunrise/sunset, condition rules, ForecastBlender, DaySummary, rain alerts
 ├── data/
-│   ├── remote/        Open-Meteo, IPMA, Windy, Geocoding (Retrofit + kotlinx.serialization)
+│   ├── remote/        Open-Meteo forecast and Geocoding, GitHub releases (Retrofit + kotlinx.serialization)
 │   ├── local/         Room: saved locations and forecast cache
-│   ├── prefs/         DataStore preferences and the encrypted key store
+│   ├── prefs/         DataStore preferences and the language
 │   ├── repository/    Repository implementations
 │   ├── location/      Approximate device location
 │   ├── notifications/ Rain alerts
 │   └── sync/          WorkManager periodic refresh
 ├── di/                Hilt modules
-├── ui/                Compose screens and ViewModels (main, locations, compare, settings, map)
+├── ui/                Compose screens and ViewModels (main, locations, settings, map)
 └── widget/            Glance widget
 ```
 
 Design notes:
-- **Single domain model.** Each source implements `WeatherProvider` and maps its response to `Forecast` in normalized units (°C, km/h, mm, hPa). A `null` field means the source does not provide it, and the UI hides that card.
+- **Single domain model.** The source implements `WeatherProvider` and maps its response to `Forecast` in normalized units (°C, km/h, mm, hPa). A `null` field means the data is missing, and the UI hides that card.
 - **Multi-model requests.** Open-Meteo returns each model's columns with a suffix (for example `temperature_2m_gfs_seamless`). The mapper splits them per model before blending.
-- **Windy mapping.** It converts K → °C, m/s → km/h, m → mm and Pa → hPa using the response's own `units`. Wind comes from the u/v components, and "last 3 h" precipitation is spread over the real step between points. Windy has no weather-condition field, so the condition is derived from cloud cover, precipitation and its type, CAPE and humidity.
-- **Errors.** No network, timeouts, a missing or invalid key, rate limits, server errors and locations outside coverage each show a clear message. Transient errors are retried with exponential backoff.
-
-### Adding a source
-1. Add an entry to `ForecastSource`, with its name and attribution.
-2. Implement `WeatherProvider`, with its DTOs and a mapper to `Forecast`.
-3. Register it in `di/DataModule.kt` with `@Binds @IntoMap @SourceKey(ForecastSource.NEW)`.
-
-The UI needs no changes: the source picker, the comparison screen and Settings all read sources from `ProviderRegistry`.
+- **Errors.** No network, timeouts, rate limits and server errors each show a clear message. Transient errors are retried with exponential backoff.
 
 ## Tech stack
 
@@ -175,7 +142,7 @@ The UI needs no changes: the source picker, the comparison screen and Settings a
 | UI | Jetpack Compose (BOM 2024.12), Material 3, Navigation Compose |
 | DI | Hilt |
 | Networking | Retrofit, OkHttp, kotlinx.serialization |
-| Storage | Room, DataStore, EncryptedSharedPreferences |
+| Storage | Room, DataStore |
 | Background | WorkManager (Hilt worker) |
 | Widget | Jetpack Glance |
 | Map | osmdroid (OpenStreetMap) |
@@ -184,18 +151,17 @@ The UI needs no changes: the source picker, the comparison screen and Settings a
 ## Tests
 
 - **Unit tests** (`app/src/test`), run against sample JSON responses:
-  - mapping for Open-Meteo (one model and several), Windy and IPMA;
-  - the forecast blender;
+  - mapping for Open-Meteo (one model and several);
+  - the forecast blender and the daily summary;
   - unit conversions and sunrise/sunset;
   - mapping to the main-screen UI state;
-  - model comparison, chart ticks and rain-alert rules.
-- **UI test** (`app/src/androidTest`): `SourceSwitchTest` checks switching sources in the main-screen picker.
+  - version comparison and rain-alert rules.
+- **UI test** (`app/src/androidTest`): `MainScreenTest` checks the error message and retry button.
 
 ## Accessibility
 
 - Every hour, day and card has a full TalkBack description, and section titles are marked as headings.
 - Text uses `sp` and follows the system font scale.
-- Chart lines differ by dash pattern, not only colour.
 - Drag-to-reorder has button alternatives.
 - Animations stop when the system's "Remove animations" setting is on.
 
@@ -204,8 +170,6 @@ The UI needs no changes: the source picker, the comparison screen and Settings a
 | Source | Used for | Terms |
 |---|---|---|
 | [Open-Meteo](https://open-meteo.com/) | Blended forecast and place search | CC BY 4.0; free for non-commercial use, commercial use needs a plan |
-| [IPMA](https://api.ipma.pt/) | Official forecast for Portugal | Open data; credit IPMA as the source |
-| [Windy](https://api.windy.com/) | Point forecast (own key) | Windy API terms; attribution required |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | Base map | ODbL; follow the tile usage policy |
 
 Attributions are shown in the app under **Settings → Data and attribution** and in the map footer. Before any public release, check each service's current terms. In particular, use a tile provider with its own plan rather than the public OpenStreetMap servers.
@@ -213,8 +177,7 @@ Attributions are shown in the app under **Settings → Data and attribution** an
 ## Known limitations
 
 - Cards are translucent but do not blur the background. Real blur would need a library such as Haze; the effect is centralised in `GlassCard`.
-- Windy provides no UV index, visibility or precipitation probability, so those cards are hidden when Windy is the source. Its pressure is surface pressure, not reduced to sea level.
-- IPMA covers Portugal only, at 35 fixed points, and gives no precipitation amounts.
+- No forecast is always right: showing rain only when models agree means fewer false alarms, but an isolated shower the models disagree on can still happen (the probability shows it).
 - The blended forecast has no correction from real-time observations, so local effects (sea breeze, coastal fog) can be missed.
 - Rain alerts depend on the background refresh, which Android may delay.
 

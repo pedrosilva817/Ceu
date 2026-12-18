@@ -82,8 +82,8 @@ class MainViewModel @Inject constructor(
         }
 
     val uiState: StateFlow<MainUiState> =
-        combine(pagesData, statuses, settings.preferences, registry.availability(), ticker) { data, st, prefs, avail, now ->
-            build(data, st, prefs, avail, now)
+        combine(pagesData, statuses, settings.preferences, ticker) { data, st, prefs, now ->
+            build(data, st, prefs, now)
         }
             .combine(currentPage) { state, page ->
                 state.copy(currentPage = page.coerceIn(0, (state.pages.size - 1).coerceAtLeast(0)))
@@ -132,8 +132,6 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun selectModel(model: WeatherModel) = session.selectModel(model)
-
     fun onLocationPermissionResult(granted: Boolean) {
         if (!granted) return
         viewModelScope.launch {
@@ -172,7 +170,6 @@ class MainViewModel @Inject constructor(
         data: PagesData,
         statuses: Map<StatusKey, PageStatus>,
         prefs: UserPreferences,
-        availability: List<SourceAvailability>,
         now: Instant,
     ): MainUiState {
         val model = data.model
@@ -185,41 +182,16 @@ class MainViewModel @Inject constructor(
                 isDeviceLocation = location.isDeviceLocation,
                 forecast = forecast?.let { mapper.map(location, it, model.fullLabel) },
                 isRefreshing = status?.refreshing == true,
-                error = status?.error?.let { errorUi(it, model) },
+                error = status?.error?.let(::errorUi),
             )
         }
         return MainUiState(
             isLoading = false,
             pages = pages,
-            activeModel = model,
-            activeModelLabel = model.fullLabel,
-            sources = availability.map { a ->
-                SourceOptionUi(
-                    source = a.source,
-                    name = a.source.displayName,
-                    models = a.models,
-                    enabled = a.isConfigured,
-                    hint = if (a.isConfigured) null else tr("Requer chave de API (Definições)", "Requires an API key (Settings)"),
-                )
-            },
         )
     }
 
-    private fun errorUi(error: WeatherError, model: WeatherModel): ErrorUi {
-        val suggestsFallback = error is WeatherError.MissingApiKey ||
-            error is WeatherError.InvalidApiKey ||
-            error is WeatherError.RateLimited ||
-            error is WeatherError.OutsideCoverage
-        return ErrorUi(
-            message = error.message.orEmpty(),
-            canRetry = error !is WeatherError.MissingApiKey && error !is WeatherError.OutsideCoverage,
-            fallback = if (suggestsFallback && model.source != ForecastSource.OPEN_METEO) {
-                registry.model(ForecastSource.OPEN_METEO, null)
-            } else {
-                null
-            },
-        )
-    }
+    private fun errorUi(error: WeatherError) = ErrorUi(message = error.message.orEmpty(), canRetry = true)
 
     private companion object {
         const val KEY_PAGE = "page"

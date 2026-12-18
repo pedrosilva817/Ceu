@@ -33,19 +33,17 @@ suspend fun <T> safeApiCall(block: suspend () -> T): T =
         throw WeatherError.Unknown(e)
     }
 
-/** Maps HTTP codes. Windy answers 400 with text mentioning the key when it is invalid. */
+/** Maps HTTP codes. */
 internal fun httpError(code: Int, body: String?): WeatherError {
     val detail = body?.let(::extractMessage)
     return when {
-        code == 401 || code == 403 -> WeatherError.InvalidApiKey(detail)
         code == 429 -> WeatherError.RateLimited()
-        code == 400 && detail?.contains("key", ignoreCase = true) == true -> WeatherError.InvalidApiKey(detail)
         code == 400 -> WeatherError.BadRequest(detail)
         else -> WeatherError.Server(code)
     }
 }
 
-/** Extracts "message" (Windy) or "reason" (Open-Meteo) from a JSON error body, without relying on its exact format. */
+/** Extracts "message" or "reason" (Open-Meteo) from a JSON error body, without relying on its exact format. */
 private fun extractMessage(body: String): String? {
     val match = Regex("\"(message|reason)\"\\s*:\\s*\"([^\"]*)\"").find(body)
     return match?.groupValues?.get(2)?.take(160) ?: body.take(160).ifBlank { null }

@@ -12,13 +12,11 @@ import kotlinx.serialization.json.Json
 import pt.ceu.app.data.local.CachedForecastEntity
 import pt.ceu.app.data.local.ForecastDao
 import pt.ceu.app.data.remote.retryWithBackoff
-import pt.ceu.app.domain.error.WeatherError
 import pt.ceu.app.domain.model.Forecast
 import pt.ceu.app.domain.model.SavedLocation
 import pt.ceu.app.domain.model.WeatherModel
 import pt.ceu.app.domain.provider.ProviderRegistry
 import pt.ceu.app.domain.repository.ForecastRepository
-import pt.ceu.app.domain.repository.ModelForecastResult
 
 @Singleton
 class ForecastRepositoryImpl @Inject constructor(
@@ -47,23 +45,6 @@ class ForecastRepositoryImpl @Inject constructor(
             ),
         )
         return forecast
-    }
-
-    override suspend fun compare(location: SavedLocation, models: List<WeatherModel>): List<ModelForecastResult> {
-        val results = models.groupBy { it.source }.flatMap { (source, sourceModels) ->
-            registry.provider(source)
-                .getForecasts(location.latitude, location.longitude, sourceModels, location.timeZone)
-                .entries
-        }.associate { it.key to it.value }
-
-        return models.map { model ->
-            val result = results[model]
-            ModelForecastResult(
-                model = model,
-                forecast = result?.getOrNull(),
-                error = result?.exceptionOrNull()?.let { it as? WeatherError ?: WeatherError.Unknown(it) },
-            )
-        }
     }
 
     override suspend fun pruneCache(olderThan: Duration) {

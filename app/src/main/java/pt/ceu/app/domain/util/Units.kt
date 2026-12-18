@@ -19,18 +19,6 @@ object Units {
     fun celsiusToFahrenheit(c: Double): Double = c * 9.0 / 5.0 + 32.0
     fun fahrenheitToCelsius(f: Double): Double = (f - 32.0) * 5.0 / 9.0
 
-    /**
-     * Converts a Windy value to the app's units, based on the unit the response itself
-     * reports (the "units" field). Unknown units are left unchanged.
-     */
-    fun fromWindyUnit(value: Double, unit: String?): Double = when (unit?.trim()) {
-        "K" -> kelvinToCelsius(value)
-        "m*s-1", "m/s", "m s-1" -> msToKmh(value)
-        "m" -> metersToMm(value)
-        "Pa" -> paToHpa(value)
-        else -> value
-    }
-
     /** Speed from the u (east) and v (north) components, in the same unit. */
     fun windSpeed(u: Double, v: Double): Double = hypot(u, v)
 

@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import pt.ceu.app.data.update.AppUpdate
@@ -29,13 +29,6 @@ import pt.ceu.app.domain.model.WindSpeedUnit
 import pt.ceu.app.domain.provider.ProviderRegistry
 import pt.ceu.app.domain.repository.SettingsRepository
 import pt.ceu.app.ui.common.SessionStore
-
-sealed interface KeyCheck {
-    data object Idle : KeyCheck
-    data object Checking : KeyCheck
-    data object Valid : KeyCheck
-    data class Invalid(val message: String) : KeyCheck
-}
 
 sealed interface UpdateUi {
     data object Idle : UpdateUi
@@ -54,13 +47,6 @@ data class AttributionUi(val name: String, val text: String, val url: String)
 
 data class SettingsUiState(
     val preferences: UserPreferences = UserPreferences(),
-    val sources: List<SourceAvailability> = emptyList(),
-    val defaultModel: WeatherModel? = null,
-    /** A usable key exists (from the user or from local.properties). */
-    val windyKeyConfigured: Boolean = false,
-    /** The key was entered in Settings (it can be removed). */
-    val hasCustomWindyKey: Boolean = false,
-    val keyCheck: KeyCheck = KeyCheck.Idle,
     val attributions: List<AttributionUi> = attributions(),
 )
 
@@ -73,8 +59,6 @@ private fun attributions(): List<AttributionUi> =
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val settings: SettingsRepository,
-    private val registry: ProviderRegistry,
-    private val session: SessionStore,
     private val updater: AppUpdater,
 ) : ViewModel() {
 
@@ -83,31 +67,10 @@ class SettingsViewModel @Inject constructor(
     private var downloadJob: Job? = null
     private var downloadedApk: File? = null
 
-    private val keyCheck = MutableStateFlow<KeyCheck>(KeyCheck.Idle)
-
     val uiState: StateFlow<SettingsUiState> =
-        combine(
-            settings.preferences,
-            registry.availability(),
-            settings.windyKeyConfigured,
-            settings.hasCustomWindyKey,
-            keyCheck,
-        ) { prefs, sources, configured, custom, check ->
-            SettingsUiState(
-                preferences = prefs,
-                sources = sources,
-                defaultModel = registry.model(prefs.defaultSource, prefs.defaultModelId),
-                windyKeyConfigured = configured,
-                hasCustomWindyKey = custom,
-                keyCheck = check,
-            )
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
-
-    /** Also becomes the session's active model, so the change takes effect immediately. */
-    fun setDefaultModel(model: WeatherModel) {
-        viewModelScope.launch { settings.setDefaultModel(model) }
-        session.selectModel(model)
-    }
+        settings.preferences
+            .map { SettingsUiState(preferences = it) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     fun setTemperatureUnit(unit: TemperatureUnit) {
         viewModelScope.launch { settings.setTemperatureUnit(unit) }
@@ -124,25 +87,6 @@ class SettingsViewModel @Inject constructor(
     /** The UI requests POST_NOTIFICATIONS (Android 13+) before enabling. */
     fun setRainAlertsEnabled(enabled: Boolean) {
         viewModelScope.launch { settings.setRainAlertsEnabled(enabled) }
-    }
-
-    /** Saves the key and tests it with a real request (GFS in Lisbon). */
-    fun saveWindyKey(key: String) {
-        viewModelScope.launch {
-            settings.setWindyApiKey(key)
-            if (key.isBlank()) {
-                keyCheck.value = KeyCheck.Idle
-                return@launch
-            }
-            keyCheck.value = KeyCheck.Checking
-            val windy = registry.provider(ForecastSource.WINDY)
-            keyCheck.value = try {
-                windy.getForecast(TEST_LAT, TEST_LON, windy.defaultModel)
-                KeyCheck.Valid
-            } catch (e: WeatherError) {
-                KeyCheck.Invalid(e.message.orEmpty())
-            }
-        }
     }
 
     fun checkForUpdates() {
@@ -206,17 +150,5 @@ class SettingsViewModel @Inject constructor(
             update.value = UpdateUi.Ready(version, needsPermission = true)
             updater.openInstallPermissionSettings()
         }
-    }
-
-    fun clearWindyKey() {
-        viewModelScope.launch {
-            settings.setWindyApiKey(null)
-            keyCheck.value = KeyCheck.Idle
-        }
-    }
-
-    private companion object {
-        const val TEST_LAT = 38.72
-        const val TEST_LON = -9.14
     }
 }

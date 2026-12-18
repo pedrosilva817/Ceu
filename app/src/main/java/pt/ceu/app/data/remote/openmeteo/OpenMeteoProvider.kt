@@ -11,6 +11,7 @@ import pt.ceu.app.domain.model.Forecast
 import pt.ceu.app.domain.model.ForecastSource
 import pt.ceu.app.domain.model.WeatherModel
 import pt.ceu.app.domain.provider.WeatherProvider
+import pt.ceu.app.domain.util.DaySummary
 import pt.ceu.app.domain.util.ForecastBlender
 
 /**
@@ -27,7 +28,7 @@ class OpenMeteoProvider @Inject constructor(
 
     // A getter, so names follow the interface language.
     override val models get() = listOf(
-        WeatherModel(source, BLEND_ID, tr("Combinado", "Blend"), tr("Média ponderada de ECMWF, ICON, Met Office, Météo-France, GFS e GEM", "Weighted average of ECMWF, ICON, Met Office, Météo-France, GFS and GEM")),
+        WeatherModel(source, BLEND_ID, tr("Combinado", "Blend"), tr("Média ponderada de AROME, ECMWF 9 km, ICON, Met Office e GFS", "Weighted average of AROME, ECMWF 9 km, ICON, Met Office and GFS")),
     )
 
     override suspend fun getForecast(lat: Double, lon: Double, model: WeatherModel, timeZone: ZoneId?): Forecast =
@@ -40,7 +41,7 @@ class OpenMeteoProvider @Inject constructor(
             if (members.isEmpty()) {
                 throw WeatherError.BadResponse(IllegalStateException("No model returned data"))
             }
-            ForecastBlender.blend(members, BLEND_ID, now, ::weight)
+            DaySummary.apply(ForecastBlender.blend(members, BLEND_ID, now, ::weight))
         }
 
     /** A model that takes part in the blend, and its weight depending on lead time. */
@@ -52,13 +53,14 @@ class OpenMeteoProvider @Inject constructor(
         /** Up to this lead time the short-range weight applies (high-resolution models shine in the first 2 days). */
         private const val SHORT_RANGE_HOURS = 48
 
+        // Short range: the high-resolution regional models lead (AROME ~1.3–2.5 km reaches northern
+        // Portugal for 48 h; ICON-EU ~7 km). After that, ECMWF IFS at 9 km leads.
         private val MEMBERS = listOf(
-            Member("ecmwf_ifs025", shortRange = 1.5, longRange = 1.5),
+            Member("meteofrance_seamless", shortRange = 2.0, longRange = 0.8), // AROME, then ARPEGE
+            Member("ecmwf_ifs", shortRange = 1.5, longRange = 2.0), // IFS HRES 9 km
             Member("icon_seamless", shortRange = 1.3, longRange = 1.0), // ICON-D2/EU early on
-            Member("ukmo_seamless", shortRange = 1.2, longRange = 1.2),
-            Member("meteofrance_seamless", shortRange = 1.3, longRange = 0.9), // AROME early on, ~4 days
-            Member("gfs_seamless", shortRange = 1.0, longRange = 1.0),
-            Member("gem_seamless", shortRange = 0.8, longRange = 0.8),
+            Member("ukmo_seamless", shortRange = 1.0, longRange = 1.2),
+            Member("gfs_seamless", shortRange = 0.6, longRange = 0.8),
         )
 
         val MEMBER_IDS: List<String> get() = MEMBERS.map { it.id }

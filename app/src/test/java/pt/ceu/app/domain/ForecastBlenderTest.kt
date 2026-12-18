@@ -61,15 +61,38 @@ class ForecastBlenderTest {
     }
 
     @Test
-    fun `rain is decided by weighted majority and gives the probability`() {
-        val f = blend(
+    fun `rain needs clear agreement between models and gives the probability`() {
+        val split = blend(
             Member("a", forecast("a", listOf(hour(t0, 10.0, WeatherCondition.RAIN, precip = 1.2)))),
             Member("b", forecast("b", listOf(hour(t0, 10.0, WeatherCondition.CLOUDY)))),
             Member("c", forecast("c", listOf(hour(t0, 10.0, WeatherCondition.PARTLY_CLOUDY)))),
         )
-        // "a" weighs 2 of 4: half say rain → rain, 50%.
+        // "a" weighs 2 of 4: only half say rain → not shown as rain, but 50 % chance.
+        assertEquals(WeatherCondition.CLOUDY, split.hourly[0].condition)
+        assertEquals(50, split.hourly[0].precipitationProbability)
+
+        val f = blend(
+            Member("a", forecast("a", listOf(hour(t0, 10.0, WeatherCondition.RAIN, precip = 1.2)))),
+            Member("b", forecast("b", listOf(hour(t0, 10.0, WeatherCondition.RAIN, precip = 0.8)))),
+            Member("c", forecast("c", listOf(hour(t0, 10.0, WeatherCondition.CLOUDY)))),
+        )
+        // 3 of 4 → rain, 75 %.
         assertEquals(WeatherCondition.RAIN, f.hourly[0].condition)
-        assertEquals(50, f.hourly[0].precipitationProbability)
+        assertEquals(75, f.hourly[0].precipitationProbability)
+
+        val drizzle = blend(
+            Member("a", forecast("a", listOf(hour(t0, 10.0, WeatherCondition.DRIZZLE, precip = 0.1)))),
+            Member("b", forecast("b", listOf(hour(t0, 10.0, WeatherCondition.DRIZZLE, precip = 0.1)))),
+        )
+        // All models agree on light amounts → drizzle (not rain).
+        assertEquals(WeatherCondition.DRIZZLE, drizzle.hourly[0].condition)
+
+        val unsure = blend(
+            Member("a", forecast("a", listOf(hour(t0, 10.0, WeatherCondition.CLOUDY)))),
+            Member("b", forecast("b", listOf(hour(t0, 10.0, WeatherCondition.DRIZZLE, precip = 0.1)))),
+        )
+        // Only one model with a trace → dry.
+        assertTrue(!unsure.hourly[0].condition.isPrecipitation)
 
         val dry = blend(
             Member("b", forecast("b", listOf(hour(t0, 10.0, WeatherCondition.RAIN, precip = 0.5)))),

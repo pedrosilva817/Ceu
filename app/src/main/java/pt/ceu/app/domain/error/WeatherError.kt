@@ -25,27 +25,6 @@ sealed class WeatherError(message: String, cause: Throwable? = null) : Exception
         override val isRetryable = true
     }
 
-    class MissingApiKey : WeatherError(
-        tr(
-            "Falta a chave da Windy. Introduz-a nas Definições ou escolhe outra fonte.",
-            "The Windy key is missing. Enter it in Settings or pick another source.",
-        ),
-    )
-
-    class InvalidApiKey(detail: String? = null) : WeatherError(
-        tr(
-            "A chave da Windy é inválida ou não dá acesso a este modelo.",
-            "The Windy key is invalid or does not give access to this model.",
-        ) + detail.suffix(),
-    )
-
-    class OutsideCoverage(sourceName: String) : WeatherError(
-        tr(
-            "O $sourceName só tem previsões para Portugal (continente, Madeira e Açores). Escolha outra fonte para esta localização.",
-            "$sourceName only has forecasts for Portugal (mainland, Madeira and the Azores). Pick another source for this location.",
-        ),
-    )
-
     class RateLimited : WeatherError(
         tr(
             "Foi excedido o limite de pedidos da fonte. Tenta novamente mais tarde.",

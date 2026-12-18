@@ -111,6 +111,6 @@ object TimeFormat {
 /** Stable key of a model (source + id). */
 val WeatherModel.key: String get() = "${source.name}:$id"
 
-/** Name including the site: "Open-Meteo Combinado", "Windy GFS", "IPMA". */
+/** Name including the site: "Open-Meteo Combinado". */
 val WeatherModel.fullLabel: String
     get() = if (displayName.equals(source.displayName, ignoreCase = true)) displayName else "${source.displayName} $displayName"

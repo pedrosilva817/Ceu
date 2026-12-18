@@ -23,6 +23,8 @@ class CeuApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         I18n.language = LanguageStore.read(this)
+        // Earlier versions stored a Windy API key here; the source is gone, so the key is wiped.
+        deleteSharedPreferences("secure_keys")
         ForecastSyncWorker.schedule(this)
     }
 }

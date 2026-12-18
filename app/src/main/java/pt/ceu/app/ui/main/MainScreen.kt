@@ -31,9 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.NearMe
-import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
@@ -44,15 +42,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -75,7 +69,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,9 +76,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import pt.ceu.app.domain.model.WeatherModel
 import pt.ceu.app.ui.common.SkyKind
-import pt.ceu.app.ui.common.fullLabel
 import pt.ceu.app.ui.components.GlassShape
 import pt.ceu.app.ui.components.SkyBackground
 import pt.ceu.app.ui.theme.GlassColors
@@ -99,7 +90,6 @@ private val ChipAreaHeight = 52.dp
 fun MainScreen(
     onOpenLocations: () -> Unit,
     onOpenMap: (Long?) -> Unit,
-    onOpenCompare: (Long?) -> Unit,
     viewModel: MainViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -120,11 +110,9 @@ fun MainScreen(
         state = state,
         onPageChanged = viewModel::onPageChanged,
         onRefresh = viewModel::refresh,
-        onSelectModel = viewModel::selectModel,
         onRequestLocation = { permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
         onOpenLocations = onOpenLocations,
         onOpenMap = { onOpenMap(state.currentLocationId) },
-        onOpenCompare = { onOpenCompare(state.currentLocationId) },
     )
 }
 
@@ -135,14 +123,11 @@ fun MainContent(
     state: MainUiState,
     onPageChanged: (Int) -> Unit = {},
     onRefresh: (Long) -> Unit = {},
-    onSelectModel: (WeatherModel) -> Unit = {},
     onRequestLocation: () -> Unit = {},
     onOpenLocations: () -> Unit = {},
     onOpenMap: () -> Unit = {},
-    onOpenCompare: () -> Unit = {},
 ) {
     val pagerState = rememberPagerState(initialPage = state.currentPage) { state.pages.size }
-    var showSourceSheet by rememberSaveable { mutableStateOf(false) }
 
     // Pager → ViewModel
     LaunchedEffect(pagerState) {
@@ -169,36 +154,20 @@ fun MainContent(
                 key = { state.pages[it].locationId },
                 modifier = Modifier.fillMaxSize(),
             ) { index ->
-                LocationPage(state.pages[index], onRefresh = { onRefresh(state.pages[index].locationId) }, onSelectModel = onSelectModel)
+                LocationPage(state.pages[index], onRefresh = { onRefresh(state.pages[index].locationId) })
             }
         }
 
-        // Top bar: pages, source, map and locations (nothing overlaid at the bottom).
+        // Top bar: pages, map and locations (nothing overlaid at the bottom).
         if (!state.isLoading) {
             TopBar(
                 state = state,
                 current = pagerState.currentPage,
-                onOpenSource = { showSourceSheet = true },
                 onOpenMap = onOpenMap,
                 onOpenLocations = onOpenLocations,
                 modifier = Modifier.align(Alignment.TopCenter),
             )
         }
-    }
-
-    if (showSourceSheet) {
-        SourceSheet(
-            state = state,
-            onDismiss = { showSourceSheet = false },
-            onSelect = {
-                onSelectModel(it)
-                showSourceSheet = false
-            },
-            onCompare = {
-                showSourceSheet = false
-                onOpenCompare()
-            },
-        )
     }
 }
 
@@ -206,7 +175,7 @@ fun MainContent(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LocationPage(page: LocationPageUi, onRefresh: () -> Unit, onSelectModel: (WeatherModel) -> Unit) {
+private fun LocationPage(page: LocationPageUi, onRefresh: () -> Unit) {
     val listState = rememberLazyListState()
     val density = LocalDensity.current
     val headerPx = with(density) { HeaderHeight.toPx() }
@@ -258,9 +227,9 @@ private fun LocationPage(page: LocationPageUi, onRefresh: () -> Unit, onSelectMo
                 }
                 val forecast = page.forecast
                 if (forecast == null) {
-                    item(key = "status") { PageStatus(page, onRefresh, onSelectModel) }
+                    item(key = "status") { PageStatus(page, onRefresh) }
                 } else {
-                    page.error?.let { error -> item(key = "error") { ErrorBanner(error, onRefresh, onSelectModel) } }
+                    page.error?.let { error -> item(key = "error") { ErrorBanner(error, onRefresh) } }
                     item(key = "hourly") { HourlyCard(forecast.hourlySummary, forecast.hourly) }
                     if (forecast.daily.isNotEmpty()) {
                         item(key = "daily") { DailyCard(forecast.daily, onDayClick = { selectedDay = it }) }
@@ -339,19 +308,19 @@ private fun CompactHeader(page: LocationPageUi, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun PageStatus(page: LocationPageUi, onRetry: () -> Unit, onSelectModel: (WeatherModel) -> Unit) {
+private fun PageStatus(page: LocationPageUi, onRetry: () -> Unit) {
     Box(Modifier.fillMaxWidth().padding(top = 24.dp), contentAlignment = Alignment.Center) {
         val error = page.error
         if (error == null) {
             CircularProgressIndicator(color = Color.White, modifier = Modifier.semantics { contentDescription = tr("A carregar previsão", "Loading forecast") })
         } else {
-            ErrorBanner(error, onRetry, onSelectModel)
+            ErrorBanner(error, onRetry)
         }
     }
 }
 
 @Composable
-private fun ErrorBanner(error: ErrorUi, onRetry: () -> Unit, onSelectModel: (WeatherModel) -> Unit) {
+private fun ErrorBanner(error: ErrorUi, onRetry: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -365,121 +334,8 @@ private fun ErrorBanner(error: ErrorUi, onRetry: () -> Unit, onSelectModel: (Wea
             Spacer(Modifier.width(8.dp))
             Text(error.message, style = MaterialTheme.typography.bodyMedium, color = TextColors.Primary)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (error.canRetry) {
-                TextButton(onClick = onRetry) { Text(tr("Tentar novamente", "Try again"), color = Color.White) }
-            }
-            error.fallback?.let { fallback ->
-                TextButton(onClick = { onSelectModel(fallback) }) {
-                    Text(tr("Usar ${fallback.source.displayName}", "Use ${fallback.source.displayName}"), color = Color.White)
-                }
-            }
-        }
-    }
-}
-
-// ---------- Source picker ----------
-
-@Composable
-private fun SourceChip(label: String, onClick: () -> Unit) {
-    Surface(
-        shape = CircleShape,
-        color = Color.Black.copy(alpha = 0.22f),
-        modifier = Modifier
-            .testTag("source_chip")
-            .clip(CircleShape)
-            .clickable(onClickLabel = tr("Mudar fonte de dados", "Change data source"), role = Role.Button, onClick = onClick)
-            .semantics { stateDescription = label },
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
-        ) {
-            Text(
-                label,
-                style = MaterialTheme.typography.labelLarge,
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SourceSheet(
-    state: MainUiState,
-    onDismiss: () -> Unit,
-    onSelect: (WeatherModel) -> Unit,
-    onCompare: () -> Unit,
-) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Color(0xFF1B2333),
-        contentColor = Color.White,
-    ) {
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
-            Text(
-                tr("Fonte dos dados", "Data source"),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(bottom = 8.dp).semantics { heading() },
-            )
-            state.sources.forEach { source ->
-                Text(
-                    source.name.uppercase(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = TextColors.Secondary,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
-                )
-                source.hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFD27A)) }
-                source.models.forEach { model ->
-                    val selected = model == state.activeModel
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable(enabled = source.enabled, role = Role.RadioButton) { onSelect(model) }
-                            .testTag("model_${model.source.name}_${model.id}")
-                            .padding(vertical = 6.dp),
-                    ) {
-                        RadioButton(
-                            selected = selected,
-                            onClick = null,
-                            enabled = source.enabled,
-                            colors = RadioButtonDefaults.colors(selectedColor = Color.White, unselectedColor = TextColors.Secondary),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Column {
-                            Text(
-                                model.fullLabel,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = if (source.enabled) Color.White else TextColors.Tertiary,
-                            )
-                            model.coverage?.let {
-                                Text(it, style = MaterialTheme.typography.bodySmall, color = TextColors.Tertiary)
-                            }
-                        }
-                    }
-                }
-            }
-            HorizontalDivider(color = GlassColors.Divider, modifier = Modifier.padding(vertical = 16.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(role = Role.Button, onClick = onCompare)
-                    .padding(vertical = 10.dp),
-            ) {
-                Icon(Icons.Outlined.Insights, contentDescription = null)
-                Spacer(Modifier.width(12.dp))
-                Text(tr("Comparar modelos", "Compare models"), style = MaterialTheme.typography.bodyLarge)
-            }
+        if (error.canRetry) {
+            TextButton(onClick = onRetry) { Text(tr("Tentar novamente", "Try again"), color = Color.White) }
         }
     }
 }
@@ -490,7 +346,6 @@ private fun SourceSheet(
 private fun TopBar(
     state: MainUiState,
     current: Int,
-    onOpenSource: () -> Unit,
     onOpenMap: () -> Unit,
     onOpenLocations: () -> Unit,
     modifier: Modifier = Modifier,
@@ -507,9 +362,7 @@ private fun TopBar(
             PageIndicator(state.pages, current)
             Spacer(Modifier.width(12.dp))
         }
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            SourceChip(state.activeModelLabel, onOpenSource)
-        }
+        Spacer(Modifier.weight(1f))
         if (state.pages.isNotEmpty()) {
             IconButton(onClick = onOpenMap) {
                 Icon(Icons.Outlined.Map, contentDescription = tr("Mapa de temperaturas", "Temperature map"), tint = Color.White)

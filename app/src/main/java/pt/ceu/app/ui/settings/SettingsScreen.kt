@@ -82,8 +82,6 @@ import pt.ceu.app.domain.model.WindSpeedUnit
 import pt.ceu.app.ui.common.UnitFormatter
 import pt.ceu.app.ui.common.fullLabel
 
-private const val WINDY_KEYS_URL = "https://api.windy.com/keys"
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
@@ -120,48 +118,6 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
             verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            // ---------- Source ----------
-            item { SectionTitle(tr("Fonte e modelo por defeito", "Default source and model")) }
-            state.sources.forEach { source ->
-                item(key = "src-${source.source}") {
-                    Text(
-                        source.source.displayName.uppercase(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                    if (!source.isConfigured) {
-                        Text(
-                            tr("Introduza a chave da Windy abaixo para ativar.", "Enter the Windy key below to enable it."),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                source.models.forEach { model ->
-                    item(key = "model-${model.source}-${model.id}") {
-                        RadioRow(
-                            title = model.fullLabel,
-                            subtitle = model.coverage,
-                            selected = model == state.defaultModel,
-                            enabled = source.isConfigured,
-                            onClick = { viewModel.setDefaultModel(model) },
-                        )
-                    }
-                }
-            }
-
-            // ---------- Windy key ----------
-            item { SectionTitle(tr("Chave da Windy", "Windy key")) }
-            item {
-                WindyKeySection(
-                    state = state,
-                    onSave = viewModel::saveWindyKey,
-                    onClear = viewModel::clearWindyKey,
-                    onOpenKeys = { uriHandler.openUri(WINDY_KEYS_URL) },
-                )
-            }
-
             // ---------- Units ----------
             item { SectionTitle(tr("Unidades", "Units")) }
             item {
@@ -444,84 +400,3 @@ private fun <T> LabeledSegmented(
     }
 }
 
-@Composable
-private fun WindyKeySection(
-    state: SettingsUiState,
-    onSave: (String) -> Unit,
-    onClear: () -> Unit,
-    onOpenKeys: () -> Unit,
-) {
-    var key by rememberSaveable { mutableStateOf("") }
-    var visible by rememberSaveable { mutableStateOf(false) }
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val status = when {
-            state.hasCustomWindyKey -> tr("Chave guardada neste dispositivo (cifrada).", "Key stored on this device (encrypted).")
-            state.windyKeyConfigured -> tr("A usar a chave de local.properties (compilação de desenvolvimento).", "Using the key from local.properties (development build).")
-            else -> tr("Sem chave. A Windy fica desativada; a Open-Meteo funciona sem chave.", "No key. Windy is disabled; Open-Meteo works without one.")
-        }
-        Text(status, style = MaterialTheme.typography.bodyMedium)
-        Text(
-            tr(
-                "Crie uma chave da Point Forecast API em api.windy.com/keys. A chave de teste gratuita devolve " +
-                    "dados baralhados de propósito; só serve para experimentar a integração.",
-                "Create a Point Forecast API key at api.windy.com/keys. The free trial key returns deliberately " +
-                    "scrambled data; it is only useful for trying out the integration.",
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        OutlinedButton(onClick = onOpenKeys) {
-            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(tr("Obter chave", "Get a key"))
-        }
-        OutlinedTextField(
-            value = key,
-            onValueChange = { key = it },
-            label = { Text(if (state.hasCustomWindyKey) tr("Nova chave", "New key") else tr("Chave da API", "API key")) },
-            singleLine = true,
-            visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
-            trailingIcon = {
-                IconButton(onClick = { visible = !visible }) {
-                    Icon(
-                        if (visible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                        contentDescription = if (visible) tr("Ocultar chave", "Hide key") else tr("Mostrar chave", "Show key"),
-                    )
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(
-                onClick = {
-                    onSave(key)
-                    key = ""
-                },
-                enabled = key.isNotBlank() && state.keyCheck != KeyCheck.Checking,
-            ) { Text(tr("Guardar e testar", "Save and test")) }
-            if (state.hasCustomWindyKey) {
-                OutlinedButton(onClick = onClear) { Text(tr("Remover", "Remove")) }
-            }
-        }
-        when (val check = state.keyCheck) {
-            KeyCheck.Idle -> Unit
-            KeyCheck.Checking -> Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(8.dp))
-                Text(tr("A testar a chave…", "Testing the key…"), style = MaterialTheme.typography.bodySmall)
-            }
-            KeyCheck.Valid -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = Color(0xFF43A047))
-                Spacer(Modifier.width(8.dp))
-                Text(tr("Chave válida. A Windy está disponível no seletor de fontes.", "Valid key. Windy is now available in the source picker."), style = MaterialTheme.typography.bodySmall)
-            }
-            is KeyCheck.Invalid -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                Spacer(Modifier.width(8.dp))
-                Text(check.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-            }
-        }
-    }
-}

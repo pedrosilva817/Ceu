@@ -23,14 +23,24 @@ import pt.ceu.app.domain.model.WeatherCondition
  * - Wind direction: vector mean, also weighted by speed.
  * - Precipitation probability: weighted share of models that predict precipitation,
  *   combined with the models' own probability when they provide one.
- * - Condition: a weighted majority first decides "wet or dry", then the condition
- *   with the most weight within that group is chosen.
+ * - Condition: rain only when at least 60 % of the weight predicts ≥ 0.2 mm (and the mean
+ *   reaches it); then the condition with the most weight within that group is chosen.
  * - Spread: difference between the warmest and the coldest model, to show agreement.
  */
 object ForecastBlender {
 
-    /** Hourly precipitation from which a model "predicts rain". */
-    const val WET_HOUR_MM = 0.1
+    /** Hourly precipitation from which a model "predicts rain" (less is a trace, not rain). */
+    const val WET_HOUR_MM = 0.2
+
+    /**
+     * Weighted share of models that must agree before an hour shows rain. Above a simple majority,
+     * so the app says "rain" only when the models clearly agree; the probability still shows doubt.
+     */
+    const val WET_AGREEMENT = 0.6
+
+    /** Lighter amounts (from 0.1 mm) show as drizzle, but only when nearly all models agree. */
+    const val DRIZZLE_HOUR_MM = 0.1
+    const val DRIZZLE_AGREEMENT = 0.8
 
     /** Daily precipitation from which a model "predicts rain" on that day. */
     const val WET_DAY_MM = 1.0
@@ -93,15 +103,18 @@ object ForecastBlender {
 
     private fun blendHour(time: Instant, e: List<Weighted<HourlyForecast>>): HourlyForecast {
         val temps = e.map { it.v.temperatureC }
-        val wetShare = share(e) { (it.precipitationMm ?: 0.0) >= WET_HOUR_MM || it.condition.isPrecipitation }
+        val wetShare = share(e) { h -> h.precipitationMm?.let { it >= WET_HOUR_MM } ?: h.condition.isPrecipitation }
+        val meanPrecip = mean(e) { it.precipitationMm }
+        val wet = wetShare >= WET_AGREEMENT && (meanPrecip == null || meanPrecip >= WET_HOUR_MM)
+        val drizzle = !wet && share(e) { h -> (h.precipitationMm ?: 0.0) >= DRIZZLE_HOUR_MM } >= DRIZZLE_AGREEMENT
         val ownPop = mean(e) { it.precipitationProbability?.toDouble() }
         return HourlyForecast(
             time = time,
             temperatureC = mean(e) { it.temperatureC }!!,
-            condition = condition(e.map { Weighted(it.v.condition, it.w) }, wetShare),
+            condition = if (drizzle) WeatherCondition.DRIZZLE else condition(e.map { Weighted(it.v.condition, it.w) }, wet),
             isDay = share(e) { it.isDay } >= 0.5,
             precipitationProbability = probability(wetShare, ownPop),
-            precipitationMm = mean(e) { it.precipitationMm },
+            precipitationMm = meanPrecip,
             apparentTemperatureC = mean(e) { it.apparentTemperatureC },
             relativeHumidity = mean(e) { it.relativeHumidity?.toDouble() }?.roundToInt(),
             dewPointC = mean(e) { it.dewPointC },
@@ -124,7 +137,7 @@ object ForecastBlender {
             date = date,
             minC = mean(e) { it.minC }!!,
             maxC = mean(e) { it.maxC }!!,
-            condition = condition(e.map { Weighted(it.v.condition, it.w) }, wetShare),
+            condition = condition(e.map { Weighted(it.v.condition, it.w) }, wetShare >= WET_AGREEMENT),
             precipitationProbability = probability(wetShare, ownPop),
             precipitationSumMm = mean(e) { it.precipitationSumMm },
             sunrise = e.firstNotNullOfOrNull { it.v.sunrise },
@@ -159,9 +172,8 @@ object ForecastBlender {
     private fun spread(values: List<Double>): Double? =
         if (values.size > 1) values.max() - values.min() else null
 
-    /** Weighted majority between "wet" and "dry"; within the winning group, the condition with the most weight. */
-    private fun condition(e: List<Weighted<WeatherCondition>>, wetShare: Double): WeatherCondition {
-        val wet = wetShare >= 0.5
+    /** [wet] decides the group ("wet" or "dry"); within it, the condition with the most weight. */
+    private fun condition(e: List<Weighted<WeatherCondition>>, wet: Boolean): WeatherCondition {
         val group = e.filter { it.v.isPrecipitation == wet }.ifEmpty {
             return if (wet) WeatherCondition.DRIZZLE else WeatherCondition.CLOUDY
         }

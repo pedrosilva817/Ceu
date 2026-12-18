@@ -24,16 +24,6 @@ class UnitsTest {
     }
 
     @Test
-    fun `Windy units`() {
-        assertEquals(20.0, Units.fromWindyUnit(293.15, "K"), 1e-9)
-        assertEquals(18.0, Units.fromWindyUnit(5.0, "m*s-1"), 1e-9)
-        assertEquals(2.0, Units.fromWindyUnit(0.002, "m"), 1e-9)
-        assertEquals(1000.0, Units.fromWindyUnit(100000.0, "Pa"), 1e-9)
-        assertEquals(55.0, Units.fromWindyUnit(55.0, "%"), 1e-9)
-        assertEquals(1.0, Units.fromWindyUnit(1.0, null), 1e-9)
-    }
-
-    @Test
     fun `wind direction from u and v`() {
         assertEquals(0.0, Units.windDirection(0.0, -1.0), 1e-9) // from the north
         assertEquals(90.0, Units.windDirection(-1.0, 0.0), 1e-9) // from the east
