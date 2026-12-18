@@ -58,12 +58,21 @@ Instead of relying on a single numerical model, Céu requests five global and re
 How the blend works (`domain/util/ForecastBlender.kt`):
 - **Continuous values** (temperature, feels-like, wind, gusts, pressure, humidity, cloud cover, UV) are weighted averages. A model contributes only while it has data for that hour or day.
 - **Wind direction** is a vector mean, weighted by wind speed.
-- **Precipitation probability** is the weighted share of models that predict at least 0.2 mm. When models provide their own probability, the two are averaged.
-- **Rain is shown only when it is likely**: an hour shows rain when at least 60 % of the weight predicts ≥ 0.2 mm and the average reaches it. Lighter amounts show as drizzle only when at least 80 % of the weight predicts ≥ 0.1 mm. Otherwise the hour is dry, and the probability still tells you about the doubt.
 - **Model agreement**: the spread between the warmest and coldest model is shown in each day's detail sheet.
 
+### Rain: calibrated against observations (`domain/util/RainCalibration.kt`)
+Rain does **not** come from the blend above. It comes from six global models with equal weight: ECMWF IFS 9 km, ICON, UKMO, GFS, GEM and JMA. GEM and JMA are fetched only for rain.
+
+The chance of rain is a logistic regression with three inputs: how many of the six models predict rain, their median amount, and how far ahead the forecast is. It was fitted on 13 months (Nov 2025 – Dec 2026) of day-0 to day-6 forecasts (Open-Meteo Previous Runs API) against METAR reports from Porto airport (LPPR), about 10 km from Póvoa de Varzim / Vila do Conde.
+- **Hourly**: Brier skill 0.42 on months left out of the fit. When the app says 80–90 %, it rained ~85 % of the time.
+- **Daily (07–22 h)**: Brier skill 0.55. Days marked as rainy were wet 88 % of the time, and 80 % of rainy days were caught.
+- **Icon and percentage always agree**: the rain icon appears only from 60 % (as shown, rounded). Below that the icon is dry. Drizzle shows instead of rain when it is likely but the median amount is light (< 0.3 mm/h, or < 3 mm over the day).
+- **Météo-France is excluded from rain.** On the Portuguese coast AROME returns almost always 0 mm (the edge of its domain): over the 13 months it caught only 6 % of the rainy hours. Its temperatures are fine, so it stays in the blend for those.
+
+The calibration is site-specific (northern Portuguese coast). Elsewhere it is still sensible, because it is driven by model agreement, but it is not verified there.
+
 ### Daily summary (`domain/util/DaySummary.kt`)
-A day's icon and chance of rain describe the waking hours, **07:00 to 22:59**, from the hourly forecast. Rain at 00:00–01:00 belongs to the night: it stays in the hourly forecast and in the day's total (mm), but does not make it a rainy day. A day needs at least 2–3 wet hours and 1 mm in those hours to show rain; less, when certain, shows as drizzle.
+A day's icon and chance of rain describe the waking hours, **07:00 to 22:59**, from the hourly forecast. Rain at 00:00–01:00 belongs to the night: it stays in the hourly forecast and in the day's total (mm), but does not make it a rainy day. The day's chance uses each model's total for those hours (see above).
 
 ## Getting started
 

@@ -13,6 +13,7 @@ import pt.ceu.app.domain.model.WeatherModel
 import pt.ceu.app.domain.provider.WeatherProvider
 import pt.ceu.app.domain.util.DaySummary
 import pt.ceu.app.domain.util.ForecastBlender
+import pt.ceu.app.domain.util.RainCalibration
 
 /**
  * Open-Meteo offers a single "model" in the app: the blended forecast. One free request
@@ -28,20 +29,21 @@ class OpenMeteoProvider @Inject constructor(
 
     // A getter, so names follow the interface language.
     override val models get() = listOf(
-        WeatherModel(source, BLEND_ID, tr("Combinado", "Blend"), tr("Média ponderada de AROME, ECMWF 9 km, ICON, Met Office e GFS", "Weighted average of AROME, ECMWF 9 km, ICON, Met Office and GFS")),
+        WeatherModel(source, BLEND_ID, tr("Combinado", "Blend"), tr("Temperatura e vento: AROME, ECMWF 9 km, ICON, Met Office e GFS. Chuva: probabilidade calibrada com observações", "Temperature and wind: AROME, ECMWF 9 km, ICON, Met Office and GFS. Rain: chance calibrated against observations")),
     )
 
     override suspend fun getForecast(lat: Double, lon: Double, model: WeatherModel, timeZone: ZoneId?): Forecast =
         safeApiCall {
-            val response = api.forecast(lat, lon, MEMBERS.joinToString(",") { it.id })
+            val response = api.forecast(lat, lon, MODEL_IDS.joinToString(","))
             val now = Instant.now()
-            val members = MEMBERS.mapNotNull { m ->
-                runCatching { ForecastBlender.Member(m.id, mapper.map(response, m.id, now, multiModel = true)) }.getOrNull()
+            val members = MODEL_IDS.mapNotNull { id ->
+                runCatching { ForecastBlender.Member(id, mapper.map(response, id, now, multiModel = true)) }.getOrNull()
             }
             if (members.isEmpty()) {
                 throw WeatherError.BadResponse(IllegalStateException("No model returned data"))
             }
-            DaySummary.apply(ForecastBlender.blend(members, BLEND_ID, now, ::weight))
+            val blended = ForecastBlender.blend(members, BLEND_ID, now, ::weight, RainCalibration.MODELS)
+            DaySummary.apply(blended, members.filter { it.modelId in RainCalibration.MODELS }.map { it.forecast }, now)
         }
 
     /** A model that takes part in the blend, and its weight depending on lead time. */
@@ -64,6 +66,9 @@ class OpenMeteoProvider @Inject constructor(
         )
 
         val MEMBER_IDS: List<String> get() = MEMBERS.map { it.id }
+
+        /** Every model fetched: the blend's, plus the extra rain models (GEM, JMA), which only vote on rain. */
+        val MODEL_IDS: List<String> get() = (MEMBER_IDS + RainCalibration.MODELS).distinct()
 
         fun weight(modelId: String, leadHours: Long): Double {
             val m = MEMBERS.firstOrNull { it.id == modelId } ?: return 0.0

@@ -1,5 +1,8 @@
 package pt.ceu.app.domain.util
 
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+import kotlin.math.roundToInt
 import pt.ceu.app.domain.model.Forecast
 import pt.ceu.app.domain.model.HourlyForecast
 import pt.ceu.app.domain.model.WeatherCondition
@@ -20,14 +23,39 @@ object DaySummary {
     /** With fewer hours than this left (e.g. today, late in the evening), the model's daily value is kept. */
     const val MIN_HOURS = 4
 
-    fun apply(forecast: Forecast): Forecast {
-        val byDate = forecast.hourly
-            .filter { it.time.atZone(forecast.timeZone).hour in WAKING_HOURS }
-            .groupBy { it.time.atZone(forecast.timeZone).toLocalDate() }
+    /**
+     * @param rainModels the [RainCalibration.MODELS] forecasts: when given, a day's chance of rain is
+     * the calibrated chance from each model's 07–22 h total, and the icon shows rain only from 60 %.
+     */
+    fun apply(forecast: Forecast, rainModels: List<Forecast> = emptyList(), now: Instant = forecast.fetchedAt): Forecast {
+        val zone = forecast.timeZone
+        val today = now.atZone(zone).toLocalDate()
+        fun waking(hours: List<HourlyForecast>) = hours
+            .filter { it.time.atZone(zone).hour in WAKING_HOURS }
+            .groupBy { it.time.atZone(zone).toLocalDate() }
+        val byDate = waking(forecast.hourly)
+        val rainByDate = rainModels.map { waking(it.hourly) }
         val daily = forecast.daily.map { day ->
             val hours = byDate[day.date].orEmpty()
-            if (hours.size < MIN_HOURS) {
-                day
+            val totals = rainByDate.mapNotNull { m ->
+                m[day.date]?.takeIf { it.size >= hours.size && it.size >= MIN_HOURS }
+                    ?.mapNotNull(HourlyForecast::precipitationMm)?.sum()
+            }
+            val lead = ChronoUnit.DAYS.between(today, day.date).coerceAtLeast(0) + 0.5
+            val calibrated = if (hours.size >= MIN_HOURS) RainCalibration.daily(totals, lead) else null
+            if (calibrated != null) {
+                val wet = RainCalibration.isRain(calibrated)
+                val condition = when {
+                    !wet -> ConditionRules.dominant(hours.filterNot { it.condition.isPrecipitation }, daytimeOnly = false)
+                    hours.any { it.condition == WeatherCondition.THUNDERSTORM } -> WeatherCondition.THUNDERSTORM
+                    else -> ForecastBlender.wetKind(
+                        hours.map { it.condition }.filter { it.isPrecipitation }.ifEmpty { listOf(WeatherCondition.RAIN) },
+                        light = RainCalibration.median(totals) < RainCalibration.DRIZZLE_DAY_MM,
+                    )
+                }
+                day.copy(condition = condition, precipitationProbability = RainCalibration.percent(calibrated))
+            } else if (hours.size < MIN_HOURS) {
+                day // e.g. the last, partial day: the blended daily value (already calibrated on whole-day totals)
             } else {
                 var condition = ConditionRules.dominant(hours, daytimeOnly = false)
                 val rainMm = hours.mapNotNull(HourlyForecast::precipitationMm).takeIf { it.isNotEmpty() }?.sum()

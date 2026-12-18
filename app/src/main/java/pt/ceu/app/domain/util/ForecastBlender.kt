@@ -21,10 +21,9 @@ import pt.ceu.app.domain.model.WeatherCondition
  *
  * - Continuous values (temperature, wind, pressure…): weighted average.
  * - Wind direction: vector mean, also weighted by speed.
- * - Precipitation probability: weighted share of models that predict precipitation,
- *   combined with the models' own probability when they provide one.
- * - Condition: rain only when at least 60 % of the weight predicts ≥ 0.2 mm (and the mean
- *   reaches it); then the condition with the most weight within that group is chosen.
+ * - Rain: with the [RainCalibration] models available, a chance calibrated against observations;
+ *   the icon shows rain only from 60 %, so icon and percentage agree. Otherwise (other regions'
+ *   gaps) the older rule: at least 60 % of the weight predicts ≥ 0.2 mm.
  * - Spread: difference between the warmest and the coldest model, to show agreement.
  */
 object ForecastBlender {
@@ -55,6 +54,7 @@ object ForecastBlender {
         modelId: String,
         now: Instant,
         weight: (modelId: String, leadHours: Long) -> Double,
+        rainModels: Collection<String> = emptyList(),
     ): Forecast {
         require(members.isNotEmpty()) { "No models to blend" }
         val base = members.first().forecast
@@ -66,11 +66,10 @@ object ForecastBlender {
             .sorted()
             .mapNotNull { time ->
                 val lead = Duration.between(start, time).toHours().coerceAtLeast(0)
-                val entries = members.mapNotNull { m ->
-                    m.forecast.hourly.firstOrNull { it.time == time }
-                        ?.let { Weighted(it, weight(m.modelId, lead)) }
-                }.filter { it.w > 0 }
-                if (entries.isEmpty()) null else blendHour(time, entries)
+                val all = members.mapNotNull { m -> m.forecast.hourly.firstOrNull { it.time == time }?.let { m.modelId to it } }
+                val entries = all.map { (id, h) -> Weighted(h, weight(id, lead)) }.filter { it.w > 0 }
+                val rain = all.filter { it.first in rainModels }.map { it.second }
+                if (entries.isEmpty()) null else blendHour(time, entries, rain, lead / 24.0)
             }
 
         val today = start.atZone(base.timeZone).toLocalDate()
@@ -80,11 +79,10 @@ object ForecastBlender {
             .sorted()
             .mapNotNull { date ->
                 val lead = ChronoUnit.DAYS.between(today, date).coerceAtLeast(0) * 24
-                val entries = members.mapNotNull { m ->
-                    m.forecast.daily.firstOrNull { it.date == date }
-                        ?.let { Weighted(it, weight(m.modelId, lead)) }
-                }.filter { it.w > 0 }
-                if (entries.isEmpty()) null else blendDay(date, entries)
+                val all = members.mapNotNull { m -> m.forecast.daily.firstOrNull { it.date == date }?.let { m.modelId to it } }
+                val entries = all.map { (id, d) -> Weighted(d, weight(id, lead)) }.filter { it.w > 0 }
+                val rain = all.filter { it.first in rainModels }.map { it.second }
+                if (entries.isEmpty()) null else blendDay(date, entries, rain, lead / 24.0 + 0.5)
             }
 
         val current = hourly.minByOrNull { abs(Duration.between(it.time, now).seconds) }?.toCurrent()
@@ -101,20 +99,43 @@ object ForecastBlender {
 
     private class Weighted<T>(val v: T, val w: Double)
 
-    private fun blendHour(time: Instant, e: List<Weighted<HourlyForecast>>): HourlyForecast {
+    private fun blendHour(
+        time: Instant,
+        e: List<Weighted<HourlyForecast>>,
+        rainModels: List<HourlyForecast> = emptyList(),
+        leadDays: Double = 0.0,
+    ): HourlyForecast {
         val temps = e.map { it.v.temperatureC }
-        val wetShare = share(e) { h -> h.precipitationMm?.let { it >= WET_HOUR_MM } ?: h.condition.isPrecipitation }
-        val meanPrecip = mean(e) { it.precipitationMm }
-        val wet = wetShare >= WET_AGREEMENT && (meanPrecip == null || meanPrecip >= WET_HOUR_MM)
-        val drizzle = !wet && share(e) { h -> (h.precipitationMm ?: 0.0) >= DRIZZLE_HOUR_MM } >= DRIZZLE_AGREEMENT
-        val ownPop = mean(e) { it.precipitationProbability?.toDouble() }
+        val amounts = rainModels.mapNotNull { it.precipitationMm }
+        val calibrated = RainCalibration.hourly(amounts, leadDays)
+        val condition: WeatherCondition
+        val probability: Int
+        val precipMm: Double?
+        if (calibrated != null) {
+            val wet = RainCalibration.isRain(calibrated)
+            condition = if (wet) {
+                wetKind(rainModels.map { it.condition }, RainCalibration.median(amounts) < RainCalibration.DRIZZLE_HOUR_MM)
+            } else {
+                condition(e.map { Weighted(it.v.condition, it.w) }, wet = false)
+            }
+            probability = RainCalibration.percent(calibrated)
+            precipMm = amounts.average()
+        } else {
+            val wetShare = share(e) { h -> h.precipitationMm?.let { it >= WET_HOUR_MM } ?: h.condition.isPrecipitation }
+            val meanPrecip = mean(e) { it.precipitationMm }
+            val wet = wetShare >= WET_AGREEMENT && (meanPrecip == null || meanPrecip >= WET_HOUR_MM)
+            val drizzle = !wet && share(e) { h -> (h.precipitationMm ?: 0.0) >= DRIZZLE_HOUR_MM } >= DRIZZLE_AGREEMENT
+            condition = if (drizzle) WeatherCondition.DRIZZLE else condition(e.map { Weighted(it.v.condition, it.w) }, wet)
+            probability = probability(wetShare, mean(e) { it.precipitationProbability?.toDouble() })
+            precipMm = meanPrecip
+        }
         return HourlyForecast(
             time = time,
             temperatureC = mean(e) { it.temperatureC }!!,
-            condition = if (drizzle) WeatherCondition.DRIZZLE else condition(e.map { Weighted(it.v.condition, it.w) }, wet),
+            condition = condition,
             isDay = share(e) { it.isDay } >= 0.5,
-            precipitationProbability = probability(wetShare, ownPop),
-            precipitationMm = meanPrecip,
+            precipitationProbability = probability,
+            precipitationMm = precipMm,
             apparentTemperatureC = mean(e) { it.apparentTemperatureC },
             relativeHumidity = mean(e) { it.relativeHumidity?.toDouble() }?.roundToInt(),
             dewPointC = mean(e) { it.dewPointC },
@@ -130,16 +151,37 @@ object ForecastBlender {
         )
     }
 
-    private fun blendDay(date: LocalDate, e: List<Weighted<DailyForecast>>): DailyForecast {
-        val wetShare = share(e) { (it.precipitationSumMm ?: 0.0) >= WET_DAY_MM }
-        val ownPop = mean(e) { it.precipitationProbability?.toDouble() }
+    private fun blendDay(
+        date: LocalDate,
+        e: List<Weighted<DailyForecast>>,
+        rainModels: List<DailyForecast> = emptyList(),
+        leadDays: Double = 0.5,
+    ): DailyForecast {
+        // Whole-day totals; [DaySummary] later replaces this with the 07–22 h calibration where hours exist.
+        val totals = rainModels.mapNotNull { it.precipitationSumMm }
+        val calibrated = RainCalibration.daily(totals, leadDays)
+        val condition: WeatherCondition
+        val probability: Int
+        if (calibrated != null) {
+            val wet = RainCalibration.isRain(calibrated)
+            condition = if (wet) {
+                wetKind(rainModels.map { it.condition }, RainCalibration.median(totals) < RainCalibration.DRIZZLE_DAY_MM)
+            } else {
+                condition(e.map { Weighted(it.v.condition, it.w) }, wet = false)
+            }
+            probability = RainCalibration.percent(calibrated)
+        } else {
+            val wetShare = share(e) { (it.precipitationSumMm ?: 0.0) >= WET_DAY_MM }
+            condition = condition(e.map { Weighted(it.v.condition, it.w) }, wetShare >= WET_AGREEMENT)
+            probability = probability(wetShare, mean(e) { it.precipitationProbability?.toDouble() })
+        }
         return DailyForecast(
             date = date,
             minC = mean(e) { it.minC }!!,
             maxC = mean(e) { it.maxC }!!,
-            condition = condition(e.map { Weighted(it.v.condition, it.w) }, wetShare >= WET_AGREEMENT),
-            precipitationProbability = probability(wetShare, ownPop),
-            precipitationSumMm = mean(e) { it.precipitationSumMm },
+            condition = condition,
+            precipitationProbability = probability,
+            precipitationSumMm = if (totals.size >= RainCalibration.MIN_MODELS) totals.average() else mean(e) { it.precipitationSumMm },
             sunrise = e.firstNotNullOfOrNull { it.v.sunrise },
             sunset = e.firstNotNullOfOrNull { it.v.sunset },
             uvIndexMax = mean(e) { it.uvIndexMax },
@@ -171,6 +213,25 @@ object ForecastBlender {
 
     private fun spread(values: List<Double>): Double? =
         if (values.size > 1) values.max() - values.min() else null
+
+    /**
+     * The kind of precipitation once an hour or day is known to be wet: thunder or snow when the
+     * rain models say so, drizzle when the amount is light, otherwise their most common kind.
+     */
+    internal fun wetKind(conditions: List<WeatherCondition>, light: Boolean): WeatherCondition {
+        val wet = conditions.filter { it.isPrecipitation }
+        val counts = wet.groupingBy { it }.eachCount()
+        val top = counts.entries
+            .sortedWith(compareByDescending<Map.Entry<WeatherCondition, Int>> { it.value }.thenByDescending { it.key.severity })
+            .firstOrNull()?.key ?: WeatherCondition.RAIN
+        return when {
+            (counts[WeatherCondition.THUNDERSTORM] ?: 0) * 2 >= wet.size && wet.isNotEmpty() -> WeatherCondition.THUNDERSTORM
+            top == WeatherCondition.SNOW || top == WeatherCondition.SLEET -> top
+            light -> WeatherCondition.DRIZZLE
+            top == WeatherCondition.DRIZZLE -> WeatherCondition.RAIN
+            else -> top
+        }
+    }
 
     /** [wet] decides the group ("wet" or "dry"); within it, the condition with the most weight. */
     private fun condition(e: List<Weighted<WeatherCondition>>, wet: Boolean): WeatherCondition {

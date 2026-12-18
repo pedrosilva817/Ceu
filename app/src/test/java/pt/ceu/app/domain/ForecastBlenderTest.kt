@@ -45,7 +45,7 @@ class ForecastBlenderTest {
 
     private val weights = mapOf("a" to 2.0, "b" to 1.0, "c" to 1.0)
     private fun blend(vararg members: Member) =
-        ForecastBlender.blend(members.toList(), "blend", now) { id, _ -> weights.getValue(id) }
+        ForecastBlender.blend(members.toList(), "blend", now, { id, _ -> weights.getValue(id) })
 
     @Test
     fun `temperature is the weighted mean and the spread is recorded`() {
