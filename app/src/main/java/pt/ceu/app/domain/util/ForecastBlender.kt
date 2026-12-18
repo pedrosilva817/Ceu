@@ -201,22 +201,23 @@ object ForecastBlender {
         if (!any) return null
         return (Math.toDegrees(atan2(x, y)) + 360) % 360
     }
-
-    private fun HourlyForecast.toCurrent() = CurrentConditions(
-        time = time,
-        temperatureC = temperatureC,
-        condition = condition,
-        isDay = isDay,
-        apparentTemperatureC = apparentTemperatureC,
-        relativeHumidity = relativeHumidity,
-        dewPointC = dewPointC,
-        pressureHpa = pressureHpa,
-        windSpeedKmh = windSpeedKmh,
-        windGustKmh = windGustKmh,
-        windDirectionDeg = windDirectionDeg,
-        visibilityKm = visibilityKm,
-        uvIndex = uvIndex,
-        precipitationMm = precipitationMm,
-        cloudCoverPct = cloudCoverPct,
-    )
 }
+
+/** The conditions forecast for one hour, used as "now". */
+fun HourlyForecast.toCurrent() = CurrentConditions(
+    time = time,
+    temperatureC = temperatureC,
+    condition = condition,
+    isDay = isDay,
+    apparentTemperatureC = apparentTemperatureC,
+    relativeHumidity = relativeHumidity,
+    dewPointC = dewPointC,
+    pressureHpa = pressureHpa,
+    windSpeedKmh = windSpeedKmh,
+    windGustKmh = windGustKmh,
+    windDirectionDeg = windDirectionDeg,
+    visibilityKm = visibilityKm,
+    uvIndex = uvIndex,
+    precipitationMm = precipitationMm,
+    cloudCoverPct = cloudCoverPct,
+)

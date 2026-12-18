@@ -67,6 +67,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -373,36 +376,90 @@ private fun TopBar(
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.statusBars)
             .height(ChipAreaHeight)
-            .padding(start = 16.dp, end = 4.dp),
+            .padding(start = 16.dp, end = 12.dp),
     ) {
         if (state.pages.size > 1 || state.pages.any { it.isDeviceLocation }) {
             PageIndicator(state.pages, current)
             Spacer(Modifier.width(12.dp))
         }
         Spacer(Modifier.weight(1f))
-        // A single menu; switching between places is done by swiping the pages.
+        // Add a place, plus a menu for the rest; switching between places is done by swiping the pages.
+        TopBarButton(Icons.Filled.Add, tr("Adicionar local", "Add place"), onAddLocation, Modifier.testTag("add_place"))
+        Spacer(Modifier.width(8.dp))
         Box {
-            IconButton(onClick = { menuOpen = true }, modifier = Modifier.testTag("main_menu")) {
-                Icon(Icons.Filled.MoreVert, contentDescription = tr("Menu", "Menu"), tint = Color.White)
-            }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                MenuItem(Icons.Filled.Add, tr("Adicionar local", "Add place")) { menuOpen = false; onAddLocation() }
+            TopBarButton(Icons.Filled.MoreVert, tr("Mais opções", "More options"), { menuOpen = true }, Modifier.testTag("main_menu"))
+            DropdownMenu(
+                expanded = menuOpen,
+                onDismissRequest = { menuOpen = false },
+                offset = DpOffset(0.dp, 8.dp),
+                shape = RoundedCornerShape(22.dp),
+                containerColor = Color(0xF21A2130),
+                tonalElevation = 0.dp,
+                shadowElevation = 16.dp,
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+                modifier = Modifier.widthIn(min = 236.dp),
+            ) {
+                Spacer(Modifier.height(4.dp))
                 if (state.pages.isNotEmpty()) {
-                    MenuItem(Icons.AutoMirrored.Filled.List, tr("Gerir locais", "Manage places")) { menuOpen = false; onOpenLocations() }
-                    MenuItem(Icons.Outlined.Map, tr("Mapa de temperaturas", "Temperature map")) { menuOpen = false; onOpenMap() }
+                    MenuItem(Icons.AutoMirrored.Filled.List, tr("Gerir locais", "Manage places"), tr("Ordenar e remover", "Reorder and remove")) {
+                        menuOpen = false
+                        onOpenLocations()
+                    }
+                    MenuItem(Icons.Outlined.Map, tr("Mapa", "Map"), tr("Temperaturas dos seus locais", "Temperatures of your places")) {
+                        menuOpen = false
+                        onOpenMap()
+                    }
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.08f), modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                 }
-                MenuItem(Icons.Outlined.Settings, tr("Definições", "Settings")) { menuOpen = false; onOpenSettings() }
+                MenuItem(Icons.Outlined.Settings, tr("Definições", "Settings"), null) {
+                    menuOpen = false
+                    onOpenSettings()
+                }
+                Spacer(Modifier.height(4.dp))
             }
         }
     }
 }
 
+/** Round, translucent button over the sky. */
 @Composable
-private fun MenuItem(icon: ImageVector, text: String, onClick: () -> Unit) {
+private fun TopBarButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.14f))
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = label },
+    ) {
+        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+    }
+}
+
+@Composable
+private fun MenuItem(icon: ImageVector, title: String, subtitle: String?, onClick: () -> Unit) {
     DropdownMenuItem(
-        text = { Text(text) },
-        leadingIcon = { Icon(icon, contentDescription = null) },
+        text = {
+            Column {
+                Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = Color.White)
+                subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = TextColors.Secondary) }
+            }
+        },
+        leadingIcon = {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(Color.White.copy(alpha = 0.10f)),
+            ) {
+                Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+            }
+        },
         onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+        modifier = Modifier.padding(horizontal = 6.dp).clip(RoundedCornerShape(14.dp)),
     )
 }
 

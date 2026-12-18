@@ -173,4 +173,17 @@ class ForecastUiMapperTest {
         val ui = map(UnitFormatter(TemperatureUnit.FAHRENHEIT))
         assertEquals("59°", ui.header.temperature) // 15 °C
     }
+
+    @Test
+    fun `an old cached forecast starts at the current hour`() {
+        val later = Instant.parse("2026-11-20T20:21:00Z") // fetched at 16:25, opened 4 h later
+        val ui = ForecastUiMapper(UnitFormatter(), later)
+            .map(location, forecast(), "Open-Meteo")
+
+        val firstHour = ui.hourly.filterIsInstance<HourlyItemUi.Hour>().first()
+        assertEquals(pt.ceu.app.domain.i18n.tr("Agora", "Now"), firstHour.label)
+        // "Now" shows the 20:00 hour (15.0 - 4·0.2 = 14.2 → 14°, raining), not the 16:00 data.
+        assertEquals("14°", ui.header.temperature)
+        assertEquals(WeatherCondition.RAIN.label, ui.header.condition)
+    }
 }

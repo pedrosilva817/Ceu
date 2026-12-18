@@ -50,7 +50,7 @@ class MainScreenTest {
     }
 
     @Test
-    fun menuOffersAddPlace() {
+    fun plusButtonAddsPlace() {
         var added = false
         val state = MainUiState(
             isLoading = false,
@@ -59,8 +59,7 @@ class MainScreenTest {
 
         rule.setContent { CeuTheme { MainContent(state = state, onAddLocation = { added = true }) } }
 
-        rule.onNodeWithTag("main_menu").performClick()
-        rule.onNodeWithText("Adicionar local").performClick()
+        rule.onNodeWithTag("add_place").performClick()
         rule.waitForIdle()
 
         assertEquals(true, added)

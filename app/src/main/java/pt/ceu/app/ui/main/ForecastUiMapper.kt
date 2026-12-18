@@ -1,5 +1,6 @@
 package pt.ceu.app.ui.main
 
+import pt.ceu.app.domain.util.toCurrent
 import pt.ceu.app.domain.i18n.tr
 import java.time.Duration
 import java.time.Instant
@@ -25,7 +26,13 @@ class ForecastUiMapper(
     private val hourlyCount: Int = 24,
 ) {
 
-    fun map(location: SavedLocation, forecast: Forecast, sourceLabel: String): ForecastUi {
+    fun map(location: SavedLocation, cached: Forecast, sourceLabel: String): ForecastUi {
+        // Data fetched a while ago: "now" is the forecast for the current hour, not the hour of the download.
+        val forecast = if (Duration.between(cached.fetchedAt, now) > Duration.ofMinutes(90)) {
+            upcoming(cached).firstOrNull()?.let { cached.copy(current = it.toCurrent()) } ?: cached
+        } else {
+            cached
+        }
         val zone = forecast.timeZone
         val today = now.atZone(zone).toLocalDate()
         val todayDaily = forecast.daily.firstOrNull { it.date == today } ?: forecast.daily.firstOrNull()
@@ -55,8 +62,11 @@ class ForecastUiMapper(
 
     // ---------- Hourly ----------
 
+    /** Hours from the current one on: a cached forecast fetched hours ago must not start in the past. */
+    private fun upcoming(forecast: Forecast) = forecast.hourly.filter { it.time.plus(Duration.ofHours(1)).isAfter(now) }
+
     internal fun hourlyItems(forecast: Forecast, zone: ZoneId): List<HourlyItemUi> =
-        itemsFor(forecast, forecast.hourly.take(hourlyCount), zone)
+        itemsFor(forecast, upcoming(forecast).take(hourlyCount), zone)
 
     /** Items (hours + sunrise/sunset) for a list of hours; the current hour is called "Agora" (now). */
     private fun itemsFor(forecast: Forecast, hours: List<HourlyForecast>, zone: ZoneId): List<HourlyItemUi> {
@@ -94,7 +104,7 @@ class ForecastUiMapper(
     }
 
     internal fun hourlySummary(forecast: Forecast, todayDaily: DailyForecast?, zone: ZoneId): String {
-        val upcoming = forecast.hourly.take(24)
+        val upcoming = upcoming(forecast).take(24)
         val nowWet = forecast.current.condition.isPrecipitation
         if (nowWet) {
             val stop = upcoming.indexOfFirst { !it.condition.isPrecipitation }
@@ -287,7 +297,7 @@ class ForecastUiMapper(
     }
 
     private fun precipitation(forecast: Forecast, todayDaily: DailyForecast?): PrecipitationUi? {
-        val next24 = forecast.hourly
+        val next24 = upcoming(forecast)
             .filter { it.time.isBefore(now.plus(Duration.ofHours(24))) }
             .mapNotNull { it.precipitationMm }
             .takeIf { it.isNotEmpty() }

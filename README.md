@@ -4,7 +4,7 @@
 
 The UI is in European Portuguese by default, with English available in Settings, and uses metric units by default. All visual assets are original: hand-drawn vector condition icons, the system Roboto font and Material Symbols. No third-party logos, icon sets or fonts are bundled.
 
-- Package: `pt.ceu.app` · Version 0.3.0
+- Package: `pt.ceu.app` · Version 0.3.1
 - Android 8.0 (API 26) or newer · targets API 35
 
 ## Features
@@ -16,7 +16,7 @@ The UI is in European Portuguese by default, with English available in Settings,
 - **Hourly forecast** for the next 24 hours, with a "Now" marker and sunrise/sunset markers.
 - **10-day forecast** with temperature range bars. **Tap any day** to open its hour-by-hour forecast, together with precipitation, max wind and gusts, sunrise/sunset, max UV and (for the blended forecast) how well the models agree.
 - **Detail cards**: UV index, sun, wind (with compass), precipitation, feels-like, humidity and dew point, visibility and pressure. A card is hidden when its data is missing.
-- **Top bar**: page dots and a single menu (⋮): add a place, manage places, temperature map and settings. Swipe sideways to switch between places.
+- **Top bar**: page dots, a **+** button to add a place and a menu (⋮) with manage places, map and settings. Swipe sideways to switch between places.
 
 ### Locations
 - Search for places worldwide (Open-Meteo Geocoding).
