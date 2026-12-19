@@ -14,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.outlined.Air
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Thermostat
 import androidx.compose.material.icons.outlined.Umbrella
 import androidx.compose.material.icons.outlined.Visibility
@@ -76,9 +75,8 @@ fun DetailsGrid(details: DetailsUi, modifier: Modifier = Modifier) {
             )
             w.gust?.let { add(Tile(tr("Rajadas", "Gusts"), "$it ${w.unit}", Icons.Outlined.Air)) }
         }
-        details.precipitation?.let { add(Tile(tr("Precipitação", "Precipitation"), it.amount, Icons.Outlined.Umbrella, description = "${tr("Precipitação", "Precipitation")}: ${it.amount}, ${it.period}")) }
+        details.precipitation?.let { add(Tile(tr("Precipitação hoje", "Precipitation today"), it.amount, Icons.Outlined.Umbrella, description = "${tr("Precipitação", "Precipitation")}: ${it.amount}, ${it.period}. ${it.detail}")) }
         details.visibility?.let { add(Tile(tr("Visibilidade", "Visibility"), it.value, Icons.Outlined.Visibility)) }
-        details.pressure?.let { add(Tile(tr("Pressão", "Pressure"), "${it.value} ${it.unit}", Icons.Outlined.Speed, description = tr("Pressão ${it.value} ${it.unit}, ${it.trend.label}", "Pressure ${it.value} ${it.unit}, ${it.trend.label}"))) }
     }
     if (tiles.isEmpty()) return
     Column(modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

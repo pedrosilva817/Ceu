@@ -403,7 +403,11 @@ class ForecastUiMapper(
             .takeIf { it.isNotEmpty() }
             ?.sum()
         val today = todayDaily?.precipitationSumMm
-        if (today == null && next24 == null) return null
+        if (today == null && next24 == null) {
+            // IPMA gives no amounts, only the chance: show the day's chance instead.
+            val chance = todayDaily?.precipitationProbability ?: return null
+            return PrecipitationUi("$chance%", tr("Hoje", "Today"), tr("Probabilidade de precipitação hoje.", "Chance of precipitation today."))
+        }
         val detail = when {
             next24 == null -> tr("Total previsto para hoje.", "Expected total for today.")
             next24 < 0.05 -> tr("Sem precipitação prevista nas próximas 24 h.", "No precipitation expected in the next 24 h.")

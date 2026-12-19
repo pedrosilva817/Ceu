@@ -12,6 +12,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -34,7 +42,7 @@ import pt.ceu.app.ui.theme.SkyColors
 
 /**
  * Page background: a gradient that changes (with a transition) with the condition and time of day,
- * plus Canvas animations — stars, clouds, rain, snow, lightning and fog.
+ * plus Canvas animations — stars, drifting cloud layers, rain, snow, lightning and fog.
  * Honours the system "Remove animations" setting (stays static).
  *
  * Performance: the animated layer has its own graphics layer, so redrawing it every frame does not
@@ -61,6 +69,11 @@ fun SkyBackground(kind: SkyKind, modifier: Modifier = Modifier) {
             .drawBehind { drawRect(Brush.verticalGradient(listOf(top, middle, bottom))) },
     ) {
         Crossfade(targetState = kind, animationSpec = tween(if (lite) 0 else 1200), label = "skyParticles") { k ->
+            // Realistic clouds seen from below, made once per kind of sky off the main thread.
+            val texture = remember(k) { mutableStateOf(CloudTextures.cached(k)) }
+            LaunchedEffect(k) {
+                if (texture.value == null) texture.value = withContext(Dispatchers.Default) { CloudTextures.get(k) }
+            }
             Spacer(
                 Modifier
                     .fillMaxSize()
@@ -68,7 +81,7 @@ fun SkyBackground(kind: SkyKind, modifier: Modifier = Modifier) {
                     .drawWithCache {
                         val cache = SkyCache(size, particles, k)
                         // Only the draw phase reads the time: no recomposition per frame.
-                        onDrawBehind { drawSky(k, time.value, particles, cache) }
+                        onDrawBehind { drawSky(k, time.value, particles, cache, texture.value) }
                     },
             )
         }
@@ -117,11 +130,6 @@ private class SkyParticles(seed: Long) {
     val starSize = floats(STARS)
     val starPhase = floats(STARS)
 
-    val cloudX = floats(CLOUDS)
-    val cloudY = floats(CLOUDS)
-    val cloudSize = floats(CLOUDS)
-    val cloudSpeed = floats(CLOUDS)
-
     // Rain: start position, vertical phase and speed/length/opacity variation per drop.
     val dropX = floats(DROPS)
     val dropPhase = floats(DROPS)
@@ -136,7 +144,6 @@ private class SkyParticles(seed: Long) {
 
     companion object {
         const val STARS = 70
-        const val CLOUDS = 6
         /** 0–109: far layer; 110–159: middle; 160–179: close to the "camera". */
         const val DROPS = 180
         const val FAR_END = 110
@@ -144,23 +151,6 @@ private class SkyParticles(seed: Long) {
         const val FLAKES = 90
     }
 }
-
-/** Cloud count and opacity for each sky (0 = no clouds). */
-private fun cloudSpec(kind: SkyKind): Pair<Int, Float> = when (kind) {
-    SkyKind.PARTLY_CLOUDY_DAY -> 3 to 0.22f
-    SkyKind.PARTLY_CLOUDY_NIGHT -> 3 to 0.08f
-    SkyKind.CLOUDY_DAY -> 6 to 0.22f
-    SkyKind.CLOUDY_NIGHT -> 6 to 0.08f
-    SkyKind.RAIN -> 5 to 0.10f
-    SkyKind.THUNDER -> 5 to 0.08f
-    SkyKind.SNOW -> 4 to 0.16f
-    else -> 0 to 0f
-}
-
-/** A soft cloud is three "blobs": centre (fractions of the cloud box) and radius (fraction of its width). */
-private val CloudBlobX = floatArrayOf(0.30f, 0.58f, 0.82f)
-private val CloudBlobY = floatArrayOf(0.60f, 0.45f, 0.65f)
-private val CloudBlobR = floatArrayOf(0.38f, 0.46f, 0.32f)
 
 /** Parameters of each rain depth layer (fractions of the screen height). */
 private class RainLayer(
@@ -199,25 +189,6 @@ private class SkyCache(size: Size, p: SkyParticles, kind: SkyKind) {
         center = Offset.Zero,
         radius = sunRadius,
     )
-
-    val cloudCount: Int
-    val cloudWidth: FloatArray
-    val cloudBrushes: Array<Array<Brush>>
-
-    init {
-        val (count, alpha) = cloudSpec(kind)
-        cloudCount = count
-        cloudWidth = FloatArray(count) { i -> width * (0.55f + 0.45f * p.cloudSize[i]) }
-        cloudBrushes = Array(count) { i ->
-            Array(3) { b ->
-                Brush.radialGradient(
-                    listOf(Color.White.copy(alpha = alpha), Color.White.copy(alpha = alpha * 0.5f), Color.Transparent),
-                    center = Offset.Zero,
-                    radius = CloudBlobR[b] * cloudWidth[i] * 0.6f,
-                )
-            }
-        }
-    }
 
     private val hasRain = kind == SkyKind.RAIN || kind == SkyKind.THUNDER
     val dropDp = size.minDimension / 400f * 1.1f
@@ -261,14 +232,14 @@ private class SkyCache(size: Size, p: SkyParticles, kind: SkyKind) {
     }
 }
 
-private fun DrawScope.drawSky(kind: SkyKind, t: Float, p: SkyParticles, c: SkyCache) {
+private fun DrawScope.drawSky(kind: SkyKind, t: Float, p: SkyParticles, c: SkyCache, clouds: ImageBitmap?) {
     when (kind) {
         SkyKind.CLEAR_DAY, SkyKind.PARTLY_CLOUDY_DAY -> sunGlow(t, c)
         SkyKind.CLEAR_NIGHT -> stars(t, p, 1f)
         SkyKind.PARTLY_CLOUDY_NIGHT -> stars(t, p, 0.6f)
         else -> Unit
     }
-    clouds(t, p, c)
+    clouds?.let { cloudLayers(it, t) }
     when (kind) {
         SkyKind.RAIN -> rain(t, p, c, density = 0.8f)
         SkyKind.THUNDER -> {
@@ -301,19 +272,37 @@ private fun DrawScope.stars(t: Float, p: SkyParticles, intensity: Float) {
     }
 }
 
-private fun DrawScope.clouds(t: Float, p: SkyParticles, c: SkyCache) {
-    for (i in 0 until c.cloudCount) {
-        val w = c.cloudWidth[i]
-        val h = w * 0.35f
-        val travel = c.width + w
-        val speed = c.width * (0.006f + 0.010f * p.cloudSpeed[i]) // fraction of the screen per second
-        val x = ((p.cloudX[i] * travel + t * speed) % travel) - w
-        val y = c.height * (0.02f + 0.32f * p.cloudY[i])
-        for (b in 0 until 3) {
-            translate(x + CloudBlobX[b] * w, y + CloudBlobY[b] * h) {
-                drawCircle(c.cloudBrushes[i][b], radius = CloudBlobR[b] * w * 0.6f, center = Offset.Zero)
-            }
+/**
+ * Two layers of the same cloud texture drifting at different speeds and sizes: the near one
+ * larger and faster, so the clouds slowly change shape as they pass, as when looking up.
+ */
+private fun DrawScope.cloudLayers(tex: ImageBitmap, t: Float) {
+    val base = maxOf(size.width, size.height)
+    cloudLayer(tex, tile = base * 0.62f, speed = 0.010f, shiftY = 0.10f, alpha = 1f, t = t)
+    cloudLayer(tex, tile = base * 1.05f, speed = 0.018f, shiftY = 0.43f, alpha = 0.55f, t = t)
+}
+
+private fun DrawScope.cloudLayer(tex: ImageBitmap, tile: Float, speed: Float, shiftY: Float, alpha: Float, t: Float) {
+    val tilePx = tile.toInt().coerceAtLeast(1)
+    val offX = (t * size.width * speed) % tile
+    val startY = -(shiftY * tile) % tile
+    val src = IntSize(tex.width, tex.height)
+    var y = startY
+    while (y < size.height) {
+        var x = offX - tile
+        while (x < size.width) {
+            drawImage(
+                tex,
+                srcOffset = IntOffset.Zero,
+                srcSize = src,
+                dstOffset = IntOffset(x.toInt(), y.toInt()),
+                dstSize = IntSize(tilePx + 1, tilePx + 1),
+                alpha = alpha,
+                filterQuality = FilterQuality.Low,
+            )
+            x += tile
         }
+        y += tile
     }
 }
 

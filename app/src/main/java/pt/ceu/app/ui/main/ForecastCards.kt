@@ -64,8 +64,6 @@ import pt.ceu.app.ui.theme.TextColors
 @Composable
 fun HourlyCard(summary: String, items: List<HourlyItemUi>, modifier: Modifier = Modifier) {
     GlassCard(title = tr("Previsão horária", "Hourly forecast"), icon = Icons.Outlined.Schedule, modifier = modifier) {
-        Text(summary, style = MaterialTheme.typography.bodyMedium, color = TextColors.Primary)
-        HorizontalDivider(color = GlassColors.Divider, thickness = 0.5.dp)
         HourlyRow(items)
     }
 }

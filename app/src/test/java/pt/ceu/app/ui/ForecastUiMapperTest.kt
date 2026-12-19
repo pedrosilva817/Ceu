@@ -180,6 +180,19 @@ class ForecastUiMapperTest {
     }
 
     @Test
+    fun `without amounts (IPMA) the precipitation tile shows the day's chance`() {
+        val f = forecast().let { f ->
+            f.copy(
+                hourly = f.hourly.map { it.copy(precipitationMm = null) },
+                daily = f.daily.map { it.copy(precipitationSumMm = null) },
+            )
+        }
+        val p = ForecastUiMapper(UnitFormatter(), now).map(location, f, "IPMA").details.precipitation!!
+        assertEquals("60%", p.amount)
+        assertEquals("Hoje", p.period)
+    }
+
+    @Test
     fun `imperial temperature units`() {
         val ui = map(UnitFormatter(TemperatureUnit.FAHRENHEIT))
         assertEquals("59°", ui.header.temperature) // 15 °C

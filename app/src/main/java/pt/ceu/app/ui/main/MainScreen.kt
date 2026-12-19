@@ -93,8 +93,8 @@ import pt.ceu.app.ui.theme.GlassColors
 import pt.ceu.app.ui.theme.TemperatureHero
 import pt.ceu.app.ui.theme.TextColors
 
-private val HeaderHeight = 400.dp
-private val SkyPanelHeight = 230.dp
+private val HeaderHeight = 290.dp
+private val SkyPanelHeight = 115.dp
 private val ChipAreaHeight = 52.dp
 
 @Composable

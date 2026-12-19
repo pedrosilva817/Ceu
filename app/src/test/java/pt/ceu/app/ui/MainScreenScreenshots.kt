@@ -22,7 +22,9 @@ import pt.ceu.app.domain.model.AirQuality
 import pt.ceu.app.domain.model.AqiHour
 import pt.ceu.app.domain.model.Pollen
 import pt.ceu.app.domain.model.SavedLocation
+import pt.ceu.app.ui.common.SkyKind
 import pt.ceu.app.ui.common.UnitFormatter
+import pt.ceu.app.ui.components.CloudTextures
 import pt.ceu.app.ui.main.ForecastUiMapper
 import pt.ceu.app.ui.main.LocationPageUi
 import pt.ceu.app.ui.main.MainContent
@@ -42,7 +44,11 @@ class MainScreenScreenshots {
     val rule = createComposeRule()
 
     @Before
-    fun onlyOnRequest() = assumeTrue(System.getProperty("ceu.screenshots") == "true")
+    fun onlyOnRequest() {
+        assumeTrue(System.getProperty("ceu.screenshots") == "true")
+        // Clouds are normally made in the background; make them first so the picture has them.
+        SkyKind.entries.forEach { CloudTextures.get(it) }
+    }
 
     private fun state(): MainUiState {
         val zone = ZoneId.of("Europe/Lisbon")
