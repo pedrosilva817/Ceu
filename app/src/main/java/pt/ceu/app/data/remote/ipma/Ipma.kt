@@ -290,30 +290,33 @@ class IpmaProvider @Inject constructor(
         }
 
     /**
-     * IPMA gives no precipitation amounts (mm) nor gusts: take those two from Open-Meteo for the
-     * same days — Météo-France's AROME (1.3–2.5 km) for today and tomorrow, ECMWF for the rest
-     * and wherever AROME does not reach (Madeira, the Azores, the far south). Everything else
+     * IPMA gives no precipitation amounts (mm) nor gusts: take those two from a weighted mean of
+     * several models on Open-Meteo for the same days — ECMWF IFS and AIFS, Météo-France ARPEGE,
+     * DWD ICON and NOAA GFS. Each day averages the models that reach it, their weights scaled to
+     * add up to one. Météo-France's AROME (1.3–2.5 km) joins the gusts for today and tomorrow; it
+     * stays out of the amounts because its rain over Portugal can come out empty. Everything else
      * stays IPMA's. If Open-Meteo fails, the IPMA forecast shows alone.
      */
     private suspend fun withAmounts(ipma: Forecast, lat: Double, lon: Double): Forecast = coroutineScope {
         fun fetch(model: String, days: Int) = async {
-            suspendRunCatching {
+            model to suspendRunCatching {
                 openMeteoMapper.map(openMeteo.forecast(lat, lon, model, forecastDays = days), model, Instant.now()).daily.associateBy { it.date }
             }.getOrNull().orEmpty()
         }
-        val aromeCall = fetch(AROME_MODEL, 2)
-        val ecmwfCall = fetch(ECMWF_MODEL, 10)
-        val arome = aromeCall.await()
-        val ecmwf = ecmwfCall.await()
+        val calls = BLEND_MODELS.map { fetch(it, 10) } + fetch(AROME_MODEL, 2)
+        val byModel = calls.map { it.await() }.toMap()
         val firstDay = ipma.daily.firstOrNull()?.date
         ipma.copy(
             daily = ipma.daily.map { d ->
                 val near = firstDay != null && d.date <= firstDay.plusDays(1)
-                val a = arome[d.date]?.takeIf { near }
-                val e = ecmwf[d.date]
+                fun mean(weights: Map<String, Double>, value: (DailyForecast) -> Double?): Double? {
+                    val parts = weights.mapNotNull { (model, w) -> byModel[model]?.get(d.date)?.let(value)?.let { it to w } }
+                    val total = parts.sumOf { it.second }
+                    return if (total > 0) parts.sumOf { it.first * it.second } / total else null
+                }
                 d.copy(
-                    precipitationSumMm = d.precipitationSumMm ?: a?.precipitationSumMm ?: e?.precipitationSumMm,
-                    windGustMaxKmh = d.windGustMaxKmh ?: a?.windGustMaxKmh ?: e?.windGustMaxKmh,
+                    precipitationSumMm = d.precipitationSumMm ?: mean(RAIN_WEIGHTS) { it.precipitationSumMm }?.let { Math.round(it * 10) / 10.0 },
+                    windGustMaxKmh = d.windGustMaxKmh ?: mean(if (near) GUST_WEIGHTS + (AROME_MODEL to AROME_GUST_WEIGHT) else GUST_WEIGHTS) { it.windGustMaxKmh },
                 )
             },
         )
@@ -330,9 +333,23 @@ class IpmaProvider @Inject constructor(
         /** Open-Meteo's automatic choice of the best models for the place. */
         const val OPEN_METEO_MODEL = "best_match"
 
-        /** Where IPMA's days get their amounts and gusts from (see withAmounts). */
+        /** Where IPMA's days get their amounts and gusts from, and how much each counts (see withAmounts). */
         const val AROME_MODEL = "meteofrance_arome_france"
-        const val ECMWF_MODEL = "ecmwf_ifs025"
+        const val AROME_GUST_WEIGHT = 0.30
+        val RAIN_WEIGHTS = mapOf(
+            "meteofrance_arpege_europe" to 0.25,
+            "ecmwf_ifs025" to 0.20,
+            "icon_seamless" to 0.20,
+            "gfs_seamless" to 0.20,
+            "ecmwf_aifs025_single" to 0.15,
+        )
+        val GUST_WEIGHTS = mapOf( // AIFS has no gusts
+            "ecmwf_ifs025" to 0.30,
+            "meteofrance_arpege_europe" to 0.25,
+            "icon_seamless" to 0.25,
+            "gfs_seamless" to 0.20,
+        )
+        val BLEND_MODELS = (RAIN_WEIGHTS.keys + GUST_WEIGHTS.keys).toList()
 
         internal fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
             val r = 6371.0

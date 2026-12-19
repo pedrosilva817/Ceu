@@ -69,10 +69,11 @@ class IpmaProviderTest {
     }
 
     @Test
-    fun `IPMA days get rain amounts and gusts from Open-Meteo, the rest stays IPMA's`() = runTest {
+    fun `IPMA days get rain amounts and gusts from a mean of models, the rest stays IPMA's`() = runTest {
         val f = provider.getForecast(41.36, -8.74, provider.defaultModel)
-        assertEquals(setOf("meteofrance_arome_france", "ecmwf_ifs025"), calledModels.toSet())
-        // Open-Meteo's sample covers 18 (3.2 mm, gusts 41) and 19 December (0 mm, gusts 28).
+        assertEquals(IpmaProvider.BLEND_MODELS.toSet() + IpmaProvider.AROME_MODEL, calledModels.toSet())
+        // Every fake model returns the same sample, 18 (3.2 mm, gusts 41) and 19 December (0 mm, gusts 28),
+        // so the weighted mean equals it.
         val expected = mapOf(18 to (3.2 to 41.0), 19 to (0.0 to 28.0))
         f.daily.filter { it.date.monthValue == 12 && it.date.dayOfMonth in expected }.forEach { d ->
             val (mm, gust) = expected.getValue(d.date.dayOfMonth)
