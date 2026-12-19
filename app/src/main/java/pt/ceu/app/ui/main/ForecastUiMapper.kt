@@ -307,8 +307,32 @@ class ForecastUiMapper(
                 detail = dayDetail(forecast, d, today),
                 windSpeed = (d.windSpeedMaxKmh ?: windiest(forecast, d)?.windSpeedKmh)?.let(fmt::wind),
                 windDirectionDeg = windiest(forecast, d)?.windDirectionDeg?.toFloat(),
+                shortDay = TimeFormat.shortDay(d.date, today),
+                dateLabel = java.time.format.DateTimeFormatter.ofPattern("d MMM", pt.ceu.app.ui.common.appLocale)
+                    .format(d.date).replace(".", "").lowercase(),
+                isToday = isToday,
+                precipitationMm = d.precipitationSumMm,
+                precipitationAmount = d.precipitationSumMm?.let { fmt.precipitation(it).substringBeforeLast(' ') },
+                precipitationIntensity = d.precipitationIntensity?.takeIf { (d.precipitationProbability ?: 100) >= 20 },
+                chancePercent = d.precipitationProbability,
+                wind = d.windGustMaxKmh?.let(fmt::windNumber)
+                    ?: (d.windSpeedMaxKmh ?: windiest(forecast, d)?.windSpeedKmh)?.let(fmt::windNumber)
+                    ?: d.windClass?.let { windClassLabel(it) },
+                windIsGust = d.windGustMaxKmh != null,
+                windStrong = d.windGustMaxKmh?.let { it >= 60 }
+                    ?: (d.windSpeedMaxKmh ?: windiest(forecast, d)?.windSpeedKmh)?.let { it >= 40 }
+                    ?: ((d.windClass ?: 0) >= 3),
+                precipitationUnit = fmt.precipitation(0.0).substringAfterLast(' '),
+                windUnit = fmt.windUnitLabel,
             )
         }
+    }
+
+    private fun windClassLabel(c: Int) = when (c) {
+        1 -> tr("Fraco", "Light")
+        2 -> tr("Mod.", "Mod.")
+        3 -> tr("Forte", "Strong")
+        else -> tr("M. forte", "V. strong")
     }
 
     /** The day's windiest hour (for the arrow under each day). */

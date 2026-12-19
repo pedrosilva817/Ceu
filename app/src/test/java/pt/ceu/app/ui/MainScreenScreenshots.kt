@@ -1,6 +1,7 @@
 package pt.ceu.app.ui
 
 import android.app.Application
+import androidx.compose.foundation.background
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -83,5 +84,27 @@ class MainScreenScreenshots {
     fun wholePage() {
         rule.setContent { CeuTheme { MainContent(state = state()) } }
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/main_whole_page.png")
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun dailyCards() {
+        val now = Instant.parse("2026-12-18T11:20:00Z")
+        val om = pt.ceu.app.data.remote.openmeteo.OpenMeteoMapper().map(
+            TestResources.json.decodeFromString(pt.ceu.app.data.remote.openmeteo.OpenMeteoResponse.serializer(), TestResources.read("openmeteo_single.json")),
+            "ecmwf_ifs025", now,
+        )
+        val location = SavedLocation(1, "Póvoa de Varzim", "Porto", "Portugal", 41.38, -8.76, om.timeZone, false, 0)
+        val omRows = ForecastUiMapper(UnitFormatter(), now).map(location, om, "ECMWF").daily
+        val ipmaRows = state().pages.first().forecast!!.daily
+        rule.setContent {
+            CeuTheme {
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.background(androidx.compose.ui.graphics.Color.Black)) {
+                    pt.ceu.app.ui.main.DailyCard(ipmaRows, onDayClick = {})
+                    pt.ceu.app.ui.main.DailyCard(omRows, onDayClick = {})
+                }
+            }
+        }
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/daily_cards.png")
     }
 }

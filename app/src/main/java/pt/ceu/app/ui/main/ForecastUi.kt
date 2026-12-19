@@ -143,6 +143,22 @@ data class DailyRowUi(
     val windSpeed: String? = null,
     /** Where that wind comes from, for the arrow. */
     val windDirectionDeg: Float? = null,
+    /** Column header: "Hoje", "Dom", and the date, "20 dez". */
+    val shortDay: String = dayLabel,
+    val dateLabel: String = "",
+    val isToday: Boolean = false,
+    /** Expected precipitation, when the source gives amounts: bar height (mm) and label ("7,3"). */
+    val precipitationMm: Double? = null,
+    val precipitationAmount: String? = null,
+    /** IPMA's 1–3 intensity, used for the bar when there are no amounts. */
+    val precipitationIntensity: Int? = null,
+    val chancePercent: Int? = null,
+    /** Strongest gust (or, without gusts, strongest wind) as a number in the chosen unit. */
+    val wind: String? = null,
+    val windIsGust: Boolean = false,
+    val windStrong: Boolean = false,
+    val precipitationUnit: String = "mm",
+    val windUnit: String = "km/h",
 )
 
 /** Sheet with the hour-by-hour forecast of one day. */

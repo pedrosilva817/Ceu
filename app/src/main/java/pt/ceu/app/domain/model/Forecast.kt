@@ -112,4 +112,8 @@ data class DailyForecast(
     val uvIndexMax: Double? = null,
     val windSpeedMaxKmh: Double? = null,
     val windGustMaxKmh: Double? = null,
+    /** IPMA only: 1 weak, 2 moderate, 3 strong precipitation (IPMA gives no amounts). */
+    val precipitationIntensity: Int? = null,
+    /** IPMA only: 1 weak, 2 moderate, 3 strong, 4 very strong wind. */
+    val windClass: Int? = null,
 )

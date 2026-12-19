@@ -84,6 +84,7 @@ data class IpmaEntry(
     @SerialName("idTipoTempo") val weatherTypeId: Int? = null,
     /** 0 none, 1 weak, 2 moderate, 3 strong. */
     @SerialName("idIntensidadePrecipita") val precipitationIntensity: Int? = null,
+    @SerialName("idFfxVento") val windClass: Int? = null,
     val utci: String? = null,
     @SerialName("iUv") val uvIndex: String? = null,
 )
@@ -177,6 +178,8 @@ class IpmaMapper @Inject constructor() {
             sunset = sun.sunset,
             uvIndexMax = e.uvIndex.num(),
             windSpeedMaxKmh = dayHours.mapNotNull { it.windSpeedKmh }.maxOrNull(),
+            precipitationIntensity = e.precipitationIntensity?.takeIf { it in 1..3 },
+            windClass = e.windClass?.takeIf { it in 1..4 },
         )
     }
 
