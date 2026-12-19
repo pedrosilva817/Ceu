@@ -87,6 +87,10 @@ data class HeaderUi(
     val compactLine: String,
     /** Small note under the highs and lows: "Previsão: IPMA". */
     val sourceNote: String = "",
+    /** "16°/12°" next to the big temperature. */
+    val highLowShort: String = "",
+    /** "SÁBADO, 19 DE DEZEMBRO" */
+    val dateLabel: String = "",
 )
 
 sealed interface HourlyItemUi {

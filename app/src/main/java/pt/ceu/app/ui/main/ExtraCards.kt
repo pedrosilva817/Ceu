@@ -61,11 +61,12 @@ fun TodaySummary(text: String, modifier: Modifier = Modifier) {
         text,
         style = MaterialTheme.typography.bodyMedium,
         color = TextColors.Secondary,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp),
+        modifier = modifier.fillMaxWidth(),
     )
 }
 
 private val AxisLabel = TextStyle(fontSize = 11.sp, color = TextColors.Tertiary)
+private val ChartBlue = Color(0xFF2F9BFF)
 
 /** Area chart of the chance of precipitation over the next 24 hours. */
 @Composable
@@ -85,8 +86,7 @@ fun RainChartCard(chart: RainChartUi, modifier: Modifier = Modifier) {
             // Grid at 0, 50 and 100 %.
             listOf(0f, 0.5f, 1f).forEach { f ->
                 val y = bottom - f * h
-                drawLine(Color.White.copy(alpha = 0.12f), Offset(left, y), Offset(size.width, y), 1.dp.toPx(),
-                    pathEffect = if (f == 0f) null else PathEffect.dashPathEffect(floatArrayOf(6f, 6f)))
+                drawLine(Color.White.copy(alpha = 0.10f), Offset(left, y), Offset(size.width, y), 1.dp.toPx())
                 val layout = measurer.measure("${(f * 100).toInt()}%", AxisLabel)
                 drawText(layout, topLeft = Offset(0f, y - layout.size.height / 2f))
             }
@@ -108,8 +108,8 @@ fun RainChartCard(chart: RainChartUi, modifier: Modifier = Modifier) {
                 lineTo(x(0), bottom)
                 close()
             }
-            drawPath(area, Brush.verticalGradient(listOf(PrecipitationBlue.copy(alpha = 0.75f), PrecipitationBlue.copy(alpha = 0.15f)), startY = top, endY = bottom))
-            drawPath(line, PrecipitationBlue, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+            drawPath(area, ChartBlue)
+            drawPath(line, ChartBlue, style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round))
             chart.labels.forEach { (i, label) ->
                 val layout = measurer.measure(label, AxisLabel)
                 val lx = (x(i) - layout.size.width / 2f).coerceIn(left, size.width - layout.size.width)

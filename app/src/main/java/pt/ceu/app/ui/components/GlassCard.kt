@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import pt.ceu.app.ui.theme.CardCaption
 import pt.ceu.app.ui.theme.GlassColors
 import pt.ceu.app.ui.theme.TextColors
@@ -28,11 +29,8 @@ import pt.ceu.app.ui.theme.TextColors
 val GlassShape = RoundedCornerShape(20.dp)
 
 /**
- * "Frosted glass" card: translucent over the sky, 20 dp corners, no shadow,
- * upper-case mini title with an icon.
- *
- * Note: a real backdrop blur would need a library such as Haze;
- * if one is added, only this component needs to change.
+ * A section of the main screen on the black page: a small upper-case grey title and its content,
+ * with no box around it. [icon] is kept for screen readers' context but not drawn.
  */
 @Composable
 fun GlassCard(
@@ -42,26 +40,22 @@ fun GlassCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        modifier
-            .clip(GlassShape)
-            .background(GlassColors.FillDim)
-            .border(0.5.dp, GlassColors.Border.copy(alpha = 0.12f), GlassShape)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier.padding(vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        CardTitle(title, icon)
+        CardTitle(title)
         content()
     }
 }
 
 @Composable
-fun CardTitle(title: String, icon: ImageVector) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+fun CardTitle(title: String) {
+    Text(
+        title.uppercase(),
+        style = CardCaption.copy(letterSpacing = 0.6.sp, color = TextColors.Secondary),
         modifier = Modifier.semantics { heading() },
-    ) {
-        Icon(icon, contentDescription = null, tint = TextColors.Secondary, modifier = Modifier.size(14.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(title.uppercase(), style = CardCaption)
-    }
+    )
 }
+
+/** Dark grey tile for one value (detail grid). */
+val TileColor = androidx.compose.ui.graphics.Color(0xFF1C1F24)

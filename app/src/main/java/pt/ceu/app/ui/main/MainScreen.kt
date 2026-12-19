@@ -93,7 +93,8 @@ import pt.ceu.app.ui.theme.GlassColors
 import pt.ceu.app.ui.theme.TemperatureHero
 import pt.ceu.app.ui.theme.TextColors
 
-private val HeaderHeight = 288.dp
+private val HeaderHeight = 400.dp
+private val SkyPanelHeight = 230.dp
 private val ChipAreaHeight = 52.dp
 
 @Composable
@@ -159,21 +160,9 @@ fun MainContent(
     val sky = state.pages.getOrNull(pagerState.currentPage)?.forecast?.sky?.kind
         ?: if (state.isEmpty) SkyKind.CLEAR_DAY else SkyKind.CLOUDY_NIGHT
 
-    Box(Modifier.fillMaxSize()) {
-        SkyBackground(sky)
-        // The sky shows at the top; further down the page turns dark so the cards read clearly.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        0.38f to Color.Transparent,
-                        0.62f to Color.Black.copy(alpha = 0.72f),
-                        1f to Color.Black.copy(alpha = 0.9f),
-                    ),
-                ),
-        )
+    // Black page; the animated sky lives in a panel at the top of each location.
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        if (state.isEmpty) SkyBackground(sky)
 
         when {
             state.isLoading -> Unit
@@ -238,7 +227,7 @@ private fun LocationPage(page: LocationPageUi, onRefresh: () -> Unit) {
                     top = topInset + ChipAreaHeight,
                     bottom = bottomInset + 24.dp,
                 ),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
                 modifier = Modifier
                     .fillMaxSize()
                     // Cards never pass over the top bar or the collapsed header.
@@ -303,38 +292,49 @@ private fun LocationPage(page: LocationPageUi, onRefresh: () -> Unit) {
 private fun LocationHeader(page: LocationPageUi, modifier: Modifier = Modifier) {
     val f = page.forecast
     Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .fillMaxWidth()
-            .height(HeaderHeight)
-            .padding(top = 12.dp)
             .semantics(mergeDescendants = true) { heading() },
     ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(SkyPanelHeight)
+                .clip(RoundedCornerShape(18.dp)),
+        ) {
+            SkyBackground(f?.sky?.kind ?: SkyKind.CLOUDY_NIGHT)
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(f?.header?.temperature ?: "--°", style = HeroTemp)
+            f?.header?.highLowShort?.takeIf { it.isNotEmpty() }?.let {
+                Spacer(Modifier.width(12.dp))
+                Text(it, style = HeroSide, modifier = Modifier.padding(bottom = 12.dp))
+            }
+        }
+        if (f != null) {
+            Text(f.header.dateLabel, style = MaterialTheme.typography.labelSmall, color = TextColors.Secondary)
+            Spacer(Modifier.height(6.dp))
+        }
         if (page.isDeviceLocation) {
-            Text(tr("A MINHA LOCALIZAÇÃO", "MY LOCATION"), style = MaterialTheme.typography.labelSmall, color = TextColors.Primary)
+            Text(tr("A MINHA LOCALIZAÇÃO", "MY LOCATION"), style = MaterialTheme.typography.labelSmall, color = TextColors.Tertiary)
         }
         Text(
             page.name,
-            style = MaterialTheme.typography.headlineLarge,
+            style = MaterialTheme.typography.headlineSmall,
             color = TextColors.Primary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         if (f != null) {
-            Text(f.header.temperature, style = TemperatureHero)
-            Text(f.header.condition, style = MaterialTheme.typography.titleLarge, color = TextColors.Primary)
-            Text(f.header.highLow, style = MaterialTheme.typography.titleMedium, color = TextColors.Primary)
-            Text(
-                f.header.sourceNote,
-                style = MaterialTheme.typography.labelSmall,
-                color = TextColors.Secondary,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-        } else {
-            Text("--°", style = TemperatureHero)
+            Text(f.header.condition, style = MaterialTheme.typography.bodyLarge, color = TextColors.Primary)
+            Text(f.header.sourceNote, style = MaterialTheme.typography.labelSmall, color = TextColors.Tertiary, modifier = Modifier.padding(top = 2.dp))
         }
     }
 }
+
+private val HeroTemp = TemperatureHero.copy(fontSize = 84.sp, lineHeight = 88.sp, fontWeight = FontWeight.ExtraLight)
+private val HeroSide = TemperatureHero.copy(fontSize = 36.sp, lineHeight = 40.sp, fontWeight = FontWeight.ExtraLight)
 
 @Composable
 private fun CompactHeader(page: LocationPageUi, modifier: Modifier = Modifier) {

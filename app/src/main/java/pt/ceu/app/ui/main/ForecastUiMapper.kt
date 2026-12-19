@@ -49,6 +49,10 @@ class ForecastUiMapper(
             highLow = todayDaily?.let { tr("Máx.: ${fmt.temp(it.maxC)} Mín.: ${fmt.temp(it.minC)}", "H: ${fmt.temp(it.maxC)} L: ${fmt.temp(it.minC)}") }.orEmpty(),
             compactLine = "${fmt.temp(cur.temperatureC)} | ${cur.condition.label}",
             sourceNote = tr("Previsão: ${forecast.source.displayName}", "Forecast: ${forecast.source.displayName}"),
+            highLowShort = todayDaily?.let { "${fmt.temp(it.maxC)}/${fmt.temp(it.minC)}" }.orEmpty(),
+            dateLabel = java.time.format.DateTimeFormatter
+                .ofPattern(tr("EEEE, d 'de' MMMM", "EEEE, d MMMM"), pt.ceu.app.ui.common.appLocale)
+                .format(today).uppercase(pt.ceu.app.ui.common.appLocale),
         )
 
         return ForecastUi(
@@ -89,7 +93,10 @@ class ForecastUiMapper(
     internal fun rainChart(forecast: Forecast, zone: ZoneId): RainChartUi? {
         val hours = upcoming(forecast).take(24)
         if (hours.size < 6 || hours.none { it.precipitationProbability != null }) return null
-        val values = hours.map { (it.precipitationProbability ?: 0) / 100f }
+        // IPMA gives the chance in 3-hour blocks: soften the steps so the curve reads as a trend.
+        val raw = hours.map { (it.precipitationProbability ?: 0) / 100f }
+        fun smooth(v: List<Float>) = v.indices.map { i -> (v[maxOf(i - 1, 0)] + v[i] + v[minOf(i + 1, v.lastIndex)]) / 3f }
+        val values = smooth(smooth(raw))
         val labels = hours.indices.filter { it % 6 == 0 }.map { i ->
             i to if (i == 0) tr("Agora", "Now") else TimeFormat.time(hours[i].time, zone)
         }
@@ -180,7 +187,7 @@ class ForecastUiMapper(
         val items = mutableListOf<HourlyItemUi>()
         hours.forEachIndexed { i, h ->
             val isNow = i == 0 && !now.isBefore(h.time) && now.isBefore(h.time.plus(Duration.ofHours(1)))
-            items += hourItem(h, if (isNow) tr("Agora", "Now") else TimeFormat.hour(h.time, zone))
+            items += hourItem(h, if (isNow) tr("Agora", "Now") else TimeFormat.time(h.time, zone))
             val next = hours.getOrNull(i + 1)?.time ?: return@forEachIndexed
             val from = if (h.time.isAfter(now)) h.time else now
             sunEvents
@@ -198,7 +205,7 @@ class ForecastUiMapper(
         val chance = h.precipitationProbability?.let { "$it%" }
         val temp = fmt.temp(h.temperatureC)
         val description = buildString {
-            append(if (label == tr("Agora", "Now")) tr("Agora", "Now") else tr("$label horas", "$label:00"))
+            append(if (label == tr("Agora", "Now")) tr("Agora", "Now") else label)
             append(", ${h.condition.label}, $temp")
             if (chance != null) append(tr(", $chance de probabilidade de precipitação", ", $chance chance of precipitation"))
             h.windSpeedKmh?.let { append(tr(", vento ${fmt.wind(it)}", ", wind ${fmt.wind(it)}")) }
@@ -206,7 +213,7 @@ class ForecastUiMapper(
         return HourlyItemUi.Hour(
             label, h.condition, h.isDay, temp, chance, description,
             windDirectionDeg = h.windDirectionDeg?.toFloat(),
-            windSpeed = h.windSpeedKmh?.let(fmt::windNumber),
+            windSpeed = h.windSpeedKmh?.let(fmt::wind),
         )
     }
 
@@ -248,7 +255,10 @@ class ForecastUiMapper(
 
         return days.map { d ->
             val chance = d.precipitationProbability?.takeIf { it >= 20 }?.let { "${(it / 10.0).roundToInt() * 10}%" }
-            val label = TimeFormat.shortDay(d.date, today)
+            val label = if (d.date == today) tr("hoje", "Today") else java.time.format.DateTimeFormatter
+                .ofPattern(tr("EEEE", "EEE"), pt.ceu.app.ui.common.appLocale).format(d.date)
+                .removeSuffix("-feira")
+                .let { tr(it.lowercase(), it.replaceFirstChar { c -> c.uppercase() }) }
             val isToday = d.date == today
             DailyRowUi(
                 dayLabel = label,
@@ -267,7 +277,7 @@ class ForecastUiMapper(
                     if (chance != null) append(tr(", $chance de probabilidade de precipitação", ", $chance chance of precipitation"))
                 },
                 detail = dayDetail(forecast, d, today),
-                windSpeed = (d.windSpeedMaxKmh ?: windiest(forecast, d)?.windSpeedKmh)?.let(fmt::windNumber),
+                windSpeed = (d.windSpeedMaxKmh ?: windiest(forecast, d)?.windSpeedKmh)?.let(fmt::wind),
                 windDirectionDeg = windiest(forecast, d)?.windDirectionDeg?.toFloat(),
             )
         }

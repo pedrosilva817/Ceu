@@ -246,7 +246,7 @@ private fun DayColumn(row: DailyRowUi, onSelect: () -> Unit) {
             }
             .padding(vertical = 6.dp),
     ) {
-        Canvas(Modifier.fillMaxWidth().height(170.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(140.dp)) {
             val maxText = measurer.measure(row.max, maxStyle)
             val minText = measurer.measure(row.min, minStyle)
             val top = maxText.size.height + 4.dp.toPx()
@@ -257,7 +257,7 @@ private fun DayColumn(row: DailyRowUi, onSelect: () -> Unit) {
             val y0 = maxOf(bottom - row.rangeStart * span, y1 + barW)
             val x = size.width / 2
             drawRoundRect(
-                Brush.verticalGradient(listOf(temperatureColor(row.maxC), temperatureColor(row.minC)), startY = y1, endY = y0),
+                Brush.verticalGradient(listOf(Color(0xFFFF4D4D), Color(0xFFFF9B85)), startY = y1, endY = y0),
                 topLeft = Offset(x - barW / 2, y1),
                 size = Size(barW, y0 - y1),
                 cornerRadius = CornerRadius(barW / 2),
@@ -285,6 +285,6 @@ private fun DayColumn(row: DailyRowUi, onSelect: () -> Unit) {
                 }
             }
         }
-        Text(row.dayLabel, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = TextColors.Primary)
+        Text(row.dayLabel, style = MaterialTheme.typography.labelMedium, color = TextColors.Primary, maxLines = 1)
     }
 }

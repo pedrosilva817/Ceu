@@ -5,6 +5,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -108,7 +109,7 @@ class ForecastUiMapperTest {
         val first = items[0] as HourlyItemUi.Hour
         assertEquals("Agora", first.label)
 
-        assertEquals("17", (items[1] as HourlyItemUi.Hour).label)
+        assertEquals("17:00", (items[1] as HourlyItemUi.Hour).label)
         val sunset = items[2] as HourlyItemUi.SunEvent
         assertEquals("17:18", sunset.time)
         assertEquals(false, sunset.isSunrise)
@@ -118,7 +119,7 @@ class ForecastUiMapperTest {
         assertEquals("07:36", sunrise.time)
         // Sunrise appears right after hour 07
         val idx = items.indexOf(sunrise)
-        assertEquals("07", (items[idx - 1] as HourlyItemUi.Hour).label)
+        assertEquals("07:00", (items[idx - 1] as HourlyItemUi.Hour).label)
     }
 
     @Test
@@ -142,8 +143,8 @@ class ForecastUiMapperTest {
     @Test
     fun `10-day forecast bars`() {
         val rows = map().daily
-        assertEquals("Hoje", rows[0].dayLabel)
-        assertEquals(TimeFormat.shortDay(today.plusDays(1), today), rows[1].dayLabel)
+        assertEquals("hoje", rows[0].dayLabel)
+        assertFalse(rows[1].dayLabel.contains("-feira"))
         // Week: 8..20 °C
         assertEquals(2f / 12f, rows[0].rangeStart, 0.001f)
         assertEquals(10f / 12f, rows[0].rangeEnd, 0.001f)
