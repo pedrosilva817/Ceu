@@ -130,10 +130,8 @@ class ForecastUiMapperTest {
     }
 
     @Test
-    fun `today summary, rain chart and sun and moon`() {
+    fun `rain chart`() {
         val ui = map()
-        assertTrue(ui.todaySummary, ui.todaySummary.startsWith("Hoje: "))
-        assertTrue(ui.todaySummary, ui.todaySummary.contains("probabilidade de precipitação 60%"))
         val chart = ui.rainChart!!
         assertEquals("Agora", chart.labels.first().second)
         assertTrue(chart.values.all { it in 0f..1f })

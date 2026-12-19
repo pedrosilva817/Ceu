@@ -65,7 +65,6 @@ class ForecastUiMapper(
             updatedLabel = TimeFormat.updatedAgo(forecast.fetchedAt, now),
             sourceLabel = sourceLabel,
             localTime = TimeFormat.time(now, zone),
-            todaySummary = todaySummary(forecast, todayDaily),
             rainChart = rainChart(forecast, zone),
             sunMoon = sunMoon(forecast, zone, today),
             airQuality = forecast.airQuality?.let { airQuality(it, zone) },
@@ -74,21 +73,6 @@ class ForecastUiMapper(
     }
 
     // ---------- Summary, chart, sun and moon, air ----------
-
-    internal fun todaySummary(forecast: Forecast, todayDaily: DailyForecast?): String {
-        val d = todayDaily ?: return ""
-        val parts = mutableListOf(
-            tr("Hoje: ${d.condition.label.lowercase()}", "Today: ${d.condition.label.lowercase()}"),
-            tr("máx. ${fmt.temp(d.maxC)}, mín. ${fmt.temp(d.minC)}", "high ${fmt.temp(d.maxC)}, low ${fmt.temp(d.minC)}"),
-        )
-        val cur = forecast.current
-        cur.windSpeedKmh?.let { speed ->
-            val from = cur.windDirectionDeg?.let { tr(" de ${Units.compassPoint(it)}", " from ${Units.compassPoint(it)}") }.orEmpty()
-            parts += tr("vento$from a ${fmt.wind(speed)}", "wind$from at ${fmt.wind(speed)}")
-        }
-        d.precipitationProbability?.let { parts += tr("probabilidade de precipitação $it%", "chance of precipitation $it%") }
-        return parts.joinToString(", ") + "."
-    }
 
     internal fun rainChart(forecast: Forecast, zone: ZoneId): RainChartUi? {
         val hours = upcoming(forecast).take(24)

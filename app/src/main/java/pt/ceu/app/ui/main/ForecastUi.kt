@@ -16,8 +16,6 @@ data class ForecastUi(
     val sourceLabel: String,
     /** Local time at the location, "14:32". */
     val localTime: String,
-    /** "Hoje: chuva fraca. Máx. 14°, mín. 12°. …" */
-    val todaySummary: String = "",
     val rainChart: RainChartUi? = null,
     val sunMoon: SunMoonUi? = null,
     val airQuality: AirQualityUi? = null,

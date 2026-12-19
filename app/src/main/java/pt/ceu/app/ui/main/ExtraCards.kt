@@ -53,18 +53,6 @@ import pt.ceu.app.ui.components.GlassCard
 import pt.ceu.app.ui.theme.PrecipitationBlue
 import pt.ceu.app.ui.theme.TextColors
 
-/** Line under the header: the day in one sentence. */
-@Composable
-fun TodaySummary(text: String, modifier: Modifier = Modifier) {
-    if (text.isBlank()) return
-    Text(
-        text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = TextColors.Secondary,
-        modifier = modifier.fillMaxWidth(),
-    )
-}
-
 private val AxisLabel = TextStyle(fontSize = 11.sp, color = TextColors.Tertiary)
 private val ChartBlue = Color(0xFF2F9BFF)
 

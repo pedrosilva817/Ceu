@@ -249,7 +249,6 @@ private fun LocationPage(page: LocationPageUi, onRefresh: () -> Unit) {
                 if (forecast == null) {
                     item(key = "status") { PageStatus(page, onRefresh) }
                 } else {
-                    item(key = "summary") { TodaySummary(forecast.todaySummary) }
                     page.error?.let { error -> item(key = "error") { ErrorBanner(error, onRefresh) } }
                     item(key = "hourly") { HourlyCard(forecast.hourlySummary, forecast.hourly) }
                     if (forecast.daily.isNotEmpty()) {
