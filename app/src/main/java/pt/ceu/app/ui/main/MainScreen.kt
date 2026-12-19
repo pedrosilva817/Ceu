@@ -263,10 +263,10 @@ private fun LocationPage(page: LocationPageUi, onRefresh: () -> Unit) {
                     item(key = "summary") { TodaySummary(forecast.todaySummary) }
                     page.error?.let { error -> item(key = "error") { ErrorBanner(error, onRefresh) } }
                     item(key = "hourly") { HourlyCard(forecast.hourlySummary, forecast.hourly) }
-                    forecast.rainChart?.let { chart -> item(key = "rain_chart") { RainChartCard(chart) } }
                     if (forecast.daily.isNotEmpty()) {
                         item(key = "daily") { DailyCard(forecast.daily, onDayClick = { selectedDay = it }) }
                     }
+                    forecast.rainChart?.let { chart -> item(key = "rain_chart") { RainChartCard(chart) } }
                     item(key = "details") { DetailsGrid(forecast.details) }
                     forecast.sunMoon?.let { s -> item(key = "sun_moon") { SunMoonCard(s) } }
                     forecast.airQuality?.let { a -> item(key = "air") { AirQualityCard(a) } }
