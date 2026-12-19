@@ -104,7 +104,7 @@ private fun TileBox(tile: Tile, modifier: Modifier) {
             .padding(8.dp)
             .clearAndSetSemantics { contentDescription = tile.description },
     ) {
-        Icon(tile.icon, contentDescription = null, tint = TextColors.Primary, modifier = Modifier.size(20.dp).rotate(tile.iconRotation))
+        Icon(tile.icon, contentDescription = null, tint = TextColors.Primary, modifier = Modifier.size(18.dp).rotate(tile.iconRotation))
         Spacer(Modifier.height(10.dp))
         Text(
             tile.label,

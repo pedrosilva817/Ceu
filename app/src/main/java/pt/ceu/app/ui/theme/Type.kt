@@ -23,7 +23,7 @@ val TemperatureHero = TextStyle(
 /** Card mini title ("PREVISÃO HORÁRIA"). */
 val CardCaption = TextStyle(
     fontFamily = AppFont,
-    fontWeight = FontWeight.Medium,
+    fontWeight = FontWeight.Normal,
     fontSize = 12.sp,
     lineHeight = 16.sp,
     letterSpacing = 0.04.em,
@@ -34,11 +34,14 @@ val Typography = Typography(
     displayLarge = TemperatureHero,
     headlineLarge = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Normal, fontSize = 34.sp, lineHeight = 40.sp),
     headlineMedium = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Normal, fontSize = 28.sp, lineHeight = 34.sp),
-    titleLarge = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Medium, fontSize = 22.sp, lineHeight = 28.sp),
-    titleMedium = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Medium, fontSize = 18.sp, lineHeight = 24.sp),
+    headlineSmall = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Normal, fontSize = 24.sp, lineHeight = 30.sp),
+    titleLarge = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Normal, fontSize = 22.sp, lineHeight = 28.sp),
+    // Numbers (temperatures, times) are light, as the rest of the screen.
+    titleMedium = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Light, fontSize = 18.sp, lineHeight = 24.sp),
+    titleSmall = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Light, fontSize = 15.sp, lineHeight = 20.sp),
     bodyLarge = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Normal, fontSize = 17.sp, lineHeight = 22.sp),
     bodyMedium = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 20.sp),
     bodySmall = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 18.sp),
     labelMedium = CardCaption,
-    labelSmall = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 14.sp),
+    labelSmall = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Normal, fontSize = 11.sp, lineHeight = 14.sp),
 )

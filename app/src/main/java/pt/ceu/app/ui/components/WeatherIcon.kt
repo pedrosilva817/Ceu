@@ -84,7 +84,7 @@ private object IconColors {
 /** [t] is the animation phase, 0..1 (0 = still picture, used by the widget). */
 fun DrawScope.drawWeatherIcon(condition: WeatherCondition, isDay: Boolean, t: Float = 0f) {
     val s = size.minDimension
-    val line = 0.065f * s
+    val line = 0.042f * s
     val wave = sin(2 * PI * t).toFloat()
     val drift = wave * 0.025f * s
 
@@ -123,7 +123,7 @@ fun DrawScope.drawWeatherIcon(condition: WeatherCondition, isDay: Boolean, t: Fl
         }
         WeatherCondition.DRIZZLE -> {
             precipCloud(s, IconColors.Cloud, line, drift)
-            falling(listOf(0.34f, 0.52f, 0.70f), t, s) { x, y, a -> drawCircle(IconColors.Drop.copy(alpha = a), 0.04f * s, Offset(x, y)) }
+            falling(listOf(0.34f, 0.52f, 0.70f), t, s) { x, y, a -> drawCircle(IconColors.Drop.copy(alpha = a), 0.032f * s, Offset(x, y)) }
         }
         WeatherCondition.LIGHT_RAIN -> {
             precipCloud(s, IconColors.Cloud, line, drift)
@@ -252,6 +252,6 @@ private fun DrawScope.flake(x: Float, y: Float, r: Float, alpha: Float) {
         val a = i * PI / 3
         val dx = (cos(a) * r).toFloat()
         val dy = (sin(a) * r).toFloat()
-        drawLine(c, Offset(x - dx, y - dy), Offset(x + dx, y + dy), r * 0.45f, StrokeCap.Round)
+        drawLine(c, Offset(x - dx, y - dy), Offset(x + dx, y + dy), r * 0.32f, StrokeCap.Round)
     }
 }

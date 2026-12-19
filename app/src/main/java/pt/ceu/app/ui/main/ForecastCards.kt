@@ -169,7 +169,7 @@ private fun HourCell(item: HourlyItemUi.Hour) {
                             Icons.Filled.Navigation,
                             contentDescription = null,
                             tint = TextColors.Secondary,
-                            modifier = Modifier.size(12.dp).rotate(from + 180f),
+                            modifier = Modifier.size(10.dp).rotate(from + 180f),
                         )
                     }
                 }
@@ -178,7 +178,7 @@ private fun HourCell(item: HourlyItemUi.Hour) {
         Text(
             item.label,
             style = MaterialTheme.typography.bodySmall,
-            fontWeight = if (item.label == tr("Agora", "Now")) FontWeight.SemiBold else FontWeight.Normal,
+            fontWeight = if (item.label == tr("Agora", "Now")) FontWeight.Medium else FontWeight.Light,
             color = TextColors.Primary,
         )
     }
@@ -252,7 +252,7 @@ private fun DayColumn(row: DailyRowUi, onSelect: () -> Unit) {
             val top = maxText.size.height + 4.dp.toPx()
             val bottom = size.height - minText.size.height - 4.dp.toPx()
             val span = bottom - top
-            val barW = 6.dp.toPx()
+            val barW = 4.dp.toPx()
             val y1 = bottom - row.rangeEnd * span
             val y0 = maxOf(bottom - row.rangeStart * span, y1 + barW)
             val x = size.width / 2
@@ -262,11 +262,6 @@ private fun DayColumn(row: DailyRowUi, onSelect: () -> Unit) {
                 size = Size(barW, y0 - y1),
                 cornerRadius = CornerRadius(barW / 2),
             )
-            row.currentMarker?.let { m ->
-                val cy = (bottom - m * span).coerceIn(y1, y0)
-                drawCircle(Color.Black.copy(alpha = 0.45f), barW * 0.95f, Offset(x, cy))
-                drawCircle(Color.White, barW * 0.7f, Offset(x, cy))
-            }
             drawText(maxText, topLeft = Offset(x - maxText.size.width / 2f, y1 - maxText.size.height - 3.dp.toPx()))
             drawText(minText, topLeft = Offset(x - minText.size.width / 2f, y0 + 3.dp.toPx()))
         }
@@ -280,7 +275,7 @@ private fun DayColumn(row: DailyRowUi, onSelect: () -> Unit) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(row.windSpeed, style = MaterialTheme.typography.labelSmall, color = TextColors.Secondary)
                     row.windDirectionDeg?.let { from ->
-                        Icon(Icons.Filled.Navigation, contentDescription = null, tint = TextColors.Secondary, modifier = Modifier.size(12.dp).rotate(from + 180f))
+                        Icon(Icons.Filled.Navigation, contentDescription = null, tint = TextColors.Secondary, modifier = Modifier.size(10.dp).rotate(from + 180f))
                     }
                 }
             }
