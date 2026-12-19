@@ -1,5 +1,6 @@
 package pt.ceu.app.ui.main
 
+import pt.ceu.app.domain.model.ModelCatalog
 import pt.ceu.app.domain.i18n.tr
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -172,7 +173,12 @@ class MainViewModel @Inject constructor(
         now: Instant,
     ): MainUiState {
         val model = data.model
-        val mapper = ForecastUiMapper(UnitFormatter(prefs.temperatureUnit, prefs.windSpeedUnit), now)
+        val mapper = ForecastUiMapper(
+            UnitFormatter.from(prefs),
+            now,
+            aqiScale = prefs.aqiScale,
+            precipitationDisplay = prefs.precipitationDisplay,
+        )
         val pages = data.pages.map { (location, forecast) ->
             val status = statuses[StatusKey(location.id, model.key)]
             LocationPageUi(
@@ -180,8 +186,9 @@ class MainViewModel @Inject constructor(
                 name = location.name,
                 isDeviceLocation = location.isDeviceLocation,
                 forecast = forecast?.let {
-                    val label = when (it.source) {
-                        ForecastSource.IPMA -> tr("Previsão do IPMA", "IPMA forecast")
+                    val label = when {
+                        it.source == ForecastSource.IPMA -> tr("Previsão do IPMA", "IPMA forecast")
+                        model.id != ModelCatalog.IPMA -> tr("Previsão ${ModelCatalog.name(it.modelId)} (Open-Meteo)", "${ModelCatalog.name(it.modelId)} forecast (Open-Meteo)")
                         // Outside Portugal IPMA has no forecast.
                         else -> tr("Previsão Open-Meteo (fora da cobertura do IPMA)", "Open-Meteo forecast (outside IPMA's coverage)")
                     }

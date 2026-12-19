@@ -52,4 +52,7 @@ interface SettingsRepository {
     suspend fun setWindSpeedUnit(unit: WindSpeedUnit)
     suspend fun setTheme(theme: ThemePreference)
     suspend fun setRainAlertsEnabled(enabled: Boolean)
+
+    /** Changes several preferences at once (units and formats). */
+    suspend fun update(transform: (UserPreferences) -> UserPreferences)
 }

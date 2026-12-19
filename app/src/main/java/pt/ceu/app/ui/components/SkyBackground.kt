@@ -50,7 +50,7 @@ import pt.ceu.app.ui.theme.SkyColors
  * instead of on every frame.
  */
 @Composable
-fun SkyBackground(kind: SkyKind, modifier: Modifier = Modifier) {
+fun SkyBackground(kind: SkyKind, modifier: Modifier = Modifier, animated: Boolean = true) {
     val colors = skyColors(kind)
     val lite = PerformanceStore.liteMode
     val spec = tween<Color>(durationMillis = if (lite) 0 else 1200)
@@ -59,7 +59,7 @@ fun SkyBackground(kind: SkyKind, modifier: Modifier = Modifier) {
     val bottom by animateColorAsState(colors[2], spec, label = "skyBottom")
 
     // Lite mode: the sky is drawn once (frozen particles) instead of on every frame.
-    val animate = !lite && !rememberReduceMotion()
+    val animate = animated && !lite && !rememberReduceMotion()
     val time = rememberSkyTime(animate)
     val particles = remember { SkyParticles(seed = 7) }
 

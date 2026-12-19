@@ -35,6 +35,8 @@ data class AirQuality(
     val time: Instant,
     /** European Air Quality Index (EEA): 0–20 good … above 100 extremely poor. */
     val europeanAqi: Int,
+    /** US EPA index (0–500), when available. */
+    val usAqi: Int? = null,
     val pm25: Double? = null,
     val pm10: Double? = null,
     /** Next hours' index, for the bar chart. */
@@ -44,7 +46,7 @@ data class AirQuality(
 )
 
 @Serializable
-data class AqiHour(val time: Instant, val aqi: Int)
+data class AqiHour(val time: Instant, val aqi: Int, val usAqi: Int? = null)
 
 @Serializable
 data class Pollen(

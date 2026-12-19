@@ -1,8 +1,12 @@
 package pt.ceu.app.ui.main
 
+import pt.ceu.app.domain.model.ForecastSource
+import pt.ceu.app.domain.model.ModelCatalog
 import pt.ceu.app.domain.util.MoonPhase
 import pt.ceu.app.domain.model.Pollen
 import pt.ceu.app.domain.model.AirQuality
+import pt.ceu.app.domain.model.AqiScale
+import pt.ceu.app.domain.model.PrecipitationDisplay
 import pt.ceu.app.domain.util.toCurrent
 import pt.ceu.app.domain.i18n.tr
 import java.time.Duration
@@ -27,6 +31,8 @@ class ForecastUiMapper(
     private val fmt: UnitFormatter,
     private val now: Instant,
     private val hourlyCount: Int = 24,
+    private val aqiScale: AqiScale = AqiScale.EU,
+    private val precipitationDisplay: PrecipitationDisplay = PrecipitationDisplay.CHANCE,
 ) {
 
     fun map(location: SavedLocation, cached: Forecast, sourceLabel: String): ForecastUi {
@@ -48,7 +54,11 @@ class ForecastUiMapper(
             condition = cur.condition.label,
             highLow = todayDaily?.let { tr("Máx.: ${fmt.temp(it.maxC)} Mín.: ${fmt.temp(it.minC)}", "H: ${fmt.temp(it.maxC)} L: ${fmt.temp(it.minC)}") }.orEmpty(),
             compactLine = "${fmt.temp(cur.temperatureC)} | ${cur.condition.label}",
-            sourceNote = tr("Previsão: ${forecast.source.displayName}", "Forecast: ${forecast.source.displayName}"),
+            sourceNote = run {
+                val name = if (forecast.source == ForecastSource.IPMA || forecast.modelId == ModelCatalog.BEST_MATCH) forecast.source.displayName
+                else "${ModelCatalog.name(forecast.modelId)} · Open-Meteo"
+                tr("Previsão: $name", "Forecast: $name")
+            },
             highLowShort = todayDaily?.let { "${fmt.temp(it.maxC)}/${fmt.temp(it.minC)}" }.orEmpty(),
             dateLabel = java.time.format.DateTimeFormatter
                 .ofPattern(tr("EEEE, d 'de' MMMM", "EEEE, d MMMM"), pt.ceu.app.ui.common.appLocale)
@@ -82,7 +92,7 @@ class ForecastUiMapper(
         fun smooth(v: List<Float>) = v.indices.map { i -> (v[maxOf(i - 1, 0)] + v[i] + v[minOf(i + 1, v.lastIndex)]) / 3f }
         val values = smooth(smooth(raw))
         val labels = hours.indices.filter { it % 6 == 0 }.map { i ->
-            i to if (i == 0) tr("Agora", "Now") else TimeFormat.time(hours[i].time, zone)
+            i to if (i == 0) tr("Agora", "Now") else TimeFormat.hourLabel(hours[i].time, zone)
         }
         val peak = hours.maxBy { it.precipitationProbability ?: 0 }
         val description = tr(
@@ -115,6 +125,7 @@ class ForecastUiMapper(
     }
 
     internal fun airQuality(a: AirQuality, zone: ZoneId): AirQualityUi {
+        if (aqiScale == AqiScale.US && a.usAqi != null) return usAirQuality(a, a.usAqi, zone)
         val (level, advice) = when {
             a.europeanAqi <= 20 -> tr("Bom", "Good") to tr("A qualidade do ar é boa.", "Air quality is good.")
             a.europeanAqi <= 40 -> tr("Razoável", "Fair") to tr("A qualidade do ar é aceitável.", "Air quality is acceptable.")
@@ -124,12 +135,32 @@ class ForecastUiMapper(
             else -> tr("Extremamente fraco", "Extremely poor") to tr("Evite estar ao ar livre.", "Avoid being outdoors.")
         }
         val bars = a.hourly.map { it.aqi }
-        val labels = a.hourly.indices.filter { it % 6 == 0 }.map { it to TimeFormat.time(a.hourly[it].time, zone) }
+        val labels = a.hourly.indices.filter { it % 6 == 0 }.map { it to TimeFormat.hourLabel(a.hourly[it].time, zone) }
         val detail = listOfNotNull(
             a.pm25?.let { "PM2,5: ${it.roundToInt()} µg/m³" },
             a.pm10?.let { "PM10: ${it.roundToInt()} µg/m³" },
         ).joinToString(" · ").ifEmpty { null }
-        return AirQualityUi(a.europeanAqi, level, advice, (a.europeanAqi / 100f).coerceIn(0f, 1f), bars, labels, detail)
+        return AirQualityUi(a.europeanAqi, level, advice, (a.europeanAqi / 100f).coerceIn(0f, 1f), bars, labels, detail, AqiScale.EU)
+    }
+
+    /** US EPA index: 0–50 good … above 300 hazardous. */
+    private fun usAirQuality(a: AirQuality, aqi: Int, zone: ZoneId): AirQualityUi {
+        val (level, advice) = when {
+            aqi <= 50 -> tr("Bom", "Good") to tr("A qualidade do ar é boa.", "Air quality is good.")
+            aqi <= 100 -> tr("Moderado", "Moderate") to tr("Aceitável; pessoas muito sensíveis devem ter cuidado.", "Acceptable; unusually sensitive people should take care.")
+            aqi <= 150 -> tr("Prejudicial a grupos sensíveis", "Unhealthy for sensitive groups") to tr("Pessoas sensíveis devem reduzir o esforço ao ar livre.", "Sensitive people should reduce outdoor exertion.")
+            aqi <= 200 -> tr("Prejudicial", "Unhealthy") to tr("Reduza a atividade intensa ao ar livre.", "Reduce intense outdoor activity.")
+            aqi <= 300 -> tr("Muito prejudicial", "Very unhealthy") to tr("Evite a atividade intensa ao ar livre.", "Avoid intense outdoor activity.")
+            else -> tr("Perigoso", "Hazardous") to tr("Evite estar ao ar livre.", "Avoid being outdoors.")
+        }
+        val hours = a.hourly.filter { it.usAqi != null }
+        val bars = hours.map { it.usAqi!! }
+        val labels = hours.indices.filter { it % 6 == 0 }.map { it to TimeFormat.hourLabel(hours[it].time, zone) }
+        val detail = listOfNotNull(
+            a.pm25?.let { "PM2,5: ${it.roundToInt()} µg/m³" },
+            a.pm10?.let { "PM10: ${it.roundToInt()} µg/m³" },
+        ).joinToString(" · ").ifEmpty { null }
+        return AirQualityUi(aqi, level, advice, (aqi / 300f).coerceIn(0f, 1f), bars, labels, detail, AqiScale.US)
     }
 
     internal fun pollen(p: Pollen): PollenUi {
@@ -171,7 +202,7 @@ class ForecastUiMapper(
         val items = mutableListOf<HourlyItemUi>()
         hours.forEachIndexed { i, h ->
             val isNow = i == 0 && !now.isBefore(h.time) && now.isBefore(h.time.plus(Duration.ofHours(1)))
-            items += hourItem(h, if (isNow) tr("Agora", "Now") else TimeFormat.time(h.time, zone))
+            items += hourItem(h, if (isNow) tr("Agora", "Now") else TimeFormat.hourLabel(h.time, zone))
             val next = hours.getOrNull(i + 1)?.time ?: return@forEachIndexed
             val from = if (h.time.isAfter(now)) h.time else now
             sunEvents
@@ -186,12 +217,20 @@ class ForecastUiMapper(
     }
 
     private fun hourItem(h: HourlyForecast, label: String): HourlyItemUi.Hour {
-        val chance = h.precipitationProbability?.let { "$it%" }
+        val amount = h.precipitationMm?.takeIf { precipitationDisplay == PrecipitationDisplay.AMOUNT }
+        val chance = if (amount != null) {
+            amount.takeIf { it >= 0.05 }?.let(fmt::precipitation)
+        } else {
+            h.precipitationProbability?.let { "$it%" }
+        }
         val temp = fmt.temp(h.temperatureC)
         val description = buildString {
             append(if (label == tr("Agora", "Now")) tr("Agora", "Now") else label)
             append(", ${h.condition.label}, $temp")
-            if (chance != null) append(tr(", $chance de probabilidade de precipitação", ", $chance chance of precipitation"))
+            if (chance != null) {
+                if (amount != null) append(tr(", $chance de precipitação", ", $chance of precipitation"))
+                else append(tr(", $chance de probabilidade de precipitação", ", $chance chance of precipitation"))
+            }
             h.windSpeedKmh?.let { append(tr(", vento ${fmt.wind(it)}", ", wind ${fmt.wind(it)}")) }
         }
         return HourlyItemUi.Hour(
@@ -238,7 +277,12 @@ class ForecastUiMapper(
         fun pos(c: Double) = ((c - weekMin) / span).coerceIn(0.0, 1.0).toFloat()
 
         return days.map { d ->
-            val chance = d.precipitationProbability?.takeIf { it >= 20 }?.let { "${(it / 10.0).roundToInt() * 10}%" }
+            val amount = d.precipitationSumMm?.takeIf { precipitationDisplay == PrecipitationDisplay.AMOUNT }
+            val chance = if (amount != null) {
+                amount.takeIf { it >= 0.1 }?.let(fmt::precipitation)
+            } else {
+                d.precipitationProbability?.takeIf { it >= 20 }?.let { "${(it / 10.0).roundToInt() * 10}%" }
+            }
             val label = if (d.date == today) tr("hoje", "Today") else java.time.format.DateTimeFormatter
                 .ofPattern(tr("EEEE", "EEE"), pt.ceu.app.ui.common.appLocale).format(d.date)
                 .removeSuffix("-feira")

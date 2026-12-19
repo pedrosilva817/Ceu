@@ -14,6 +14,16 @@ object Units {
     fun msToKmh(ms: Double): Double = ms * 3.6
     fun kmhToMs(kmh: Double): Double = kmh / 3.6
     fun kmhToKnots(kmh: Double): Double = kmh / 1.852
+    fun kmhToMph(kmh: Double): Double = kmh / 1.609344
+    fun mmToInches(mm: Double): Double = mm / 25.4
+    fun kmToMiles(km: Double): Double = km / 1.609344
+
+    /** Beaufort force (0–12) from the speed in km/h, by the WMO upper limits of each force. */
+    fun kmhToBeaufort(kmh: Double): Int {
+        val limits = doubleArrayOf(1.0, 5.5, 11.5, 19.5, 28.5, 38.5, 49.5, 61.5, 74.5, 88.5, 102.5, 117.5)
+        val i = limits.indexOfFirst { kmh < it }
+        return if (i < 0) 12 else i
+    }
     fun metersToMm(m: Double): Double = m * 1000.0
     fun paToHpa(pa: Double): Double = pa / 100.0
     fun celsiusToFahrenheit(c: Double): Double = c * 9.0 / 5.0 + 32.0

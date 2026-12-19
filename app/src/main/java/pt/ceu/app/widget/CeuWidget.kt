@@ -93,7 +93,7 @@ class CeuWidget : GlanceAppWidget() {
         val prefs = ep.settings().preferences.first()
         val model = ep.registry().forecastModel
         val forecast = ep.forecasts().observeCached(location, model).first() ?: return null
-        val fmt = UnitFormatter(prefs.temperatureUnit, prefs.windSpeedUnit)
+        val fmt = UnitFormatter.from(prefs)
         val today = Instant.now().atZone(forecast.timeZone).toLocalDate()
         val day = forecast.daily.firstOrNull { it.date == today }
         val cur = forecast.current

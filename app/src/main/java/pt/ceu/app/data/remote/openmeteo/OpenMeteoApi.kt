@@ -24,6 +24,16 @@ interface OpenMeteoApi {
         @Query("temperature_unit") temperatureUnit: String = "celsius",
     ): OpenMeteoResponse
 
+    /** Current temperature and weather from several models at once (keys end in _<model>). */
+    @GET("v1/forecast")
+    suspend fun currentByModel(
+        @Query("latitude") latitude: Double,
+        @Query("longitude") longitude: Double,
+        @Query("models") models: String,
+        @Query("current") current: String = "temperature_2m,weather_code",
+        @Query("timezone") timezone: String = "auto",
+    ): JsonObject
+
     companion object {
         const val CURRENT_VARS =
             "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation," +

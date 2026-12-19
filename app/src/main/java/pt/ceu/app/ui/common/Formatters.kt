@@ -9,7 +9,10 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import pt.ceu.app.domain.i18n.I18n
 import pt.ceu.app.domain.i18n.tr
+import pt.ceu.app.domain.model.DistanceUnit
+import pt.ceu.app.domain.model.PrecipitationUnit
 import pt.ceu.app.domain.model.TemperatureUnit
+import pt.ceu.app.domain.model.UserPreferences
 import pt.ceu.app.domain.model.WeatherModel
 import pt.ceu.app.domain.model.WindSpeedUnit
 import pt.ceu.app.domain.util.Units
@@ -17,10 +20,12 @@ import pt.ceu.app.domain.util.Units
 /** Locale of the current interface language (decimal separator, month names). */
 val appLocale: Locale get() = I18n.locale
 
-/** Formats domain values (always °C, km/h, mm, hPa) in the units chosen by the user. */
+/** Formats domain values (always °C, km/h, mm, hPa, km) in the units chosen by the user. */
 class UnitFormatter(
     private val temperatureUnit: TemperatureUnit = TemperatureUnit.CELSIUS,
     private val windUnit: WindSpeedUnit = WindSpeedUnit.KMH,
+    private val precipitationUnit: PrecipitationUnit = PrecipitationUnit.MM,
+    private val distanceUnit: DistanceUnit = DistanceUnit.KM,
 ) {
     fun tempValue(celsius: Double): Double =
         if (temperatureUnit == TemperatureUnit.FAHRENHEIT) Units.celsiusToFahrenheit(celsius) else celsius
@@ -37,38 +42,62 @@ class UnitFormatter(
     fun windValue(kmh: Double): Double = when (windUnit) {
         WindSpeedUnit.KMH -> kmh
         WindSpeedUnit.MS -> Units.kmhToMs(kmh)
+        WindSpeedUnit.MPH -> Units.kmhToMph(kmh)
         WindSpeedUnit.KNOTS -> Units.kmhToKnots(kmh)
+        WindSpeedUnit.BEAUFORT -> Units.kmhToBeaufort(kmh).toDouble()
     }
 
     val windUnitLabel: String = when (windUnit) {
         WindSpeedUnit.KMH -> "km/h"
         WindSpeedUnit.MS -> "m/s"
+        WindSpeedUnit.MPH -> "mph"
         WindSpeedUnit.KNOTS -> tr("nós", "kn")
+        WindSpeedUnit.BEAUFORT -> "Bft"
     }
 
     fun windNumber(kmh: Double): String = windValue(kmh).roundToInt().toString()
     fun wind(kmh: Double): String = "${windNumber(kmh)} $windUnitLabel"
 
-    fun precipitation(mm: Double): String = when {
-        mm < 0.05 -> "0 mm"
-        mm < 10 -> "${decimal(mm, 1)} mm"
-        else -> "${mm.roundToInt()} mm"
+    fun precipitation(mm: Double): String = when (precipitationUnit) {
+        PrecipitationUnit.MM -> when {
+            mm < 0.05 -> "0 mm"
+            mm < 10 -> "${decimal(mm, 1)} mm"
+            else -> "${mm.roundToInt()} mm"
+        }
+        PrecipitationUnit.INCH -> {
+            val inches = Units.mmToInches(mm)
+            if (inches < 0.005) "0 in" else "${decimal(inches, 2)} in"
+        }
     }
 
-    fun visibility(km: Double): String = when {
-        km < 1 -> "${(km * 1000).roundToInt()} m"
-        km < 10 -> "${decimal(km, 1)} km"
-        else -> "${km.roundToInt()} km"
+    fun visibility(km: Double): String = when (distanceUnit) {
+        DistanceUnit.KM -> when {
+            km < 1 -> "${(km * 1000).roundToInt()} m"
+            km < 10 -> "${decimal(km, 1)} km"
+            else -> "${km.roundToInt()} km"
+        }
+        DistanceUnit.MILE -> {
+            val mi = Units.kmToMiles(km)
+            if (mi < 10) "${decimal(mi, 1)} mi" else "${mi.roundToInt()} mi"
+        }
     }
 
     companion object {
         fun decimal(value: Double, digits: Int): String = String.format(appLocale, "%.${digits}f", value)
+
+        fun from(p: UserPreferences) = UnitFormatter(p.temperatureUnit, p.windSpeedUnit, p.precipitationUnit, p.distanceUnit)
     }
 }
 
 object TimeFormat {
+    /** Set from the preferences; true = "13:00", false = "1:00 PM". */
+    @Volatile
+    var use24h: Boolean = true
+
     private val hourFmt = DateTimeFormatter.ofPattern("HH")
     private val timeFmt = DateTimeFormatter.ofPattern("HH:mm")
+    private val time12Fmt = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
+    private val hour12Fmt = DateTimeFormatter.ofPattern("h a", Locale.US)
     private val shortDaysPt = listOf("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom")
     private val shortDaysEn = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
     private val longDaysPt = listOf(
@@ -76,8 +105,11 @@ object TimeFormat {
     )
     private val longDaysEn = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
-    fun hour(instant: Instant, zone: ZoneId): String = hourFmt.format(instant.atZone(zone))
-    fun time(instant: Instant, zone: ZoneId): String = timeFmt.format(instant.atZone(zone))
+    fun hour(instant: Instant, zone: ZoneId): String = (if (use24h) hourFmt else hour12Fmt).format(instant.atZone(zone))
+    fun time(instant: Instant, zone: ZoneId): String = (if (use24h) timeFmt else time12Fmt).format(instant.atZone(zone))
+
+    /** Short label for hour columns: "13:00" or "1 PM". */
+    fun hourLabel(instant: Instant, zone: ZoneId): String = (if (use24h) timeFmt else hour12Fmt).format(instant.atZone(zone))
 
     fun shortDay(date: LocalDate, today: LocalDate): String =
         if (date == today) tr("Hoje", "Today")

@@ -19,7 +19,7 @@ import pt.ceu.app.domain.provider.ProviderRegistry
 class SessionStore @Inject constructor(
     registry: ProviderRegistry,
 ) {
-    val activeModel: Flow<WeatherModel> = flowOf(registry.forecastModel)
+    val activeModel: Flow<WeatherModel> = registry.forecastModelFlow
 
     private val _requestedLocationId = MutableStateFlow<Long?>(null)
     val requestedLocationId: StateFlow<Long?> = _requestedLocationId.asStateFlow()

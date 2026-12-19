@@ -147,7 +147,7 @@ class LocationsViewModel @Inject constructor(
                 if (ordered.isEmpty()) {
                     flowOf(emptyList<LocationCardUi>())
                 } else {
-                    val fmt = UnitFormatter(prefs.temperatureUnit, prefs.windSpeedUnit)
+                    val fmt = UnitFormatter.from(prefs)
                     combine(ordered.map { loc -> forecastRepo.observeCached(loc, model).map { loc to it } }) { it.toList() }
                         .combine(ticker) { pairs, now -> pairs.map { (loc, f) -> card(loc, f, fmt, now) } }
                 }

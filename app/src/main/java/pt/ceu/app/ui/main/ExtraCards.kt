@@ -1,5 +1,6 @@
 package pt.ceu.app.ui.main
 
+import pt.ceu.app.domain.model.AqiScale
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -189,6 +190,19 @@ private fun DrawScope.drawMoon(cycle: Float) {
     drawPath(lit, Color(0xFFF4EBC8))
 }
 
+private fun aqiColor(aqi: Int, scale: AqiScale): Color =
+    if (scale == AqiScale.US) usAqiColor(aqi) else aqiColor(aqi)
+
+/** EPA colours for the US Air Quality Index. */
+private fun usAqiColor(aqi: Int): Color = when {
+    aqi <= 50 -> Color(0xFF00E400)
+    aqi <= 100 -> Color(0xFFFFFF00)
+    aqi <= 150 -> Color(0xFFFF7E00)
+    aqi <= 200 -> Color(0xFFFF0000)
+    aqi <= 300 -> Color(0xFF8F3F97)
+    else -> Color(0xFF7E0023)
+}
+
 /** EEA colours for the European Air Quality Index. */
 private fun aqiColor(aqi: Int): Color = when {
     aqi <= 20 -> Color(0xFF50F0E6)
@@ -210,7 +224,7 @@ fun AirQualityCard(a: AirQualityUi, modifier: Modifier = Modifier) {
         },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(a.aqi.toString(), style = TextStyle(fontSize = 40.sp, lineHeight = 44.sp), color = aqiColor(a.aqi))
+            Text(a.aqi.toString(), style = TextStyle(fontSize = 40.sp, lineHeight = 44.sp), color = aqiColor(a.aqi, a.scale))
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(a.level, style = MaterialTheme.typography.titleMedium, color = TextColors.Primary)
@@ -218,14 +232,14 @@ fun AirQualityCard(a: AirQualityUi, modifier: Modifier = Modifier) {
             }
         }
         if (a.bars.size >= 2) {
-            val max = (a.bars.max().coerceAtLeast(40)).toFloat()
+            val max = (a.bars.max().coerceAtLeast(if (a.scale == AqiScale.US) 100 else 40)).toFloat()
             Canvas(Modifier.fillMaxWidth().height(86.dp)) {
                 val bottom = size.height - 16.dp.toPx()
                 val gap = 2.dp.toPx()
                 val bw = (size.width - gap * (a.bars.size - 1)) / a.bars.size
                 a.bars.forEachIndexed { i, v ->
                     val bh = (v / max) * bottom
-                    drawRoundRect(aqiColor(v), Offset(i * (bw + gap), bottom - bh), Size(bw, bh), CornerRadius(2.dp.toPx()))
+                    drawRoundRect(aqiColor(v, a.scale), Offset(i * (bw + gap), bottom - bh), Size(bw, bh), CornerRadius(2.dp.toPx()))
                 }
                 a.barLabels.forEach { (i, label) ->
                     val layout = measurer.measure(label, AxisLabel)
@@ -238,7 +252,10 @@ fun AirQualityCard(a: AirQualityUi, modifier: Modifier = Modifier) {
         Canvas(Modifier.fillMaxWidth().height(6.dp)) {
             val h = size.height
             drawRoundRect(
-                Brush.horizontalGradient(listOf(aqiColor(10), aqiColor(30), aqiColor(50), aqiColor(70), aqiColor(90), aqiColor(110))),
+                Brush.horizontalGradient(
+                    if (a.scale == AqiScale.US) listOf(25, 75, 125, 175, 250, 350).map(::usAqiColor)
+                    else listOf(10, 30, 50, 70, 90, 110).map(::aqiColor),
+                ),
                 cornerRadius = CornerRadius(h / 2),
             )
             val x = (a.fraction * size.width).coerceIn(h, size.width - h)
@@ -247,10 +264,14 @@ fun AirQualityCard(a: AirQualityUi, modifier: Modifier = Modifier) {
         }
         Row(Modifier.fillMaxWidth()) {
             Text(tr("Bom", "Good"), style = AxisLabel, modifier = Modifier.weight(1f))
-            Text(tr("Extremamente fraco", "Extremely poor"), style = AxisLabel)
+            Text(if (a.scale == AqiScale.US) tr("Perigoso", "Hazardous") else tr("Extremamente fraco", "Extremely poor"), style = AxisLabel)
         }
         a.detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = TextColors.Secondary) }
-        Text("Copernicus CAMS · Open-Meteo", style = AxisLabel)
+        Text(
+            (if (a.scale == AqiScale.US) tr("Índice dos EUA (EPA)", "US index (EPA)") else tr("Índice europeu (EEA)", "European index (EEA)")) +
+                " · Copernicus CAMS · Open-Meteo",
+            style = AxisLabel,
+        )
     }
 }
 

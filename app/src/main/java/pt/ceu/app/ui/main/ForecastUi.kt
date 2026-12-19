@@ -1,5 +1,6 @@
 package pt.ceu.app.ui.main
 
+import pt.ceu.app.domain.model.AqiScale
 import pt.ceu.app.domain.i18n.tr
 import pt.ceu.app.domain.model.WeatherCondition
 import pt.ceu.app.ui.common.SkyUi
@@ -60,6 +61,7 @@ data class AirQualityUi(
     val barLabels: List<Pair<Int, String>>,
     /** "PM2,5: 5 µg/m³ · PM10: 13 µg/m³" */
     val detail: String?,
+    val scale: AqiScale = AqiScale.EU,
 )
 
 data class PollenUi(val items: List<PollenItemUi>)

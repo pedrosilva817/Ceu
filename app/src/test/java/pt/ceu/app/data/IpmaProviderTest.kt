@@ -36,6 +36,9 @@ class IpmaProviderTest {
             openMeteoModels = models
             return TestResources.json.decodeFromString(OpenMeteoResponse.serializer(), TestResources.read("openmeteo_single.json"))
         }
+
+        override suspend fun currentByModel(latitude: Double, longitude: Double, models: String, current: String, timezone: String) =
+            kotlinx.serialization.json.JsonObject(emptyMap())
     }
 
     private val airApi = object : AirQualityApi {
@@ -45,6 +48,13 @@ class IpmaProviderTest {
     }
 
     private val provider = IpmaProvider(ipmaApi, IpmaMapper(), openMeteoApi, OpenMeteoMapper(), airApi)
+
+    @Test
+    fun `another forecast chosen in Settings comes from Open-Meteo with that model`() = runTest {
+        val f = provider.getForecast(41.38, -8.76, provider.model("ecmwf_ifs025"))
+        assertEquals("ecmwf_ifs025", openMeteoModels)
+        assertEquals(pt.ceu.app.domain.model.ForecastSource.OPEN_METEO, f.source)
+    }
 
     @Test
     fun `places in Portugal use IPMA`() = runTest {

@@ -1,5 +1,7 @@
 package pt.ceu.app.domain.provider
 
+import pt.ceu.app.data.prefs.DisplayStore
+
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -22,8 +24,12 @@ class ProviderRegistry @Inject constructor(
 
     fun model(source: ForecastSource, modelId: String?): WeatherModel = provider(source).model(modelId)
 
-    /** The app's single forecast. */
-    val forecastModel: WeatherModel get() = provider(ForecastSource.IPMA).defaultModel
+    /** The forecast chosen in Settings (IPMA unless the user picked another model). */
+    val forecastModel: WeatherModel get() = provider(ForecastSource.IPMA).model(DisplayStore.forecastModel.value)
+
+    val forecastModelFlow: Flow<WeatherModel> get() = DisplayStore.forecastModel.map { provider(ForecastSource.IPMA).model(it) }
+
+    val forecastModels: List<WeatherModel> get() = provider(ForecastSource.IPMA).models
 
     /** Sources with their models and whether they are ready to use. */
     fun availability(): Flow<List<SourceAvailability>> =

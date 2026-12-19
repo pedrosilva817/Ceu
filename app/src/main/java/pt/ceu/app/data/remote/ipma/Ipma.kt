@@ -1,5 +1,6 @@
 package pt.ceu.app.data.remote.ipma
 
+import pt.ceu.app.domain.model.ModelCatalog
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
@@ -246,15 +247,24 @@ class IpmaProvider @Inject constructor(
     override val source = ForecastSource.IPMA
 
     // A getter, so names follow the interface language.
-    override val models get() = listOf(
-        WeatherModel(source, IpmaMapper.MODEL_ID, "IPMA", tr("Portugal: IPMA. Fora de Portugal: Open-Meteo", "Portugal: IPMA. Outside Portugal: Open-Meteo")),
-    )
+    // IPMA first (the default), then the other centres the user can pick in Settings.
+    override val models get() = ModelCatalog.entries.map { e ->
+        if (e.id == IpmaMapper.MODEL_ID) {
+            WeatherModel(source, IpmaMapper.MODEL_ID, "IPMA", tr("Portugal: IPMA. Fora de Portugal: Open-Meteo", "Portugal: IPMA. Outside Portugal: Open-Meteo"))
+        } else {
+            WeatherModel(source, e.id, e.name, e.about)
+        }
+    }
 
     private val mutex = Mutex()
     private var locations: List<IpmaLocation>? = null
 
     override suspend fun getForecast(lat: Double, lon: Double, model: WeatherModel, timeZone: ZoneId?): Forecast {
-        val forecast = weather(lat, lon)
+        val forecast = if (model.id == IpmaMapper.MODEL_ID) {
+            weather(lat, lon)
+        } else {
+            safeApiCall { openMeteoMapper.map(openMeteo.forecast(lat, lon, model.id), model.id, Instant.now()) }
+        }
         // Air quality is extra: if it fails, the forecast still shows.
         val air = suspendRunCatching { AirQualityMapper.map(airQualityApi.airQuality(lat, lon), forecast.fetchedAt) }.getOrNull()
         return forecast.copy(airQuality = air)

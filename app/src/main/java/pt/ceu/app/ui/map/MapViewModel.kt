@@ -55,7 +55,7 @@ class MapViewModel @Inject constructor(
         combine(locationRepo.locations, session.activeModel, settings.preferences) { l, m, p -> Triple(l, m, p) }
             .flatMapLatest { (locations, model, prefs) ->
                 if (locations.isEmpty()) return@flatMapLatest flowOf(MapUiState())
-                val fmt = UnitFormatter(prefs.temperatureUnit, prefs.windSpeedUnit)
+                val fmt = UnitFormatter.from(prefs)
                 combine(locations.map { loc -> forecastRepo.observeCached(loc, model).map { loc to it } }) { pairs ->
                     val markers = pairs.map { (loc, f) ->
                         MapMarkerUi(

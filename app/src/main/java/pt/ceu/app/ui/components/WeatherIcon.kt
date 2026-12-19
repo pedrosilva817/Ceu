@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import pt.ceu.app.data.prefs.DisplayStore
+import pt.ceu.app.data.prefs.IconSet
 import pt.ceu.app.data.prefs.PerformanceStore
 import pt.ceu.app.domain.model.WeatherCondition
 
@@ -47,6 +49,7 @@ fun WeatherIcon(
     modifier: Modifier = Modifier,
     size: Dp = 28.dp,
     contentDescription: String? = null,
+    set: IconSet = DisplayStore.iconSet,
 ) {
     val semantics = if (contentDescription != null) {
         Modifier.semantics { this.contentDescription = contentDescription }
@@ -54,7 +57,7 @@ fun WeatherIcon(
         Modifier
     }
     if (PerformanceStore.liteMode) {
-        Canvas(modifier.size(size).then(semantics)) { drawWeatherIcon(condition, isDay) }
+        Canvas(modifier.size(size).then(semantics)) { drawWeatherIcon(condition, isDay, set = set) }
         return
     }
     val clock = rememberInfiniteTransition(label = "icon")
@@ -65,24 +68,52 @@ fun WeatherIcon(
         animationSpec = infiniteRepeatable(tween(4000, easing = LinearEasing), RepeatMode.Restart),
         label = "phase",
     )
-    Canvas(modifier.size(size).then(semantics)) { drawWeatherIcon(condition, isDay, phase.value) }
+    Canvas(modifier.size(size).then(semantics)) { drawWeatherIcon(condition, isDay, phase.value, set) }
 }
 
-private object IconColors {
-    val Sun = Color(0xFFFFB547)
-    val SunCore = Color(0x33FFB547)
-    val Moon = Color(0xFFE6E3F0)
-    val Cloud = Color(0xFFE4E7EC)
-    val CloudBack = Color(0xFF9AA3B0)
-    val CloudDark = Color(0xFFB3BAC4)
-    val Drop = Color(0xFF5AB4FF)
-    val Bolt = Color(0xFFFFD54A)
-    val Snow = Color(0xFFFFFFFF)
-    val Fog = Color(0xFFC9CED6)
+/** Colours of one icon set; [cloudFill] and [moonFill] are the opacity of the shapes' insides. */
+private class IconPalette(
+    val sun: Color,
+    val sunCore: Color,
+    val moon: Color,
+    val moonFill: Float,
+    val cloud: Color,
+    val cloudBack: Color,
+    val cloudDark: Color,
+    val cloudFill: Float,
+    val drop: Color,
+    val bolt: Color,
+    val snow: Color,
+    val fog: Color,
+)
+
+private val LineColour = IconPalette(
+    sun = Color(0xFFFFB547), sunCore = Color(0x33FFB547), moon = Color(0xFFE6E3F0), moonFill = 0.18f,
+    cloud = Color(0xFFE4E7EC), cloudBack = Color(0xFF9AA3B0), cloudDark = Color(0xFFB3BAC4), cloudFill = 0.10f,
+    drop = Color(0xFF5AB4FF), bolt = Color(0xFFFFD54A), snow = Color.White, fog = Color(0xFFC9CED6),
+)
+
+private val LineWhite = IconPalette(
+    sun = Color.White, sunCore = Color(0x1FFFFFFF), moon = Color.White, moonFill = 0.10f,
+    cloud = Color.White, cloudBack = Color(0xFFAEB4BD), cloudDark = Color(0xFFD5D9DE), cloudFill = 0.06f,
+    drop = Color.White, bolt = Color.White, snow = Color.White, fog = Color(0xFFD5D9DE),
+)
+
+private val Filled = IconPalette(
+    sun = Color(0xFFFFB13B), sunCore = Color(0xFFFFC85C), moon = Color(0xFFDCD6F0), moonFill = 1f,
+    cloud = Color(0xFFEDEFF2), cloudBack = Color(0xFFA3ABB7), cloudDark = Color(0xFF8E96A2), cloudFill = 1f,
+    drop = Color(0xFF4AA8FF), bolt = Color(0xFFFFCF33), snow = Color.White, fog = Color(0xFFC9CED6),
+)
+
+private fun palette(set: IconSet) = when (set) {
+    IconSet.LINE_COLOUR -> LineColour
+    IconSet.LINE_WHITE -> LineWhite
+    IconSet.FILLED -> Filled
 }
 
 /** [t] is the animation phase, 0..1 (0 = still picture, used by the widget). */
-fun DrawScope.drawWeatherIcon(condition: WeatherCondition, isDay: Boolean, t: Float = 0f) {
+fun DrawScope.drawWeatherIcon(condition: WeatherCondition, isDay: Boolean, t: Float = 0f, set: IconSet = DisplayStore.iconSet) {
+    val p = palette(set)
     val s = size.minDimension
     val line = 0.042f * s
     val wave = sin(2 * PI * t).toFloat()
@@ -90,7 +121,7 @@ fun DrawScope.drawWeatherIcon(condition: WeatherCondition, isDay: Boolean, t: Fl
 
     fun celestial(cx: Float, cy: Float, r: Float, behind: Path? = null) {
         val draw: DrawScope.() -> Unit = {
-            if (isDay) drawSun(Offset(cx * s, cy * s), r * s, line, t) else drawMoon(Offset(cx * s, cy * s), r * s, line, wave)
+            if (isDay) drawSun(Offset(cx * s, cy * s), r * s, line, t, p) else drawMoon(Offset(cx * s, cy * s), r * s, line, wave, p)
         }
         if (behind == null) draw() else clipPath(behind, ClipOp.Difference) { draw() }
     }
@@ -100,55 +131,55 @@ fun DrawScope.drawWeatherIcon(condition: WeatherCondition, isDay: Boolean, t: Fl
         WeatherCondition.MOSTLY_CLEAR -> {
             val cloud = cloudPath(0.40f * s + drift, 0.50f * s, 0.56f * s)
             celestial(0.40f, 0.40f, 0.34f, behind = cloud.outset(line * 1.6f))
-            strokeCloud(cloud, IconColors.Cloud, line)
+            strokeCloud(cloud, p.cloud, line, p.cloudFill)
         }
         WeatherCondition.PARTLY_CLOUDY -> {
             val cloud = cloudPath(0.18f * s + drift, 0.38f * s, 0.78f * s)
             celestial(0.36f, 0.34f, 0.30f, behind = cloud.outset(line * 1.6f))
-            strokeCloud(cloud, IconColors.Cloud, line)
+            strokeCloud(cloud, p.cloud, line, p.cloudFill)
         }
         WeatherCondition.CLOUDY -> {
             val front = cloudPath(0.06f * s + drift, 0.38f * s, 0.80f * s)
             val back = cloudPath(0.34f * s - drift * 0.6f, 0.16f * s, 0.60f * s)
-            clipPath(front.outset(line * 1.6f), ClipOp.Difference) { strokeCloud(back, IconColors.CloudBack, line) }
-            strokeCloud(front, IconColors.Cloud, line)
+            clipPath(front.outset(line * 1.6f), ClipOp.Difference) { strokeCloud(back, p.cloudBack, line, p.cloudFill) }
+            strokeCloud(front, p.cloud, line, p.cloudFill)
         }
         WeatherCondition.FOG -> {
-            strokeCloud(cloudPath(0.14f * s, 0.10f * s, 0.72f * s), IconColors.CloudBack, line)
+            strokeCloud(cloudPath(0.14f * s, 0.10f * s, 0.72f * s), p.cloudBack, line, p.cloudFill)
             listOf(0.68f, 0.80f, 0.92f).forEachIndexed { i, y ->
                 val inset = if (i == 1) 0.08f else 0.16f
                 val shift = (if (i % 2 == 0) wave else -wave) * 0.05f
-                drawLine(IconColors.Fog, Offset((inset + shift) * s, y * s), Offset((1f - inset + shift) * s, y * s), line, StrokeCap.Round)
+                drawLine(p.fog, Offset((inset + shift) * s, y * s), Offset((1f - inset + shift) * s, y * s), line, StrokeCap.Round)
             }
         }
         WeatherCondition.DRIZZLE -> {
-            precipCloud(s, IconColors.Cloud, line, drift)
-            falling(listOf(0.34f, 0.52f, 0.70f), t, s) { x, y, a -> drawCircle(IconColors.Drop.copy(alpha = a), 0.032f * s, Offset(x, y)) }
+            precipCloud(s, p.cloud, line, drift, p.cloudFill)
+            falling(listOf(0.34f, 0.52f, 0.70f), t, s) { x, y, a -> drawCircle(p.drop.copy(alpha = a), 0.032f * s, Offset(x, y)) }
         }
         WeatherCondition.LIGHT_RAIN -> {
-            precipCloud(s, IconColors.Cloud, line, drift)
-            falling(listOf(0.40f, 0.62f), t, s) { x, y, a -> streak(x, y, 0.12f * s, line, a) }
+            precipCloud(s, p.cloud, line, drift, p.cloudFill)
+            falling(listOf(0.40f, 0.62f), t, s) { x, y, a -> streak(x, y, 0.12f * s, line, a, p.drop) }
         }
         WeatherCondition.RAIN -> {
-            precipCloud(s, IconColors.Cloud, line, drift)
-            falling(listOf(0.30f, 0.50f, 0.70f), t, s) { x, y, a -> streak(x, y, 0.15f * s, line, a) }
+            precipCloud(s, p.cloud, line, drift, p.cloudFill)
+            falling(listOf(0.30f, 0.50f, 0.70f), t, s) { x, y, a -> streak(x, y, 0.15f * s, line, a, p.drop) }
         }
         WeatherCondition.HEAVY_RAIN -> {
-            precipCloud(s, IconColors.CloudDark, line, drift)
-            falling(listOf(0.24f, 0.41f, 0.58f, 0.75f), t * 1.6f, s) { x, y, a -> streak(x, y, 0.18f * s, line, a) }
+            precipCloud(s, p.cloudDark, line, drift, p.cloudFill)
+            falling(listOf(0.24f, 0.41f, 0.58f, 0.75f), t * 1.6f, s) { x, y, a -> streak(x, y, 0.18f * s, line, a, p.drop) }
         }
         WeatherCondition.SLEET -> {
-            precipCloud(s, IconColors.Cloud, line, drift)
-            falling(listOf(0.36f), t, s) { x, y, a -> streak(x, y, 0.13f * s, line, a) }
-            falling(listOf(0.66f), t + 0.5f, s) { x, y, a -> flake(x + wave * 0.02f * s, y, 0.06f * s, a) }
+            precipCloud(s, p.cloud, line, drift, p.cloudFill)
+            falling(listOf(0.36f), t, s) { x, y, a -> streak(x, y, 0.13f * s, line, a, p.drop) }
+            falling(listOf(0.66f), t + 0.5f, s) { x, y, a -> flake(x + wave * 0.02f * s, y, 0.06f * s, a, p.snow) }
         }
         WeatherCondition.SNOW -> {
-            precipCloud(s, IconColors.Cloud, line, drift)
-            falling(listOf(0.30f, 0.52f, 0.72f), t * 0.6f, s) { x, y, a -> flake(x + wave * 0.03f * s, y, 0.065f * s, a) }
+            precipCloud(s, p.cloud, line, drift, p.cloudFill)
+            falling(listOf(0.30f, 0.52f, 0.72f), t * 0.6f, s) { x, y, a -> flake(x + wave * 0.03f * s, y, 0.065f * s, a, p.snow) }
         }
         WeatherCondition.THUNDERSTORM -> {
-            precipCloud(s, IconColors.CloudDark, line, drift)
-            falling(listOf(0.26f, 0.80f), t, s) { x, y, a -> streak(x, y, 0.13f * s, line, a) }
+            precipCloud(s, p.cloudDark, line, drift, p.cloudFill)
+            falling(listOf(0.26f, 0.80f), t, s) { x, y, a -> streak(x, y, 0.13f * s, line, a, p.drop) }
             // Two quick flickers per loop.
             val flash = if (t == 0f || t in 0.10f..0.16f || t in 0.22f..0.26f || t > 0.5f) 1f else 0.35f
             val bolt = Path().apply {
@@ -161,14 +192,14 @@ fun DrawScope.drawWeatherIcon(condition: WeatherCondition, isDay: Boolean, t: Fl
                 lineTo(0.63f * s, 0.54f * s)
                 close()
             }
-            drawPath(bolt, IconColors.Bolt.copy(alpha = flash))
+            drawPath(bolt, p.bolt.copy(alpha = flash))
         }
     }
 }
 
-private fun DrawScope.drawSun(center: Offset, radius: Float, line: Float, t: Float) {
-    drawCircle(IconColors.SunCore, radius * 0.42f, center)
-    drawCircle(IconColors.Sun, radius * 0.42f, center, style = Stroke(line))
+private fun DrawScope.drawSun(center: Offset, radius: Float, line: Float, t: Float, p: IconPalette) {
+    drawCircle(p.sunCore, radius * 0.42f, center)
+    drawCircle(p.sun, radius * 0.42f, center, style = Stroke(line))
     val pulse = 1f + 0.06f * sin(4 * PI * t).toFloat()
     rotate(degrees = t * 45f, pivot = center) {
         repeat(8) { i ->
@@ -176,7 +207,7 @@ private fun DrawScope.drawSun(center: Offset, radius: Float, line: Float, t: Flo
             val dx = cos(a).toFloat()
             val dy = sin(a).toFloat()
             drawLine(
-                color = IconColors.Sun,
+                color = p.sun,
                 start = Offset(center.x + dx * radius * 0.64f, center.y + dy * radius * 0.64f),
                 end = Offset(center.x + dx * radius * 0.92f * pulse, center.y + dy * radius * 0.92f * pulse),
                 strokeWidth = line,
@@ -186,14 +217,14 @@ private fun DrawScope.drawSun(center: Offset, radius: Float, line: Float, t: Flo
     }
 }
 
-private fun DrawScope.drawMoon(center: Offset, radius: Float, line: Float, wave: Float) {
+private fun DrawScope.drawMoon(center: Offset, radius: Float, line: Float, wave: Float, p: IconPalette) {
     val r = radius * 0.70f
     val disc = Path().apply { addOval(Rect(center, r)) }
     val bite = Path().apply { addOval(Rect(Offset(center.x + r * 0.55f, center.y - r * 0.35f), r * 0.82f)) }
     val crescent = Path.combine(PathOperation.Difference, disc, bite)
     rotate(degrees = wave * 6f, pivot = center) {
-        drawPath(crescent, IconColors.Moon.copy(alpha = 0.18f))
-        drawPath(crescent, IconColors.Moon, style = Stroke(line, join = StrokeJoin.Round))
+        drawPath(crescent, p.moon.copy(alpha = p.moonFill))
+        drawPath(crescent, p.moon, style = Stroke(line, join = StrokeJoin.Round))
     }
 }
 
@@ -221,13 +252,13 @@ private fun Path.outset(by: Float): Path {
     return out
 }
 
-private fun DrawScope.strokeCloud(path: Path, color: Color, line: Float) {
-    drawPath(path, color.copy(alpha = 0.10f))
+private fun DrawScope.strokeCloud(path: Path, color: Color, line: Float, fill: Float) {
+    drawPath(path, color.copy(alpha = fill))
     drawPath(path, color, style = Stroke(line, join = StrokeJoin.Round))
 }
 
-private fun DrawScope.precipCloud(s: Float, color: Color, line: Float, drift: Float) =
-    strokeCloud(cloudPath(0.10f * s + drift * 0.5f, 0.04f * s, 0.80f * s), color, line)
+private fun DrawScope.precipCloud(s: Float, color: Color, line: Float, drift: Float, fill: Float) =
+    strokeCloud(cloudPath(0.10f * s + drift * 0.5f, 0.04f * s, 0.80f * s), color, line, fill)
 
 /**
  * Drops falling under the cloud, from 0.62 to 0.98 of the side, fading near the bottom.
@@ -242,12 +273,12 @@ private inline fun DrawScope.falling(xs: List<Float>, t: Float, s: Float, draw: 
     }
 }
 
-private fun DrawScope.streak(x: Float, y: Float, length: Float, line: Float, alpha: Float) {
-    drawLine(IconColors.Drop.copy(alpha = alpha), Offset(x, y), Offset(x - length * 0.35f, y + length), line, StrokeCap.Round)
+private fun DrawScope.streak(x: Float, y: Float, length: Float, line: Float, alpha: Float, color: Color) {
+    drawLine(color.copy(alpha = alpha), Offset(x, y), Offset(x - length * 0.35f, y + length), line, StrokeCap.Round)
 }
 
-private fun DrawScope.flake(x: Float, y: Float, r: Float, alpha: Float) {
-    val c = IconColors.Snow.copy(alpha = alpha)
+private fun DrawScope.flake(x: Float, y: Float, r: Float, alpha: Float, color: Color) {
+    val c = color.copy(alpha = alpha)
     repeat(3) { i ->
         val a = i * PI / 3
         val dx = (cos(a) * r).toFloat()

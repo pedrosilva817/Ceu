@@ -8,6 +8,9 @@ import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.ExistingWorkPolicy
+import pt.ceu.app.data.prefs.DisplayStore
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
@@ -67,10 +70,20 @@ class ForecastSyncWorker @AssistedInject constructor(
 
     companion object {
         private const val UNIQUE_NAME = "forecast-sync"
+        private const val NOW_NAME = "forecast-sync-now"
 
-        /** Every 2 h (the system may defer it), only with network. */
+        /** A one-off refresh of every location, now (from Settings > Troubleshooting). */
+        fun runNow(context: Context) {
+            val request = OneTimeWorkRequestBuilder<ForecastSyncWorker>()
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(NOW_NAME, ExistingWorkPolicy.REPLACE, request)
+        }
+
+        /** At the interval chosen in Settings (the system may defer it), only with network. */
         fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<ForecastSyncWorker>(2, TimeUnit.HOURS, 30, TimeUnit.MINUTES)
+            val minutes = DisplayStore.refreshMinutes.toLong().coerceAtLeast(15)
+            val request = PeriodicWorkRequestBuilder<ForecastSyncWorker>(minutes, TimeUnit.MINUTES, (minutes / 4).coerceAtLeast(5), TimeUnit.MINUTES)
                 .setConstraints(
                     Constraints.Builder()
                         .setRequiredNetworkType(NetworkType.CONNECTED)

@@ -1,5 +1,7 @@
 package pt.ceu.app.ui.main
 
+import pt.ceu.app.data.prefs.DisplayStore
+import pt.ceu.app.data.prefs.HomeSection
 import androidx.compose.ui.graphics.Brush
 import pt.ceu.app.domain.i18n.tr
 import android.Manifest
@@ -198,7 +200,7 @@ fun MainContent(
 private fun LocationPage(page: LocationPageUi, onRefresh: () -> Unit) {
     val listState = rememberLazyListState()
     val density = LocalDensity.current
-    val headerPx = with(density) { HeaderHeight.toPx() }
+    val headerPx = with(density) { (if (DisplayStore.skyShown) HeaderHeight else HeaderHeight - SkyPanelHeight).toPx() }
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val topBarBottomPx = with(density) { (topInset + ChipAreaHeight).toPx() }
@@ -250,15 +252,20 @@ private fun LocationPage(page: LocationPageUi, onRefresh: () -> Unit) {
                     item(key = "status") { PageStatus(page, onRefresh) }
                 } else {
                     page.error?.let { error -> item(key = "error") { ErrorBanner(error, onRefresh) } }
-                    item(key = "hourly") { HourlyCard(forecast.hourlySummary, forecast.hourly) }
-                    if (forecast.daily.isNotEmpty()) {
-                        item(key = "daily") { DailyCard(forecast.daily, onDayClick = { selectedDay = it }) }
+                    // In the order chosen in Settings > Manage sections, without the hidden ones.
+                    DisplayStore.sections.filter { it !in DisplayStore.hiddenSections }.forEach { section ->
+                        when (section) {
+                            HomeSection.HOURLY -> item(key = "hourly") { HourlyCard(forecast.hourlySummary, forecast.hourly) }
+                            HomeSection.DAILY -> if (forecast.daily.isNotEmpty()) {
+                                item(key = "daily") { DailyCard(forecast.daily, onDayClick = { selectedDay = it }) }
+                            }
+                            HomeSection.RAIN_CHART -> forecast.rainChart?.let { chart -> item(key = "rain_chart") { RainChartCard(chart) } }
+                            HomeSection.DETAILS -> item(key = "details") { DetailsGrid(forecast.details) }
+                            HomeSection.SUN_MOON -> forecast.sunMoon?.let { s -> item(key = "sun_moon") { SunMoonCard(s) } }
+                            HomeSection.AIR_QUALITY -> forecast.airQuality?.let { a -> item(key = "air") { AirQualityCard(a) } }
+                            HomeSection.POLLEN -> forecast.pollen?.let { p -> item(key = "pollen") { PollenCard(p) } }
+                        }
                     }
-                    forecast.rainChart?.let { chart -> item(key = "rain_chart") { RainChartCard(chart) } }
-                    item(key = "details") { DetailsGrid(forecast.details) }
-                    forecast.sunMoon?.let { s -> item(key = "sun_moon") { SunMoonCard(s) } }
-                    forecast.airQuality?.let { a -> item(key = "air") { AirQualityCard(a) } }
-                    forecast.pollen?.let { p -> item(key = "pollen") { PollenCard(p) } }
                     item(key = "footer") {
                         Text(
                             "${forecast.sourceLabel}\n${forecast.updatedLabel}",
@@ -295,15 +302,17 @@ private fun LocationHeader(page: LocationPageUi, modifier: Modifier = Modifier) 
             .fillMaxWidth()
             .semantics(mergeDescendants = true) { heading() },
     ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(SkyPanelHeight)
-                .clip(RoundedCornerShape(18.dp)),
-        ) {
-            SkyBackground(f?.sky?.kind ?: SkyKind.CLOUDY_NIGHT)
+        if (DisplayStore.skyShown) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(SkyPanelHeight)
+                    .clip(RoundedCornerShape(18.dp)),
+            ) {
+                SkyBackground(f?.sky?.kind ?: SkyKind.CLOUDY_NIGHT, animated = DisplayStore.skyAnimated)
+            }
+            Spacer(Modifier.height(14.dp))
         }
-        Spacer(Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.Bottom) {
             Text(f?.header?.temperature ?: "--°", style = HeroTemp)
             f?.header?.highLowShort?.takeIf { it.isNotEmpty() }?.let {
