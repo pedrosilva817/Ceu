@@ -267,9 +267,17 @@ class ForecastUiMapper(
                     if (chance != null) append(tr(", $chance de probabilidade de precipitação", ", $chance chance of precipitation"))
                 },
                 detail = dayDetail(forecast, d, today),
+                windSpeed = (d.windSpeedMaxKmh ?: windiest(forecast, d)?.windSpeedKmh)?.let(fmt::windNumber),
+                windDirectionDeg = windiest(forecast, d)?.windDirectionDeg?.toFloat(),
             )
         }
     }
+
+    /** The day's windiest hour (for the arrow under each day). */
+    private fun windiest(forecast: Forecast, d: DailyForecast): HourlyForecast? =
+        forecast.hourly
+            .filter { it.time.atZone(forecast.timeZone).toLocalDate() == d.date && it.windSpeedKmh != null }
+            .maxByOrNull { it.windSpeedKmh!! }
 
     private fun dayDetail(forecast: Forecast, d: DailyForecast, today: LocalDate): DayDetailUi {
         val zone = forecast.timeZone

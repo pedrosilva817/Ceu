@@ -135,6 +135,10 @@ data class DailyRowUi(
     val contentDescription: String,
     /** Detail shown when the day is tapped. */
     val detail: DayDetailUi,
+    /** Strongest wind of the day, "19" (in the chosen unit). */
+    val windSpeed: String? = null,
+    /** Where that wind comes from, for the arrow. */
+    val windDirectionDeg: Float? = null,
 )
 
 /** Sheet with the hour-by-hour forecast of one day. */

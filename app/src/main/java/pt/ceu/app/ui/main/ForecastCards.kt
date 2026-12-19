@@ -1,5 +1,13 @@
 package pt.ceu.app.ui.main
 
+import pt.ceu.app.ui.components.temperatureColor
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.foundation.Canvas
 import pt.ceu.app.domain.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,7 +39,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.ui.draw.rotate
-import pt.ceu.app.ui.components.VerticalTemperatureBar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Schedule
@@ -138,6 +145,9 @@ private fun HourCell(item: HourlyItemUi.Hour) {
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .width(54.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (item.label == tr("Agora", "Now")) Color.White.copy(alpha = 0.10f) else Color.Transparent)
+            .padding(vertical = 6.dp)
             .clearAndSetSemantics { contentDescription = item.contentDescription },
     ) {
         Text(item.temperature, style = MaterialTheme.typography.titleMedium, color = TextColors.Primary)
@@ -152,6 +162,7 @@ private fun HourCell(item: HourlyItemUi.Hour) {
         Box(Modifier.height(30.dp), contentAlignment = Alignment.TopCenter) {
             if (item.windSpeed != null) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(item.windSpeed, style = MaterialTheme.typography.labelSmall, color = TextColors.Secondary)
                     item.windDirectionDeg?.let { from ->
                         // The arrow points where the wind blows to.
                         Icon(
@@ -161,7 +172,6 @@ private fun HourCell(item: HourlyItemUi.Hour) {
                             modifier = Modifier.size(12.dp).rotate(from + 180f),
                         )
                     }
-                    Text(item.windSpeed, style = MaterialTheme.typography.labelSmall, color = TextColors.Secondary)
                 }
             }
         }
@@ -217,13 +227,16 @@ fun DailyCard(rows: List<DailyRowUi>, onDayClick: (Int) -> Unit, modifier: Modif
     }
 }
 
-/** One day: name, icon, chance of rain, and a vertical bar from the low to the high. */
+/** One day: the bar sits at its real height on the week's scale, high above, low below. */
 @Composable
 private fun DayColumn(row: DailyRowUi, onSelect: () -> Unit) {
+    val measurer = rememberTextMeasurer()
+    val maxStyle = MaterialTheme.typography.titleSmall.copy(color = TextColors.Primary)
+    val minStyle = MaterialTheme.typography.titleSmall.copy(color = TextColors.Secondary)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .width(56.dp)
+            .width(52.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClickLabel = tr("Ver hora a hora", "View hourly"), role = Role.Button, onClick = onSelect)
             .clearAndSetSemantics {
@@ -233,20 +246,45 @@ private fun DayColumn(row: DailyRowUi, onSelect: () -> Unit) {
             }
             .padding(vertical = 6.dp),
     ) {
-        Text(row.dayLabel, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = TextColors.Primary)
+        Canvas(Modifier.fillMaxWidth().height(170.dp)) {
+            val maxText = measurer.measure(row.max, maxStyle)
+            val minText = measurer.measure(row.min, minStyle)
+            val top = maxText.size.height + 4.dp.toPx()
+            val bottom = size.height - minText.size.height - 4.dp.toPx()
+            val span = bottom - top
+            val barW = 6.dp.toPx()
+            val y1 = bottom - row.rangeEnd * span
+            val y0 = maxOf(bottom - row.rangeStart * span, y1 + barW)
+            val x = size.width / 2
+            drawRoundRect(
+                Brush.verticalGradient(listOf(temperatureColor(row.maxC), temperatureColor(row.minC)), startY = y1, endY = y0),
+                topLeft = Offset(x - barW / 2, y1),
+                size = Size(barW, y0 - y1),
+                cornerRadius = CornerRadius(barW / 2),
+            )
+            row.currentMarker?.let { m ->
+                val cy = (bottom - m * span).coerceIn(y1, y0)
+                drawCircle(Color.Black.copy(alpha = 0.45f), barW * 0.95f, Offset(x, cy))
+                drawCircle(Color.White, barW * 0.7f, Offset(x, cy))
+            }
+            drawText(maxText, topLeft = Offset(x - maxText.size.width / 2f, y1 - maxText.size.height - 3.dp.toPx()))
+            drawText(minText, topLeft = Offset(x - minText.size.width / 2f, y0 + 3.dp.toPx()))
+        }
         Spacer(Modifier.height(6.dp))
-        WeatherIcon(row.condition, isDay = true, size = 28.dp)
         Text(row.precipitationChance ?: " ", style = MaterialTheme.typography.labelSmall, color = PrecipitationBlue)
+        Spacer(Modifier.height(4.dp))
+        WeatherIcon(row.condition, isDay = true, size = 28.dp)
         Spacer(Modifier.height(6.dp))
-        Text(row.max, style = MaterialTheme.typography.titleSmall, color = TextColors.Primary)
-        VerticalTemperatureBar(
-            rangeStart = row.rangeStart,
-            rangeEnd = row.rangeEnd,
-            minC = row.minC,
-            maxC = row.maxC,
-            currentMarker = row.currentMarker,
-            modifier = Modifier.padding(vertical = 4.dp).width(8.dp).height(96.dp),
-        )
-        Text(row.min, style = MaterialTheme.typography.titleSmall, color = TextColors.Tertiary)
+        Box(Modifier.height(30.dp), contentAlignment = Alignment.TopCenter) {
+            if (row.windSpeed != null) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(row.windSpeed, style = MaterialTheme.typography.labelSmall, color = TextColors.Secondary)
+                    row.windDirectionDeg?.let { from ->
+                        Icon(Icons.Filled.Navigation, contentDescription = null, tint = TextColors.Secondary, modifier = Modifier.size(12.dp).rotate(from + 180f))
+                    }
+                }
+            }
+        }
+        Text(row.dayLabel, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = TextColors.Primary)
     }
 }
