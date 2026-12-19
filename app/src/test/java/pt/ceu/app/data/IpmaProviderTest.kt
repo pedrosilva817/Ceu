@@ -20,6 +20,7 @@ import pt.ceu.app.domain.model.ForecastSource
 class IpmaProviderTest {
 
     private var openMeteoModels: String? = null
+    private val calledModels = mutableListOf<String>()
 
     private val ipmaApi = object : IpmaApi {
         override suspend fun locations() = listOf(IpmaLocation(1131300, "Póvoa de Varzim", "41.3800", "-8.7600"))
@@ -34,7 +35,11 @@ class IpmaProviderTest {
             precipitationUnit: String, temperatureUnit: String,
         ): OpenMeteoResponse {
             openMeteoModels = models
-            return TestResources.json.decodeFromString(OpenMeteoResponse.serializer(), TestResources.read("openmeteo_single.json"))
+            calledModels += models
+            // Moved 28 days later so its days line up with the IPMA sample (18 and 19 December).
+            val text = TestResources.read("openmeteo_single.json")
+                .replace("1795132800", "1797552000").replace("1795219200", "1797638400")
+            return TestResources.json.decodeFromString(OpenMeteoResponse.serializer(), text)
         }
 
         override suspend fun currentByModel(latitude: Double, longitude: Double, models: String, current: String, timezone: String) =
@@ -60,8 +65,21 @@ class IpmaProviderTest {
     fun `places in Portugal use IPMA`() = runTest {
         val f = provider.getForecast(41.36, -8.74, provider.defaultModel) // Vila do Conde, 2.5 km away
         assertEquals(ForecastSource.IPMA, f.source)
-        assertEquals(null, openMeteoModels)
         assertEquals(null, f.airQuality) // air quality failed, the forecast still came
+    }
+
+    @Test
+    fun `IPMA days get rain amounts and gusts from Open-Meteo, the rest stays IPMA's`() = runTest {
+        val f = provider.getForecast(41.36, -8.74, provider.defaultModel)
+        assertEquals(setOf("meteofrance_arome_france", "ecmwf_ifs025"), calledModels.toSet())
+        // Open-Meteo's sample covers 18 (3.2 mm, gusts 41) and 19 December (0 mm, gusts 28).
+        val expected = mapOf(18 to (3.2 to 41.0), 19 to (0.0 to 28.0))
+        f.daily.filter { it.date.monthValue == 12 && it.date.dayOfMonth in expected }.forEach { d ->
+            val (mm, gust) = expected.getValue(d.date.dayOfMonth)
+            assertEquals(mm, d.precipitationSumMm!!, 0.01)
+            assertEquals(gust, d.windGustMaxKmh!!, 1.0)
+        }
+        assertEquals(null, f.daily.last().precipitationSumMm) // no Open-Meteo day to take it from
     }
 
     @Test

@@ -324,6 +324,7 @@ class ForecastUiMapper(
                     ?: ((d.windClass ?: 0) >= 3),
                 precipitationUnit = fmt.precipitation(0.0).substringAfterLast(' '),
                 windUnit = fmt.windUnitLabel,
+                amountSource = "AROME · ECMWF".takeIf { forecast.source == ForecastSource.IPMA && (d.precipitationSumMm != null || d.windGustMaxKmh != null) },
             )
         }
     }

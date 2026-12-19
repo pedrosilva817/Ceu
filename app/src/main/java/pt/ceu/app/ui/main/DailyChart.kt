@@ -67,6 +67,7 @@ fun DailyCard(rows: List<DailyRowUi>, onDayClick: (Int) -> Unit, modifier: Modif
     val amounts = rows.any { it.precipitationMm != null }
     val gusts = rows.any { it.windIsGust }
     val first = rows.first()
+    val from = rows.firstNotNullOfOrNull { it.amountSource }?.let { " · $it" }.orEmpty()
     GlassCard(title = tr("Previsão a ${rows.size} dias", "${rows.size}-day forecast"), icon = Icons.Outlined.CalendarMonth, modifier = modifier) {
         Box(Modifier.horizontalScroll(rememberScrollState())) {
             Box(Modifier.width(ColumnWidth * rows.size)) {
@@ -155,13 +156,13 @@ fun DailyCard(rows: List<DailyRowUi>, onDayClick: (Int) -> Unit, modifier: Modif
             LegendItem({ LineSwatch(MinColour) }, tr("Mínima", "Low"))
             LegendItem(
                 { Canvas(Modifier.size(10.dp)) { drawRoundRect(HeavyBar, cornerRadius = CornerRadius(2.dp.toPx())) } },
-                if (amounts) tr("Precipitação (${first.precipitationUnit})", "Precipitation (${first.precipitationUnit})")
+                if (amounts) tr("Precipitação (${first.precipitationUnit})$from", "Precipitation (${first.precipitationUnit})$from")
                 else tr("Intensidade da precipitação", "Precipitation intensity"),
             )
             LegendItem({ Icon(Icons.Outlined.WaterDrop, null, tint = MinColour, modifier = Modifier.size(12.dp)) }, tr("Probabilidade de precipitação", "Chance of precipitation"))
             LegendItem(
                 { Icon(Icons.Outlined.Flag, null, tint = TextColors.Secondary, modifier = Modifier.size(12.dp)) },
-                if (gusts) tr("Rajada máxima (${first.windUnit})", "Max gust (${first.windUnit})")
+                if (gusts) tr("Rajada máxima (${first.windUnit})$from", "Max gust (${first.windUnit})$from")
                 else tr("Vento máximo (${first.windUnit})", "Max wind (${first.windUnit})"),
             )
         }
@@ -248,7 +249,7 @@ private fun PrecipitationBars(rows: List<DailyRowUi>, amounts: Boolean, modifier
             val (fraction, label, heavy) = when {
                 amounts -> {
                     val mm = r.precipitationMm ?: 0.0
-                    Triple((mm / scale).toFloat(), r.precipitationAmount ?: "0", mm >= 10)
+                    Triple((mm / scale).toFloat(), r.precipitationAmount ?: "", mm >= 10)
                 }
                 r.precipitationIntensity != null -> {
                     val k = r.precipitationIntensity

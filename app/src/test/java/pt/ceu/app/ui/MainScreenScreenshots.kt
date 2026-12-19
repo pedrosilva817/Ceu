@@ -63,7 +63,14 @@ class MainScreenScreenshots {
             hourly = (0 until 24).map { AqiHour(now.plusSeconds(3600L * it), listOf(28, 30, 32, 34, 36, 31, 27, 24)[it % 8]) },
             pollen = Pollen(trees = 0.0, grasses = 3.0, weeds = 0.0),
         )
-        val forecast = IpmaMapper().map(entries, 41.38, -8.76, zone, now).copy(airQuality = air)
+        val ipma = IpmaMapper().map(entries, 41.38, -8.76, zone, now)
+        // What Open-Meteo adds to IPMA's days: amounts and gusts.
+        val mm = listOf(6.4, 9.8, 3.1, 1.2, 0.3, 0.0, 0.0, 0.1, 0.7, 2.4)
+        val gust = listOf(48.0, 62.0, 51.0, 37.0, 30.0, 18.0, 16.0, 22.0, 27.0, 33.0)
+        val forecast = ipma.copy(
+            airQuality = air,
+            daily = ipma.daily.mapIndexed { i, d -> d.copy(precipitationSumMm = mm[i % mm.size], windGustMaxKmh = gust[i % gust.size]) },
+        )
         val location = SavedLocation(1, "Póvoa de Varzim", "Porto", "Portugal", 41.38, -8.76, zone, false, 0)
         val ui = ForecastUiMapper(UnitFormatter(), now).map(location, forecast, "Previsão do IPMA")
         return MainUiState(

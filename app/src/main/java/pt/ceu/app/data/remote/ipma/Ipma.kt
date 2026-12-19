@@ -14,6 +14,8 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
@@ -283,8 +285,39 @@ class IpmaProvider @Inject constructor(
             }
             // The Azores have their own time zone; mainland Portugal and Madeira follow Lisbon time.
             val zone = if (nearest.regionId == 3) ZoneId.of("Atlantic/Azores") else ZoneId.of("Europe/Lisbon")
-            mapper.map(api.aggregate(nearest.locationId), lat, lon, zone, Instant.now())
+            val ipma = mapper.map(api.aggregate(nearest.locationId), lat, lon, zone, Instant.now())
+            withAmounts(ipma, lat, lon)
         }
+
+    /**
+     * IPMA gives no precipitation amounts (mm) nor gusts: take those two from Open-Meteo for the
+     * same days — Météo-France's AROME (1.3–2.5 km) for today and tomorrow, ECMWF for the rest
+     * and wherever AROME does not reach (Madeira, the Azores, the far south). Everything else
+     * stays IPMA's. If Open-Meteo fails, the IPMA forecast shows alone.
+     */
+    private suspend fun withAmounts(ipma: Forecast, lat: Double, lon: Double): Forecast = coroutineScope {
+        fun fetch(model: String, days: Int) = async {
+            suspendRunCatching {
+                openMeteoMapper.map(openMeteo.forecast(lat, lon, model, forecastDays = days), model, Instant.now()).daily.associateBy { it.date }
+            }.getOrNull().orEmpty()
+        }
+        val aromeCall = fetch(AROME_MODEL, 2)
+        val ecmwfCall = fetch(ECMWF_MODEL, 10)
+        val arome = aromeCall.await()
+        val ecmwf = ecmwfCall.await()
+        val firstDay = ipma.daily.firstOrNull()?.date
+        ipma.copy(
+            daily = ipma.daily.map { d ->
+                val near = firstDay != null && d.date <= firstDay.plusDays(1)
+                val a = arome[d.date]?.takeIf { near }
+                val e = ecmwf[d.date]
+                d.copy(
+                    precipitationSumMm = d.precipitationSumMm ?: a?.precipitationSumMm ?: e?.precipitationSumMm,
+                    windGustMaxKmh = d.windGustMaxKmh ?: a?.windGustMaxKmh ?: e?.windGustMaxKmh,
+                )
+            },
+        )
+    }
 
     private suspend fun locations(): List<IpmaLocation> = mutex.withLock {
         locations ?: api.locations().also { locations = it }
@@ -296,6 +329,10 @@ class IpmaProvider @Inject constructor(
 
         /** Open-Meteo's automatic choice of the best models for the place. */
         const val OPEN_METEO_MODEL = "best_match"
+
+        /** Where IPMA's days get their amounts and gusts from (see withAmounts). */
+        const val AROME_MODEL = "meteofrance_arome_france"
+        const val ECMWF_MODEL = "ecmwf_ifs025"
 
         internal fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
             val r = 6371.0

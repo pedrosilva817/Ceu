@@ -159,6 +159,8 @@ data class DailyRowUi(
     val windStrong: Boolean = false,
     val precipitationUnit: String = "mm",
     val windUnit: String = "km/h",
+    /** Where amounts and gusts come from when it is not the forecast's own source (IPMA → "Open-Meteo"). */
+    val amountSource: String? = null,
 )
 
 /** Sheet with the hour-by-hour forecast of one day. */
