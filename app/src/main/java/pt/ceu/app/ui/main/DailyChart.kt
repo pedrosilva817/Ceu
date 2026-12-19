@@ -162,7 +162,7 @@ fun DailyCard(rows: List<DailyRowUi>, onDayClick: (Int) -> Unit, modifier: Modif
             LegendItem({ Icon(Icons.Outlined.WaterDrop, null, tint = MinColour, modifier = Modifier.size(12.dp)) }, tr("Probabilidade de precipitação", "Chance of precipitation"))
             LegendItem(
                 { Icon(Icons.Outlined.Flag, null, tint = TextColors.Secondary, modifier = Modifier.size(12.dp)) },
-                if (gusts) tr("Rajada máxima (${first.windUnit})$from", "Max gust (${first.windUnit})$from")
+                if (gusts) tr("Rajada máxima (${first.windUnit})", "Max gust (${first.windUnit})")
                 else tr("Vento máximo (${first.windUnit})", "Max wind (${first.windUnit})"),
             )
         }
