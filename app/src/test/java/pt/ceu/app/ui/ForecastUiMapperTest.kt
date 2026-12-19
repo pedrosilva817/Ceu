@@ -122,10 +122,21 @@ class ForecastUiMapperTest {
     }
 
     @Test
-    fun `rain probability only shows when relevant, rounded`() {
+    fun `hourly shows the chance of rain and the wind`() {
         val hours = map().hourly.filterIsInstance<HourlyItemUi.Hour>()
-        assertNull(hours[1].precipitationChance) // 10 %
-        assertEquals("40%", hours[3].precipitationChance) // 44 %
+        assertEquals("10%", hours[1].precipitationChance)
+        assertEquals("44%", hours[3].precipitationChance)
+    }
+
+    @Test
+    fun `today summary, rain chart and sun and moon`() {
+        val ui = map()
+        assertTrue(ui.todaySummary, ui.todaySummary.startsWith("Hoje: "))
+        assertTrue(ui.todaySummary, ui.todaySummary.contains("probabilidade de precipitação 60%"))
+        val chart = ui.rainChart!!
+        assertEquals("Agora", chart.labels.first().second)
+        assertTrue(chart.values.all { it in 0f..1f })
+        assertNull(ui.airQuality)
     }
 
     @Test

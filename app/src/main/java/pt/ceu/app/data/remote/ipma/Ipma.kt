@@ -17,7 +17,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import pt.ceu.app.data.remote.openmeteo.AirQualityApi
+import pt.ceu.app.data.remote.openmeteo.AirQualityMapper
 import pt.ceu.app.data.remote.openmeteo.OpenMeteoApi
+import pt.ceu.app.domain.util.suspendRunCatching
 import pt.ceu.app.data.remote.openmeteo.OpenMeteoMapper
 import pt.ceu.app.data.remote.safeApiCall
 import pt.ceu.app.domain.error.WeatherError
@@ -237,6 +240,7 @@ class IpmaProvider @Inject constructor(
     private val mapper: IpmaMapper,
     private val openMeteo: OpenMeteoApi,
     private val openMeteoMapper: OpenMeteoMapper,
+    private val airQualityApi: AirQualityApi,
 ) : WeatherProvider {
 
     override val source = ForecastSource.IPMA
@@ -249,7 +253,14 @@ class IpmaProvider @Inject constructor(
     private val mutex = Mutex()
     private var locations: List<IpmaLocation>? = null
 
-    override suspend fun getForecast(lat: Double, lon: Double, model: WeatherModel, timeZone: ZoneId?): Forecast =
+    override suspend fun getForecast(lat: Double, lon: Double, model: WeatherModel, timeZone: ZoneId?): Forecast {
+        val forecast = weather(lat, lon)
+        // Air quality is extra: if it fails, the forecast still shows.
+        val air = suspendRunCatching { AirQualityMapper.map(airQualityApi.airQuality(lat, lon), forecast.fetchedAt) }.getOrNull()
+        return forecast.copy(airQuality = air)
+    }
+
+    private suspend fun weather(lat: Double, lon: Double): Forecast =
         safeApiCall {
             val nearest = locations()
                 .minByOrNull { distanceKm(lat, lon, it.latitude.toDouble(), it.longitude.toDouble()) }

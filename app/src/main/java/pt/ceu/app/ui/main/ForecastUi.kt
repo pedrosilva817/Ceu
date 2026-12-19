@@ -16,6 +16,63 @@ data class ForecastUi(
     val sourceLabel: String,
     /** Local time at the location, "14:32". */
     val localTime: String,
+    /** "Hoje: chuva fraca. Máx. 14°, mín. 12°. …" */
+    val todaySummary: String = "",
+    val rainChart: RainChartUi? = null,
+    val sunMoon: SunMoonUi? = null,
+    val airQuality: AirQualityUi? = null,
+    val pollen: PollenUi? = null,
+)
+
+/** Chance of precipitation over the next 24 hours. */
+data class RainChartUi(
+    /** 0..1 per hour. */
+    val values: List<Float>,
+    /** Hour labels with their index in [values]: (0, "Agora"), (6, "16:00")… */
+    val labels: List<Pair<Int, String>>,
+    val contentDescription: String,
+)
+
+data class SunMoonUi(
+    val sunrise: String,
+    val sunset: String,
+    /** Sun's position between sunrise (0) and sunset (1); null at night. */
+    val sunProgress: Float?,
+    /** "9 h 11 min de luz do dia" */
+    val dayLength: String,
+    val moonName: String,
+    /** 0 new … 0.5 full … 1 new, for drawing the moon. */
+    val moonCycle: Float,
+    /** "64 %" */
+    val moonIllumination: String,
+    /** "23/12" */
+    val nextFullMoon: String,
+    val nextNewMoon: String,
+)
+
+data class AirQualityUi(
+    val aqi: Int,
+    /** "Razoável" */
+    val level: String,
+    val advice: String,
+    /** Position on the 0–100 scale (0..1). */
+    val fraction: Float,
+    /** Next hours' index, for the bars. */
+    val bars: List<Int>,
+    val barLabels: List<Pair<Int, String>>,
+    /** "PM2,5: 5 µg/m³ · PM10: 13 µg/m³" */
+    val detail: String?,
+)
+
+data class PollenUi(val items: List<PollenItemUi>)
+
+data class PollenItemUi(
+    /** "Árvores" */
+    val name: String,
+    /** "Nenhum", "Baixo", … */
+    val level: String,
+    /** 0 none … 4 very high. */
+    val index: Int,
 )
 
 data class HeaderUi(
@@ -41,9 +98,13 @@ sealed interface HourlyItemUi {
         val condition: WeatherCondition,
         val isDay: Boolean,
         val temperature: String,
-        /** "40%" when relevant, otherwise null. */
+        /** "40%" (whenever the source gives a chance), otherwise null. */
         val precipitationChance: String?,
         override val contentDescription: String,
+        /** Where the wind comes from, for the arrow. */
+        val windDirectionDeg: Float? = null,
+        /** "15" (in the chosen unit). */
+        val windSpeed: String? = null,
     ) : HourlyItemUi
 
     data class SunEvent(

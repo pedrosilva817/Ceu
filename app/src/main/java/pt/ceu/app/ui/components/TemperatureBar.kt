@@ -64,3 +64,40 @@ fun TemperatureBar(
         }
     }
 }
+
+/**
+ * Daily column bar: the week's range from bottom (coldest) to top (warmest), the day's range in
+ * colour and, for today, a dot with the current temperature.
+ */
+@Composable
+fun VerticalTemperatureBar(
+    rangeStart: Float,
+    rangeEnd: Float,
+    minC: Double,
+    maxC: Double,
+    currentMarker: Float?,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier) {
+        val w = size.width
+        val radius = CornerRadius(w / 2, w / 2)
+        drawRoundRect(Color.White.copy(alpha = 0.10f), cornerRadius = radius)
+        val bottomY = size.height - rangeStart * size.height
+        val topY = (size.height - rangeEnd * size.height).coerceAtMost(bottomY - w)
+        drawRoundRect(
+            brush = Brush.verticalGradient(
+                listOf(temperatureColor(maxC), temperatureColor((minC + maxC) / 2), temperatureColor(minC)),
+                startY = topY,
+                endY = bottomY,
+            ),
+            topLeft = Offset(0f, topY),
+            size = Size(w, bottomY - topY),
+            cornerRadius = radius,
+        )
+        currentMarker?.let { m ->
+            val center = Offset(w / 2, (size.height - m * size.height).coerceIn(w / 2, size.height - w / 2))
+            drawCircle(Color.Black.copy(alpha = 0.45f), radius = w * 0.8f, center = center)
+            drawCircle(Color.White, radius = w * 0.55f, center = center)
+        }
+    }
+}

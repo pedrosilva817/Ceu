@@ -18,7 +18,7 @@ object SkyColors {
 /** "Frosted glass" cards. */
 object GlassColors {
     val Fill = Color.White.copy(alpha = 0.14f)
-    val FillDim = Color.Black.copy(alpha = 0.18f)
+    val FillDim = Color(0xFF0D121C).copy(alpha = 0.62f)
     val Border = Color.White.copy(alpha = 0.18f)
     val Divider = Color.White.copy(alpha = 0.22f)
 }

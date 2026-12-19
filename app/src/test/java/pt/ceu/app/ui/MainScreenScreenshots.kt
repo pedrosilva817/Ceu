@@ -1,0 +1,81 @@
+package pt.ceu.app.ui
+
+import android.app.Application
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import com.github.takahirom.roborazzi.captureRoboImage
+import java.time.Instant
+import java.time.ZoneId
+import kotlinx.serialization.builtins.ListSerializer
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import pt.ceu.app.TestResources
+import pt.ceu.app.data.remote.ipma.IpmaEntry
+import pt.ceu.app.data.remote.ipma.IpmaMapper
+import pt.ceu.app.domain.model.AirQuality
+import pt.ceu.app.domain.model.AqiHour
+import pt.ceu.app.domain.model.Pollen
+import pt.ceu.app.domain.model.SavedLocation
+import pt.ceu.app.ui.common.UnitFormatter
+import pt.ceu.app.ui.main.ForecastUiMapper
+import pt.ceu.app.ui.main.LocationPageUi
+import pt.ceu.app.ui.main.MainContent
+import pt.ceu.app.ui.main.MainUiState
+import pt.ceu.app.ui.theme.CeuTheme
+
+/**
+ * Pictures of the main screen with the real IPMA forecast for Póvoa de Varzim, written to
+ * app/build/outputs/roborazzi. Only run with -Pscreenshots.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(application = Application::class, sdk = [34])
+class MainScreenScreenshots {
+
+    @get:Rule
+    val rule = createComposeRule()
+
+    @Before
+    fun onlyOnRequest() = assumeTrue(System.getProperty("ceu.screenshots") == "true")
+
+    private fun state(): MainUiState {
+        val zone = ZoneId.of("Europe/Lisbon")
+        val now = Instant.parse("2026-12-18T11:20:00Z")
+        val entries = TestResources.json.decodeFromString(ListSerializer(IpmaEntry.serializer()), TestResources.read("ipma_aggregate.json"))
+        val air = AirQuality(
+            time = now,
+            europeanAqi = 32,
+            pm25 = 5.3,
+            pm10 = 13.2,
+            hourly = (0 until 24).map { AqiHour(now.plusSeconds(3600L * it), listOf(28, 30, 32, 34, 36, 31, 27, 24)[it % 8]) },
+            pollen = Pollen(trees = 0.0, grasses = 3.0, weeds = 0.0),
+        )
+        val forecast = IpmaMapper().map(entries, 41.38, -8.76, zone, now).copy(airQuality = air)
+        val location = SavedLocation(1, "Póvoa de Varzim", "Porto", "Portugal", 41.38, -8.76, zone, false, 0)
+        val ui = ForecastUiMapper(UnitFormatter(), now).map(location, forecast, "Previsão do IPMA")
+        return MainUiState(
+            isLoading = false,
+            pages = listOf(LocationPageUi(1, location.name, false, ui, isRefreshing = false, error = null)),
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun phone() {
+        rule.setContent { CeuTheme { MainContent(state = state()) } }
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/main_phone.png")
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h3000dp-xxhdpi")
+    fun wholePage() {
+        rule.setContent { CeuTheme { MainContent(state = state()) } }
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/main_whole_page.png")
+    }
+}

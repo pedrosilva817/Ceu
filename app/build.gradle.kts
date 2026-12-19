@@ -64,6 +64,11 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.isReturnDefaultValues = true
+        unitTests.all {
+            // Screenshots are only taken on request: ./gradlew testDebugUnitTest -Pscreenshots
+            it.systemProperty("ceu.screenshots", project.hasProperty("screenshots").toString())
+            it.systemProperty("roborazzi.test.record", "true")
+        }
     }
 
     packaging {
@@ -134,6 +139,12 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
     testImplementation(libs.okhttp.mockwebserver)
+    // Screenshots of the main screen (Robolectric + Roborazzi), run with -Pscreenshots
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
 
     // Instrumented tests
     androidTestImplementation(platform(libs.androidx.compose.bom))

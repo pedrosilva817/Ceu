@@ -28,6 +28,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.filled.Navigation
+import androidx.compose.ui.draw.rotate
+import pt.ceu.app.ui.components.VerticalTemperatureBar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Schedule
@@ -45,7 +49,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import pt.ceu.app.ui.components.GlassCard
-import pt.ceu.app.ui.components.TemperatureBar
 import pt.ceu.app.ui.components.WeatherIcon
 import pt.ceu.app.ui.theme.GlassColors
 import pt.ceu.app.ui.theme.PrecipitationBlue
@@ -137,22 +140,37 @@ private fun HourCell(item: HourlyItemUi.Hour) {
             .width(54.dp)
             .clearAndSetSemantics { contentDescription = item.contentDescription },
     ) {
+        Text(item.temperature, style = MaterialTheme.typography.titleMedium, color = TextColors.Primary)
         Text(
-            item.label,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (item.label == tr("Agora", "Now")) FontWeight.SemiBold else FontWeight.Medium,
-            color = TextColors.Primary,
+            item.precipitationChance ?: " ",
+            style = MaterialTheme.typography.labelSmall,
+            color = PrecipitationBlue,
         )
-        Spacer(Modifier.height(8.dp))
-        Box(Modifier.height(46.dp), contentAlignment = Alignment.TopCenter) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                WeatherIcon(item.condition, item.isDay, size = 28.dp)
-                item.precipitationChance?.let {
-                    Text(it, style = MaterialTheme.typography.labelSmall, color = PrecipitationBlue)
+        Spacer(Modifier.height(4.dp))
+        WeatherIcon(item.condition, item.isDay, size = 28.dp)
+        Spacer(Modifier.height(6.dp))
+        Box(Modifier.height(30.dp), contentAlignment = Alignment.TopCenter) {
+            if (item.windSpeed != null) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    item.windDirectionDeg?.let { from ->
+                        // The arrow points where the wind blows to.
+                        Icon(
+                            Icons.Filled.Navigation,
+                            contentDescription = null,
+                            tint = TextColors.Secondary,
+                            modifier = Modifier.size(12.dp).rotate(from + 180f),
+                        )
+                    }
+                    Text(item.windSpeed, style = MaterialTheme.typography.labelSmall, color = TextColors.Secondary)
                 }
             }
         }
-        Text(item.temperature, style = MaterialTheme.typography.titleMedium, color = TextColors.Primary)
+        Text(
+            item.label,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = if (item.label == tr("Agora", "Now")) FontWeight.SemiBold else FontWeight.Normal,
+            color = TextColors.Primary,
+        )
     }
 }
 
@@ -164,9 +182,9 @@ private fun SunEventCell(item: HourlyItemUi.SunEvent) {
             .width(58.dp)
             .clearAndSetSemantics { contentDescription = item.contentDescription },
     ) {
-        Text(item.time, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = TextColors.Primary)
-        Spacer(Modifier.height(8.dp))
-        Box(Modifier.height(46.dp), contentAlignment = Alignment.TopCenter) {
+        Text(item.time, style = MaterialTheme.typography.titleMedium, color = TextColors.Primary)
+        Spacer(Modifier.height(18.dp))
+        Box(Modifier.height(64.dp), contentAlignment = Alignment.TopCenter) {
             Icon(
                 Icons.Outlined.WbTwilight,
                 contentDescription = null,
@@ -186,65 +204,49 @@ private fun SunEventCell(item: HourlyItemUi.SunEvent) {
 @Composable
 fun DailyCard(rows: List<DailyRowUi>, onDayClick: (Int) -> Unit, modifier: Modifier = Modifier) {
     GlassCard(title = tr("Previsão a ${rows.size} dias", "${rows.size}-day forecast"), icon = Icons.Outlined.CalendarMonth, modifier = modifier) {
-        Column {
-            rows.forEachIndexed { index, row ->
-                HorizontalDivider(color = GlassColors.Divider, thickness = 0.5.dp)
-                DailyRow(row, onSelect = { onDayClick(index) })
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            itemsIndexed(rows, key = { _, row -> row.dayLabel + row.contentDescription }) { index, row ->
+                DayColumn(row, onSelect = { onDayClick(index) })
             }
         }
+        Text(
+            tr("Toque num dia para ver hora a hora.", "Tap a day to see it hour by hour."),
+            style = MaterialTheme.typography.labelSmall,
+            color = TextColors.Tertiary,
+        )
     }
 }
 
+/** One day: name, icon, chance of rain, and a vertical bar from the low to the high. */
 @Composable
-private fun DailyRow(row: DailyRowUi, onSelect: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .clip(RoundedCornerShape(10.dp))
+private fun DayColumn(row: DailyRowUi, onSelect: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .width(56.dp)
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClickLabel = tr("Ver hora a hora", "View hourly"), role = Role.Button, onClick = onSelect)
             .clearAndSetSemantics {
                 contentDescription = row.contentDescription
                 role = Role.Button
                 onClick(label = tr("Ver hora a hora", "View hourly")) { onSelect(); true }
-            },
-    ) {
-        Text(
-            row.dayLabel,
-            style = MaterialTheme.typography.titleMedium,
-            color = TextColors.Primary,
-            modifier = Modifier.width(56.dp),
-        )
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(40.dp)) {
-            WeatherIcon(row.condition, isDay = true, size = 26.dp)
-            row.precipitationChance?.let {
-                Text(it, style = MaterialTheme.typography.labelSmall, color = PrecipitationBlue)
             }
-        }
-        Text(
-            row.min,
-            style = MaterialTheme.typography.titleMedium,
-            color = TextColors.Tertiary,
-            textAlign = TextAlign.End,
-            modifier = Modifier.width(44.dp),
-        )
-        TemperatureBar(
+            .padding(vertical = 6.dp),
+    ) {
+        Text(row.dayLabel, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = TextColors.Primary)
+        Spacer(Modifier.height(6.dp))
+        WeatherIcon(row.condition, isDay = true, size = 28.dp)
+        Text(row.precipitationChance ?: " ", style = MaterialTheme.typography.labelSmall, color = PrecipitationBlue)
+        Spacer(Modifier.height(6.dp))
+        Text(row.max, style = MaterialTheme.typography.titleSmall, color = TextColors.Primary)
+        VerticalTemperatureBar(
             rangeStart = row.rangeStart,
             rangeEnd = row.rangeEnd,
             minC = row.minC,
             maxC = row.maxC,
             currentMarker = row.currentMarker,
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 10.dp),
+            modifier = Modifier.padding(vertical = 4.dp).width(8.dp).height(96.dp),
         )
-        Text(
-            row.max,
-            style = MaterialTheme.typography.titleMedium,
-            color = TextColors.Primary,
-            textAlign = TextAlign.End,
-            modifier = Modifier.width(40.dp),
-        )
+        Text(row.min, style = MaterialTheme.typography.titleSmall, color = TextColors.Tertiary)
     }
 }

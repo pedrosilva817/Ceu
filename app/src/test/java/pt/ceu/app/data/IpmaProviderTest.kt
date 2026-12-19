@@ -10,6 +10,8 @@ import pt.ceu.app.data.remote.ipma.IpmaEntry
 import pt.ceu.app.data.remote.ipma.IpmaLocation
 import pt.ceu.app.data.remote.ipma.IpmaMapper
 import pt.ceu.app.data.remote.ipma.IpmaProvider
+import pt.ceu.app.data.remote.openmeteo.AirQualityApi
+import pt.ceu.app.data.remote.openmeteo.AirQualityResponse
 import pt.ceu.app.data.remote.openmeteo.OpenMeteoApi
 import pt.ceu.app.data.remote.openmeteo.OpenMeteoMapper
 import pt.ceu.app.data.remote.openmeteo.OpenMeteoResponse
@@ -36,13 +38,20 @@ class IpmaProviderTest {
         }
     }
 
-    private val provider = IpmaProvider(ipmaApi, IpmaMapper(), openMeteoApi, OpenMeteoMapper())
+    private val airApi = object : AirQualityApi {
+        override suspend fun airQuality(
+            latitude: Double, longitude: Double, current: String, hourly: String, forecastDays: Int, timeFormat: String,
+        ): AirQualityResponse = error("offline")
+    }
+
+    private val provider = IpmaProvider(ipmaApi, IpmaMapper(), openMeteoApi, OpenMeteoMapper(), airApi)
 
     @Test
     fun `places in Portugal use IPMA`() = runTest {
         val f = provider.getForecast(41.36, -8.74, provider.defaultModel) // Vila do Conde, 2.5 km away
         assertEquals(ForecastSource.IPMA, f.source)
         assertEquals(null, openMeteoModels)
+        assertEquals(null, f.airQuality) // air quality failed, the forecast still came
     }
 
     @Test

@@ -1,5 +1,6 @@
 package pt.ceu.app.ui.main
 
+import androidx.compose.ui.graphics.Brush
 import pt.ceu.app.domain.i18n.tr
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -160,6 +161,19 @@ fun MainContent(
 
     Box(Modifier.fillMaxSize()) {
         SkyBackground(sky)
+        // The sky shows at the top; further down the page turns dark so the cards read clearly.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.38f to Color.Transparent,
+                        0.62f to Color.Black.copy(alpha = 0.72f),
+                        1f to Color.Black.copy(alpha = 0.9f),
+                    ),
+                ),
+        )
 
         when {
             state.isLoading -> Unit
@@ -246,12 +260,17 @@ private fun LocationPage(page: LocationPageUi, onRefresh: () -> Unit) {
                 if (forecast == null) {
                     item(key = "status") { PageStatus(page, onRefresh) }
                 } else {
+                    item(key = "summary") { TodaySummary(forecast.todaySummary) }
                     page.error?.let { error -> item(key = "error") { ErrorBanner(error, onRefresh) } }
                     item(key = "hourly") { HourlyCard(forecast.hourlySummary, forecast.hourly) }
+                    forecast.rainChart?.let { chart -> item(key = "rain_chart") { RainChartCard(chart) } }
                     if (forecast.daily.isNotEmpty()) {
                         item(key = "daily") { DailyCard(forecast.daily, onDayClick = { selectedDay = it }) }
                     }
                     item(key = "details") { DetailsGrid(forecast.details) }
+                    forecast.sunMoon?.let { s -> item(key = "sun_moon") { SunMoonCard(s) } }
+                    forecast.airQuality?.let { a -> item(key = "air") { AirQualityCard(a) } }
+                    forecast.pollen?.let { p -> item(key = "pollen") { PollenCard(p) } }
                     item(key = "footer") {
                         Text(
                             "${forecast.sourceLabel}\n${forecast.updatedLabel}",

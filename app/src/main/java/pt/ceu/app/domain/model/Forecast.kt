@@ -26,6 +26,33 @@ data class Forecast(
     val hourly: List<HourlyForecast>,
     /** Up to 10 days, starting today (local date at the location). */
     val daily: List<DailyForecast>,
+    /** Air quality and pollen (Open-Meteo / Copernicus CAMS); null when unavailable. */
+    val airQuality: AirQuality? = null,
+)
+
+@Serializable
+data class AirQuality(
+    val time: Instant,
+    /** European Air Quality Index (EEA): 0–20 good … above 100 extremely poor. */
+    val europeanAqi: Int,
+    val pm25: Double? = null,
+    val pm10: Double? = null,
+    /** Next hours' index, for the bar chart. */
+    val hourly: List<AqiHour> = emptyList(),
+    /** Highest pollen over the next 24 h (grains/m³); null outside Europe or with no data. */
+    val pollen: Pollen? = null,
+)
+
+@Serializable
+data class AqiHour(val time: Instant, val aqi: Int)
+
+@Serializable
+data class Pollen(
+    /** Alder, birch and olive. */
+    val trees: Double,
+    val grasses: Double,
+    /** Mugwort and ragweed. */
+    val weeds: Double,
 )
 
 @Serializable

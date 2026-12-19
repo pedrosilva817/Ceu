@@ -64,7 +64,6 @@ private val Detail = TextStyle(fontSize = 13.sp, lineHeight = 17.sp, color = Tex
 fun DetailsGrid(details: DetailsUi, modifier: Modifier = Modifier) {
     val cards = buildList<@Composable (Modifier) -> Unit> {
         details.uv?.let { add { m -> UvCard(it, m) } }
-        details.sun?.let { add { m -> SunCard(it, m) } }
         details.wind?.let { add { m -> WindCard(it, m) } }
         details.precipitation?.let { add { m -> PrecipitationCard(it, m) } }
         details.feelsLike?.let { add { m -> ValueCard(tr("Sensação térmica", "Feels like"), Icons.Outlined.Thermostat, it.value, null, it.detail, m) } }
