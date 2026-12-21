@@ -10,7 +10,7 @@ plugins {
 }
 
 // Bump only the version name; the version code is derived from it (1.2.3 → 10203), so updates always install.
-val appVersionName = "0.3.7"
+val appVersionName = "0.3.8"
 val appVersionCode = appVersionName.split(".").map(String::toInt).let { (major, minor, patch) ->
     major * 10_000 + minor * 100 + patch
 }
@@ -127,12 +127,11 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore.preferences)
 
-    // Background work, widget, location, map
+    // Background work, widget, location
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
     implementation(libs.play.services.location)
-    implementation(libs.osmdroid.android)
 
     // Unit tests
     testImplementation(libs.junit)
