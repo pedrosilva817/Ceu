@@ -6,7 +6,8 @@ Usage (from the repository root):
 
 Before running: bump appVersionName in app/build.gradle.kts and commit. The release tag is
 "v<versionName>". The APK is signed with this machine's debug key, so phones that installed
-an APK built on this machine can update it in place.
+an APK built on this machine can update it in place. The APK is the optimised release build
+(R8, not debuggable), which is much smoother than a debug build.
 #>
 param(
     [string]$Notes = "",
@@ -27,12 +28,12 @@ gh release view $tag *> $null
 if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists. Bump appVersionName first." }
 
 if (Test-Path $JavaHome) { $env:JAVA_HOME = $JavaHome; $env:Path = "$JavaHome\bin;$env:Path" }
-.\gradlew.bat testDebugUnitTest assembleDebug --console=plain -q
+.\gradlew.bat testDebugUnitTest assembleRelease --console=plain -q
 if ($LASTEXITCODE -ne 0) { throw "Build failed." }
 
 New-Item -ItemType Directory -Force build\release | Out-Null
 $apk = "build\release\ceu-$version.apk"
-Copy-Item app\build\outputs\apk\debug\app-debug.apk $apk -Force
+Copy-Item app\build\outputs\apk\release\app-release.apk $apk -Force
 
 git push
 if ($LASTEXITCODE -ne 0) { throw "git push failed." }

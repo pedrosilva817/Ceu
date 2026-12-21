@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -36,8 +37,11 @@ import pt.ceu.app.data.prefs.PerformanceStore
 import pt.ceu.app.domain.model.WeatherCondition
 
 /**
- * Line-style condition icons (original design), gently animated: the sun's rays turn,
- * clouds drift, rain and snow fall, lightning flickers. Lite mode draws them still.
+ * Line-style condition icons (original design). With [animated] (only the big icon for now) the
+ * sun's rays turn, clouds drift, rain and snow fall and lightning flickers, unless animations are
+ * off in Settings; the hour and day icons are always still.
+ * Each icon draws in its own layer, so it is drawn once and only moved while scrolling: its
+ * shapes (cloud unions, cut-outs) are too costly to redraw every frame.
  * All coordinates are fractions of the icon's side.
  */
 @Composable
@@ -47,14 +51,16 @@ fun WeatherIcon(
     modifier: Modifier = Modifier,
     size: Dp = 28.dp,
     contentDescription: String? = null,
+    animated: Boolean = false,
 ) {
     val semantics = if (contentDescription != null) {
         Modifier.semantics { this.contentDescription = contentDescription }
     } else {
         Modifier
     }
-    if (PerformanceStore.liteMode) {
-        Canvas(modifier.size(size).then(semantics)) { drawWeatherIcon(condition, isDay) }
+    val base = modifier.size(size).then(semantics).graphicsLayer()
+    if (!animated || PerformanceStore.liteMode) {
+        Canvas(base) { drawWeatherIcon(condition, isDay) }
         return
     }
     val clock = rememberInfiniteTransition(label = "icon")
@@ -65,7 +71,7 @@ fun WeatherIcon(
         animationSpec = infiniteRepeatable(tween(4000, easing = LinearEasing), RepeatMode.Restart),
         label = "phase",
     )
-    Canvas(modifier.size(size).then(semantics)) { drawWeatherIcon(condition, isDay, phase.value) }
+    Canvas(base) { drawWeatherIcon(condition, isDay, phase.value) }
 }
 
 /** The icons' colours; [cloudFill] and [moonFill] are the opacity of the shapes' insides. */

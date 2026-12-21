@@ -133,7 +133,7 @@ fun NowCard(
         }
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            WeatherIcon(header.condition, header.isDay, size = 84.dp)
+            WeatherIcon(header.condition, header.isDay, size = 84.dp, animated = true)
             Spacer(Modifier.width(16.dp))
             Text(header.temperature, style = NowTemp)
         }

@@ -10,7 +10,7 @@ plugins {
 }
 
 // Bump only the version name; the version code is derived from it (1.2.3 → 10203), so updates always install.
-val appVersionName = "0.3.8"
+val appVersionName = "0.3.9"
 val appVersionCode = appVersionName.split(".").map(String::toInt).let { (major, minor, patch) ->
     major * 10_000 + minor * 100 + patch
 }
@@ -28,26 +28,20 @@ android {
 
         testInstrumentationRunner = "pt.ceu.app.HiltTestRunner"
         vectorDrawables { useSupportLibrary = true }
-        buildConfigField("boolean", "LITE", "false")
-
     }
 
     buildTypes {
+        // The version people install: shrunk and optimised by R8, not debuggable, with Compose's
+        // start-up profiles. Signed with this machine's debug key, like every APK published so far,
+        // so it installs over them.
         release {
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-        }
-        // Optimised build for slow phones: R8, not debuggable, lite mode on by default.
-        // Signed with this machine's debug key so it updates/is updated by the normal APKs.
-        create("lite") {
-            initWith(getByName("release"))
-            signingConfig = signingConfigs.getByName("debug")
-            matchingFallbacks += "release"
-            buildConfigField("boolean", "LITE", "true")
         }
     }
 

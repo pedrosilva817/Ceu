@@ -1,10 +1,10 @@
 # Céu — weather for Android
 
-**Céu** (Portuguese for "sky") is a native Android weather app written in Kotlin with Jetpack Compose and Material 3. It is made to be **simple for older people**: big, clear text, few buttons and one sentence that says what the day will bring. It shows only **IPMA's official forecast** (Instituto Português do Mar e da Atmosfera), for places in Portugal (mainland, Madeira and the Azores), and IPMA's weather warnings. It is light enough for weak phones: no animations, a plain colour gradient behind the forecast.
+**Céu** (Portuguese for "sky") is a native Android weather app written in Kotlin with Jetpack Compose and Material 3. It is made to be **simple for older people**: big, clear text, few buttons and one sentence that says what the day will bring. It shows only **IPMA's official forecast** (Instituto Português do Mar e da Atmosfera), for places in Portugal (mainland, Madeira and the Azores), and IPMA's weather warnings. It is light enough for weak phones: a plain colour gradient behind the forecast, and a gently animated weather icon that can be turned off in Settings (off by default on phones with less than 3 GB of memory).
 
 The UI is in European Portuguese by default, with English available in Settings, and uses metric units. All visual assets are original: hand-drawn vector condition icons, the system Roboto font and Material Symbols. No third-party logos, icon sets or fonts are bundled.
 
-- Package: `pt.ceu.app` · Version 0.3.8
+- Package: `pt.ceu.app` · Version 0.3.9
 - Android 8.0 (API 26) or newer · targets API 35
 
 ## Features
@@ -26,6 +26,7 @@ The UI is in European Portuguese by default, with English available in Settings,
 ### Settings
 - Rain alerts.
 - Language: Portuguese (default) or English.
+- Animations: the big weather icon moves gently (the hour and day icons are still); turn it off for a still, lighter app.
 - Updates: checks this repository's latest GitHub release and downloads and installs it.
 - About and data attribution.
 
@@ -75,14 +76,14 @@ From the command line (the Gradle Wrapper is included; `JAVA_HOME` must point to
 
 On Windows use `.\gradlew.bat`.
 
-### Lite build for slow phones
-`./gradlew assembleLite` builds an optimised APK (R8-shrunk, not debuggable) in `app/build/outputs/apk/lite/`. It has the same package and signing key as the normal one, so either can update the other.
+### Release build
+`./gradlew assembleRelease` builds the APK that is published (`app/build/outputs/apk/release/`): shrunk and optimised by R8, not debuggable, and with Compose's start-up profiles, so it scrolls much more smoothly than the debug build. It is signed with the machine's debug key, so it installs over earlier APKs from the same machine.
 
 ### Publishing an update
 The in-app updater reads the latest [GitHub release](https://github.com/pedrosilva817/Ceu/releases) and installs its `.apk` asset.
 
 1. Bump `appVersionName` in `app/build.gradle.kts` (the version code is derived from it) and commit.
-2. Run `.\scripts\release.ps1 -Notes "What changed"`. It builds, tests, pushes and creates the release `v<version>` with the APK (requires the GitHub CLI).
+2. Run `.\scripts\release.ps1 -Notes "What changed"`. It tests, builds the release APK, pushes and creates the release `v<version>` with it (requires the GitHub CLI).
 
 Android only installs an update signed with the same key as the installed app. Release APKs are currently signed with the debug key of the machine that builds them.
 

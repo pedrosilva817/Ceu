@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import pt.ceu.app.data.prefs.PerformanceStore
 import pt.ceu.app.BuildConfig
 import pt.ceu.app.MainActivity
 import pt.ceu.app.data.prefs.LanguageStore
@@ -128,6 +129,7 @@ fun SettingsContent(
         ) {
             item(key = "alerts") { AlertsCard(state, actions) }
             item(key = "language") { LanguageCard() }
+            item(key = "animations") { AnimationsCard() }
             item(key = "updates") {
                 val uriHandler = LocalUriHandler.current
                 SettingsCard(tr("Atualizações da app", "App updates")) {
@@ -190,6 +192,21 @@ private fun AlertsCard(state: SettingsUiState, actions: SettingsActions) {
                 divider = false,
             ) { context.openSafely(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
         }
+    }
+}
+
+@Composable
+private fun AnimationsCard() {
+    val context = LocalContext.current
+    SettingsCard(tr("Animações", "Animations")) {
+        SwitchRow(
+            tr("Ícone animado", "Animated icon"),
+            tr(
+                "No ícone grande do tempo, o sol, as nuvens e a chuva mexem-se. Desligue se o telemóvel ficar lento ou para poupar bateria.",
+                "In the big weather icon the sun, clouds and rain move. Turn it off if the phone feels slow or to save battery.",
+            ),
+            !PerformanceStore.liteMode,
+        ) { on -> PerformanceStore.setLiteMode(context, !on) }
     }
 }
 

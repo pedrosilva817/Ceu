@@ -14,7 +14,6 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import pt.ceu.app.domain.model.UserPreferences
 import pt.ceu.app.ui.common.SkyKind
-import pt.ceu.app.ui.components.CloudTextures
 import pt.ceu.app.ui.settings.SettingsActions
 import pt.ceu.app.ui.settings.SettingsContent
 import pt.ceu.app.ui.settings.SettingsUiState
@@ -33,7 +32,6 @@ class SettingsScreenshots {
     @Before
     fun onlyOnRequest() {
         assumeTrue(System.getProperty("ceu.screenshots") == "true")
-        SkyKind.entries.forEach { CloudTextures.get(it) }
     }
 
     private object NoActions : SettingsActions {

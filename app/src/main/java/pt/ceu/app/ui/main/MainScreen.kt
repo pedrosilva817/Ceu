@@ -68,6 +68,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pt.ceu.app.domain.i18n.tr
 import pt.ceu.app.ui.common.SkyKind
 import pt.ceu.app.ui.components.skyColors
+import pt.ceu.app.data.prefs.PerformanceStore
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.Brush
@@ -176,8 +177,10 @@ fun MainContent(
 @Composable
 private fun Modifier.skyGradient(kind: SkyKind): Modifier {
     val sky = skyColors(kind)
-    val top by animateColorAsState(sky[0], tween(600), label = "skyTop")
-    val middle by animateColorAsState(sky[1], tween(600), label = "skyMiddle")
+    // Without animations the colour changes at once.
+    val fade = tween<Color>(if (PerformanceStore.liteMode) 0 else 600)
+    val top by animateColorAsState(sky[0], fade, label = "skyTop")
+    val middle by animateColorAsState(sky[1], fade, label = "skyMiddle")
     return background(
         Brush.verticalGradient(
             0f to top,

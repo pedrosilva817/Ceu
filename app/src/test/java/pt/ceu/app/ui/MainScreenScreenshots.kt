@@ -34,7 +34,6 @@ import pt.ceu.app.ui.common.SkyUi
 import pt.ceu.app.ui.common.skyKindOf
 import pt.ceu.app.domain.model.WeatherCondition
 import pt.ceu.app.ui.common.UnitFormatter
-import pt.ceu.app.ui.components.CloudTextures
 import pt.ceu.app.ui.locations.LocationCardUi
 import pt.ceu.app.ui.locations.LocationsUiState
 import pt.ceu.app.ui.locations.PlacesSheetContent
@@ -60,8 +59,6 @@ class MainScreenScreenshots {
     @Before
     fun onlyOnRequest() {
         assumeTrue(System.getProperty("ceu.screenshots") == "true")
-        // Clouds are normally made in the background; make them first so the picture has them.
-        SkyKind.entries.forEach { CloudTextures.get(it) }
     }
 
     private val now = Instant.parse("2026-12-18T11:20:00Z")
