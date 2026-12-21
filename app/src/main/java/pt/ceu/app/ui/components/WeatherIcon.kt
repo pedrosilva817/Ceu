@@ -247,11 +247,12 @@ private fun DrawScope.precipCloud(s: Float, color: Color, line: Float, drift: Fl
 
 /**
  * Drops falling under the cloud, from 0.62 to 0.98 of the side, fading near the bottom.
- * Each column starts at a different point so they never fall in step.
+ * Each column starts at a different point so they never fall in step. Still icons (t = 0)
+ * get a fixed up-down pattern, the same in every icon.
  */
 private inline fun DrawScope.falling(xs: List<Float>, t: Float, s: Float, draw: DrawScope.(x: Float, y: Float, alpha: Float) -> Unit) {
     xs.forEachIndexed { i, x ->
-        val p = ((t + i * 0.37f) % 1f + 1f) % 1f
+        val p = if (t == 0f) (if (i % 2 == 0) 0.12f else 0.42f) else ((t + i * 0.37f) % 1f + 1f) % 1f
         val y = 0.62f + p * 0.30f
         val alpha = if (p > 0.75f) (1f - p) / 0.25f else 1f
         translate(left = -p * 0.06f * s) { draw(x * s, y * s, alpha) }
