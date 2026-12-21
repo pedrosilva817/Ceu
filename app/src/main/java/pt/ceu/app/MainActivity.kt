@@ -5,11 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.getValue
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import pt.ceu.app.ui.AppViewModel
 import pt.ceu.app.ui.navigation.CeuNavHost
 import pt.ceu.app.ui.theme.CeuTheme
 
@@ -23,9 +19,7 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         setContent {
-            val appViewModel: AppViewModel = hiltViewModel()
-            val theme by appViewModel.theme.collectAsStateWithLifecycle()
-            CeuTheme(theme = theme) {
+            CeuTheme {
                 CeuNavHost()
             }
         }

@@ -107,7 +107,7 @@ class LocationsViewModel @Inject constructor(
         .map { it.trim() }
         .distinctUntilChanged()
         .flatMapLatest { q ->
-            if (q.length < 2) {
+            if (q.isBlank()) {
                 flowOf(SearchState(false, emptyList(), null))
             } else {
                 flow {
@@ -118,7 +118,7 @@ class LocationsViewModel @Inject constructor(
                             loading = false,
                             results = result.getOrDefault(emptyList()),
                             error = result.exceptionOrNull()?.let { (it as? WeatherError)?.message ?: tr("Erro na pesquisa.", "Search failed.") }
-                                ?: if (result.getOrNull().isNullOrEmpty()) tr("Sem resultados para \"$q\".", "No results for \"$q\".") else null,
+                                ?: if (result.getOrNull().isNullOrEmpty()) tr("Não há \"$q\" na lista do IPMA. Experimente o nome do concelho.", "\"$q\" is not in IPMA's list. Try the name of the municipality.") else null,
                         ),
                     )
                 }
@@ -147,7 +147,7 @@ class LocationsViewModel @Inject constructor(
                 if (ordered.isEmpty()) {
                     flowOf(emptyList<LocationCardUi>())
                 } else {
-                    val fmt = UnitFormatter.from(prefs)
+                    val fmt = UnitFormatter()
                     combine(ordered.map { loc -> forecastRepo.observeCached(loc, model).map { loc to it } }) { it.toList() }
                         .combine(ticker) { pairs, now -> pairs.map { (loc, f) -> card(loc, f, fmt, now) } }
                 }
@@ -159,7 +159,7 @@ class LocationsViewModel @Inject constructor(
                 query = q,
                 isSearching = s.loading,
                 results = s.results.map { it.toResultUi() },
-                searchError = if (q.trim().length >= 2) s.error else null,
+                searchError = if (q.isNotBlank()) s.error else null,
                 locations = c,
                 isLoading = false,
             )

@@ -5,11 +5,8 @@ import kotlinx.coroutines.flow.Flow
 import pt.ceu.app.domain.model.Forecast
 import pt.ceu.app.domain.model.PlaceSuggestion
 import pt.ceu.app.domain.model.SavedLocation
-import pt.ceu.app.domain.model.TemperatureUnit
-import pt.ceu.app.domain.model.ThemePreference
 import pt.ceu.app.domain.model.UserPreferences
 import pt.ceu.app.domain.model.WeatherModel
-import pt.ceu.app.domain.model.WindSpeedUnit
 
 interface ForecastRepository {
     /** Latest stored forecast (or null). Emits again whenever [refresh] writes. */
@@ -48,11 +45,5 @@ interface WidgetUpdater {
 interface SettingsRepository {
     val preferences: Flow<UserPreferences>
 
-    suspend fun setTemperatureUnit(unit: TemperatureUnit)
-    suspend fun setWindSpeedUnit(unit: WindSpeedUnit)
-    suspend fun setTheme(theme: ThemePreference)
     suspend fun setRainAlertsEnabled(enabled: Boolean)
-
-    /** Changes several preferences at once (units and formats). */
-    suspend fun update(transform: (UserPreferences) -> UserPreferences)
 }

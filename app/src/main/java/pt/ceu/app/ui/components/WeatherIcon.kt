@@ -32,8 +32,6 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
-import pt.ceu.app.data.prefs.DisplayStore
-import pt.ceu.app.data.prefs.IconSet
 import pt.ceu.app.data.prefs.PerformanceStore
 import pt.ceu.app.domain.model.WeatherCondition
 
@@ -49,7 +47,6 @@ fun WeatherIcon(
     modifier: Modifier = Modifier,
     size: Dp = 28.dp,
     contentDescription: String? = null,
-    set: IconSet = DisplayStore.iconSet,
 ) {
     val semantics = if (contentDescription != null) {
         Modifier.semantics { this.contentDescription = contentDescription }
@@ -57,7 +54,7 @@ fun WeatherIcon(
         Modifier
     }
     if (PerformanceStore.liteMode) {
-        Canvas(modifier.size(size).then(semantics)) { drawWeatherIcon(condition, isDay, set = set) }
+        Canvas(modifier.size(size).then(semantics)) { drawWeatherIcon(condition, isDay) }
         return
     }
     val clock = rememberInfiniteTransition(label = "icon")
@@ -68,10 +65,10 @@ fun WeatherIcon(
         animationSpec = infiniteRepeatable(tween(4000, easing = LinearEasing), RepeatMode.Restart),
         label = "phase",
     )
-    Canvas(modifier.size(size).then(semantics)) { drawWeatherIcon(condition, isDay, phase.value, set) }
+    Canvas(modifier.size(size).then(semantics)) { drawWeatherIcon(condition, isDay, phase.value) }
 }
 
-/** Colours of one icon set; [cloudFill] and [moonFill] are the opacity of the shapes' insides. */
+/** The icons' colours; [cloudFill] and [moonFill] are the opacity of the shapes' insides. */
 private class IconPalette(
     val sun: Color,
     val sunCore: Color,
@@ -93,27 +90,9 @@ private val LineColour = IconPalette(
     drop = Color(0xFF5AB4FF), bolt = Color(0xFFFFD54A), snow = Color.White, fog = Color(0xFFC9CED6),
 )
 
-private val LineWhite = IconPalette(
-    sun = Color.White, sunCore = Color(0x1FFFFFFF), moon = Color.White, moonFill = 0.10f,
-    cloud = Color.White, cloudBack = Color(0xFFAEB4BD), cloudDark = Color(0xFFD5D9DE), cloudFill = 0.06f,
-    drop = Color.White, bolt = Color.White, snow = Color.White, fog = Color(0xFFD5D9DE),
-)
-
-private val Filled = IconPalette(
-    sun = Color(0xFFFFB13B), sunCore = Color(0xFFFFC85C), moon = Color(0xFFDCD6F0), moonFill = 1f,
-    cloud = Color(0xFFEDEFF2), cloudBack = Color(0xFFA3ABB7), cloudDark = Color(0xFF8E96A2), cloudFill = 1f,
-    drop = Color(0xFF4AA8FF), bolt = Color(0xFFFFCF33), snow = Color.White, fog = Color(0xFFC9CED6),
-)
-
-private fun palette(set: IconSet) = when (set) {
-    IconSet.LINE_COLOUR -> LineColour
-    IconSet.LINE_WHITE -> LineWhite
-    IconSet.FILLED -> Filled
-}
-
 /** [t] is the animation phase, 0..1 (0 = still picture, used by the widget). */
-fun DrawScope.drawWeatherIcon(condition: WeatherCondition, isDay: Boolean, t: Float = 0f, set: IconSet = DisplayStore.iconSet) {
-    val p = palette(set)
+fun DrawScope.drawWeatherIcon(condition: WeatherCondition, isDay: Boolean, t: Float = 0f) {
+    val p = LineColour
     val s = size.minDimension
     val line = 0.042f * s
     val wave = sin(2 * PI * t).toFloat()

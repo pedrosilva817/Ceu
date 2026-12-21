@@ -53,7 +53,6 @@ import pt.ceu.app.domain.model.WeatherCondition
 import pt.ceu.app.domain.provider.ProviderRegistry
 import pt.ceu.app.domain.repository.ForecastRepository
 import pt.ceu.app.domain.repository.LocationRepository
-import pt.ceu.app.domain.repository.SettingsRepository
 import pt.ceu.app.domain.repository.WidgetUpdater
 import pt.ceu.app.ui.common.SkyKind
 import pt.ceu.app.ui.common.UnitFormatter
@@ -83,17 +82,15 @@ class CeuWidget : GlanceAppWidget() {
     interface WidgetEntryPoint {
         fun locations(): LocationRepository
         fun forecasts(): ForecastRepository
-        fun settings(): SettingsRepository
         fun registry(): ProviderRegistry
     }
 
     private suspend fun loadData(context: Context): WidgetData? {
         val ep = EntryPointAccessors.fromApplication(context.applicationContext, WidgetEntryPoint::class.java)
         val location = ep.locations().locations.first().firstOrNull() ?: return null
-        val prefs = ep.settings().preferences.first()
         val model = ep.registry().forecastModel
         val forecast = ep.forecasts().observeCached(location, model).first() ?: return null
-        val fmt = UnitFormatter.from(prefs)
+        val fmt = UnitFormatter()
         val today = Instant.now().atZone(forecast.timeZone).toLocalDate()
         val day = forecast.daily.firstOrNull { it.date == today }
         val cur = forecast.current

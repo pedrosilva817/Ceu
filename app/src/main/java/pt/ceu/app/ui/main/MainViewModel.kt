@@ -1,6 +1,5 @@
 package pt.ceu.app.ui.main
 
-import pt.ceu.app.domain.model.ModelCatalog
 import pt.ceu.app.domain.i18n.tr
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -29,7 +28,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pt.ceu.app.domain.error.WeatherError
 import pt.ceu.app.domain.model.Forecast
-import pt.ceu.app.domain.model.ForecastSource
 import pt.ceu.app.domain.model.SavedLocation
 import pt.ceu.app.domain.model.SourceAvailability
 import pt.ceu.app.domain.model.UserPreferences
@@ -173,27 +171,14 @@ class MainViewModel @Inject constructor(
         now: Instant,
     ): MainUiState {
         val model = data.model
-        val mapper = ForecastUiMapper(
-            UnitFormatter.from(prefs),
-            now,
-            aqiScale = prefs.aqiScale,
-            precipitationDisplay = prefs.precipitationDisplay,
-        )
+        val mapper = ForecastUiMapper(UnitFormatter(), now)
         val pages = data.pages.map { (location, forecast) ->
             val status = statuses[StatusKey(location.id, model.key)]
             LocationPageUi(
                 locationId = location.id,
                 name = location.name,
                 isDeviceLocation = location.isDeviceLocation,
-                forecast = forecast?.let {
-                    val label = when {
-                        it.source == ForecastSource.IPMA -> tr("Previsão do IPMA", "IPMA forecast")
-                        model.id != ModelCatalog.IPMA -> tr("Previsão ${ModelCatalog.name(it.modelId)} (Open-Meteo)", "${ModelCatalog.name(it.modelId)} forecast (Open-Meteo)")
-                        // Outside Portugal IPMA has no forecast.
-                        else -> tr("Previsão Open-Meteo (fora da cobertura do IPMA)", "Open-Meteo forecast (outside IPMA's coverage)")
-                    }
-                    mapper.map(location, it, label)
-                },
+                forecast = forecast?.let { mapper.map(location, it, tr("Previsão do IPMA", "Forecast by IPMA")) },
                 isRefreshing = status?.refreshing == true,
                 error = status?.error?.let(::errorUi),
             )

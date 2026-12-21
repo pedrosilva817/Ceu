@@ -10,8 +10,7 @@ import kotlinx.coroutines.flow.map
 import pt.ceu.app.data.local.LocationDao
 import pt.ceu.app.data.local.LocationEntity
 import pt.ceu.app.data.location.DeviceLocationSource
-import pt.ceu.app.data.remote.openmeteo.GeocodingApi
-import pt.ceu.app.data.remote.safeApiCall
+import pt.ceu.app.data.remote.ipma.IpmaProvider
 import pt.ceu.app.domain.model.PlaceSuggestion
 import pt.ceu.app.domain.model.SavedLocation
 import pt.ceu.app.domain.repository.LocationRepository
@@ -19,7 +18,7 @@ import pt.ceu.app.domain.repository.LocationRepository
 @Singleton
 class LocationRepositoryImpl @Inject constructor(
     private val dao: LocationDao,
-    private val geocoding: GeocodingApi,
+    private val ipma: IpmaProvider,
     private val device: DeviceLocationSource,
 ) : LocationRepository {
 
@@ -28,17 +27,8 @@ class LocationRepositoryImpl @Inject constructor(
 
     override suspend fun search(query: String): List<PlaceSuggestion> {
         val q = query.trim()
-        if (q.length < 2) return emptyList()
-        return safeApiCall { geocoding.search(q) }.results.map {
-            PlaceSuggestion(
-                name = it.name,
-                region = it.admin1,
-                country = it.country,
-                latitude = it.latitude,
-                longitude = it.longitude,
-                timeZone = it.timezone.toZoneId(),
-            )
-        }
+        if (q.isEmpty()) return emptyList()
+        return ipma.searchPlaces(q)
     }
 
     override suspend fun add(place: PlaceSuggestion): Long {

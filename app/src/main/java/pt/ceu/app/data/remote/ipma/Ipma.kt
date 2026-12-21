@@ -1,6 +1,5 @@
 package pt.ceu.app.data.remote.ipma
 
-import pt.ceu.app.domain.model.ModelCatalog
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
@@ -14,18 +13,13 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import pt.ceu.app.data.remote.openmeteo.AirQualityApi
-import pt.ceu.app.data.remote.openmeteo.AirQualityMapper
-import pt.ceu.app.data.remote.openmeteo.OpenMeteoApi
 import pt.ceu.app.domain.util.suspendRunCatching
-import pt.ceu.app.data.remote.openmeteo.OpenMeteoMapper
 import pt.ceu.app.data.remote.safeApiCall
+import pt.ceu.app.domain.model.PlaceSuggestion
 import pt.ceu.app.domain.error.WeatherError
 import pt.ceu.app.domain.i18n.tr
 import pt.ceu.app.domain.model.DailyForecast
@@ -33,7 +27,9 @@ import pt.ceu.app.domain.model.Forecast
 import pt.ceu.app.domain.model.ForecastSource
 import pt.ceu.app.domain.model.HourlyForecast
 import pt.ceu.app.domain.model.WeatherCondition
+import pt.ceu.app.domain.model.WarningLevel
 import pt.ceu.app.domain.model.WeatherModel
+import pt.ceu.app.domain.model.WeatherWarning
 import pt.ceu.app.domain.provider.WeatherProvider
 import pt.ceu.app.domain.util.DaySummary
 import pt.ceu.app.domain.util.SunCalculator
@@ -49,7 +45,9 @@ import retrofit2.http.Path
  * - Aggregated forecast per location: hourly (idPeriodo 1, ~3 days), 3-hourly (idPeriodo 3, to
  *   day 6) and daily (idPeriodo 24, 10 days). Values are strings; "-99" means no data.
  * - Gives a chance, a weather type and an intensity of precipitation, but no amounts (mm),
- *   pressure, visibility or gusts: those cards are simply hidden.
+ *   pressure, visibility or gusts.
+ * - Weather warnings (yellow, orange, red) per warning area, usually a district
+ *   (open-data/forecast/warnings/warnings_www.json); each location says which area it is in.
  */
 interface IpmaApi {
     @GET("public-data/forecast/locations.json")
@@ -57,7 +55,23 @@ interface IpmaApi {
 
     @GET("public-data/forecast/aggregate/{id}.json")
     suspend fun aggregate(@Path("id") locationId: Int): List<IpmaEntry>
+
+    @GET("open-data/forecast/warnings/warnings_www.json")
+    suspend fun warnings(): List<IpmaWarning>
 }
+
+/** One warning: a type of weather in one area, from [startTime] to [endTime] (local times). */
+@Serializable
+data class IpmaWarning(
+    @SerialName("idAreaAviso") val area: String,
+    /** "Precipitação", "Vento", "Agitação Marítima", "Nevoeiro", "Tempo Frio", "Tempo Quente", "Neve", "Trovoada". */
+    @SerialName("awarenessTypeName") val type: String,
+    /** "green", "yellow", "orange" or "red". */
+    @SerialName("awarenessLevelID") val level: String,
+    val startTime: String,
+    val endTime: String,
+    val text: String = "",
+)
 
 @Serializable
 data class IpmaLocation(
@@ -67,6 +81,9 @@ data class IpmaLocation(
     val longitude: String,
     /** 1 mainland, 2 Madeira, 3 Azores. */
     @SerialName("idRegiao") val regionId: Int = 1,
+    /** The warning area the location belongs to ("PTO" for Porto). */
+    @SerialName("idAreaAviso") val warningArea: String? = null,
+    @SerialName("idDistrito") val districtId: Int? = null,
 )
 
 /** One forecast row. Property names are English; [SerialName] keeps IPMA's Portuguese JSON keys. */
@@ -185,6 +202,25 @@ class IpmaMapper @Inject constructor() {
         )
     }
 
+    /** The area's warnings that are not green and not over yet, the most serious first. */
+    fun warnings(all: List<IpmaWarning>, area: String, zone: ZoneId, now: Instant): List<WeatherWarning> =
+        all.asSequence()
+            .filter { it.area == area }
+            .mapNotNull { w ->
+                val level = when (w.level.lowercase()) {
+                    "yellow" -> WarningLevel.YELLOW
+                    "orange" -> WarningLevel.ORANGE
+                    "red" -> WarningLevel.RED
+                    else -> return@mapNotNull null
+                }
+                val start = time(w.startTime, zone) ?: return@mapNotNull null
+                val end = time(w.endTime, zone) ?: return@mapNotNull null
+                if (!end.isAfter(now)) return@mapNotNull null
+                WeatherWarning(level, w.type.trim(), start, end, w.text.trim())
+            }
+            .sortedWith(compareByDescending<WeatherWarning> { it.level }.thenBy { it.start })
+            .toList()
+
     private fun time(value: String, zone: ZoneId): Instant? =
         runCatching { LocalDateTime.parse(value).atZone(zone).toInstant() }.getOrNull()
 
@@ -235,121 +271,92 @@ class IpmaMapper @Inject constructor() {
 private fun String?.num(): Double? = this?.toDoubleOrNull()?.takeIf { it > -90.0 }
 
 /**
- * The app's forecast: IPMA for places in Portugal. A place with no IPMA location within
- * [MAX_DISTANCE_KM] (outside Portugal) gets Open-Meteo's "best match" instead, which picks the best
- * high-resolution models for that spot (national weather services' models, then ECMWF and GFS).
- * An IPMA outage inside Portugal is shown as an error, not replaced.
+ * The app's forecast: IPMA only. A place with no IPMA location within [MAX_DISTANCE_KM] is outside
+ * Portugal and gets [WeatherError.OutsideCoverage]. The warnings in force for the place's warning
+ * area come with the forecast; if they fail to load, the forecast still shows.
  */
 @Singleton
 class IpmaProvider @Inject constructor(
     private val api: IpmaApi,
     private val mapper: IpmaMapper,
-    private val openMeteo: OpenMeteoApi,
-    private val openMeteoMapper: OpenMeteoMapper,
-    private val airQualityApi: AirQualityApi,
 ) : WeatherProvider {
 
     override val source = ForecastSource.IPMA
 
-    // A getter, so names follow the interface language.
-    // IPMA first (the default), then the other centres the user can pick in Settings.
-    override val models get() = ModelCatalog.entries.map { e ->
-        if (e.id == IpmaMapper.MODEL_ID) {
-            WeatherModel(source, IpmaMapper.MODEL_ID, "IPMA", tr("Portugal: IPMA. Fora de Portugal: Open-Meteo", "Portugal: IPMA. Outside Portugal: Open-Meteo"))
-        } else {
-            WeatherModel(source, e.id, e.name, e.about)
-        }
-    }
+    // A getter, so the note follows the interface language.
+    override val models get() = listOf(
+        WeatherModel(source, IpmaMapper.MODEL_ID, "IPMA", tr("Portugal continental, Madeira e Açores", "Mainland Portugal, Madeira and the Azores")),
+    )
 
     private val mutex = Mutex()
     private var locations: List<IpmaLocation>? = null
 
-    override suspend fun getForecast(lat: Double, lon: Double, model: WeatherModel, timeZone: ZoneId?): Forecast {
-        val forecast = if (model.id == IpmaMapper.MODEL_ID) {
-            weather(lat, lon)
-        } else {
-            safeApiCall { openMeteoMapper.map(openMeteo.forecast(lat, lon, model.id), model.id, Instant.now()) }
-        }
-        // Air quality is extra: if it fails, the forecast still shows.
-        val air = suspendRunCatching { AirQualityMapper.map(airQualityApi.airQuality(lat, lon), forecast.fetchedAt) }.getOrNull()
-        return forecast.copy(airQuality = air)
-    }
-
-    private suspend fun weather(lat: Double, lon: Double): Forecast =
+    override suspend fun getForecast(lat: Double, lon: Double, model: WeatherModel, timeZone: ZoneId?): Forecast =
         safeApiCall {
             val nearest = locations()
                 .minByOrNull { distanceKm(lat, lon, it.latitude.toDouble(), it.longitude.toDouble()) }
                 ?: throw WeatherError.BadResponse(IllegalStateException("IPMA location list is empty"))
             if (distanceKm(lat, lon, nearest.latitude.toDouble(), nearest.longitude.toDouble()) > MAX_DISTANCE_KM) {
-                return@safeApiCall openMeteoMapper.map(openMeteo.forecast(lat, lon, OPEN_METEO_MODEL), OPEN_METEO_MODEL, Instant.now())
+                throw WeatherError.OutsideCoverage()
             }
             // The Azores have their own time zone; mainland Portugal and Madeira follow Lisbon time.
             val zone = if (nearest.regionId == 3) ZoneId.of("Atlantic/Azores") else ZoneId.of("Europe/Lisbon")
-            val ipma = mapper.map(api.aggregate(nearest.locationId), lat, lon, zone, Instant.now())
-            withAmounts(ipma, lat, lon)
+            val now = Instant.now()
+            val forecast = mapper.map(api.aggregate(nearest.locationId), lat, lon, zone, now)
+            val warnings = nearest.warningArea?.let { area ->
+                suspendRunCatching { mapper.warnings(api.warnings(), area, zone, now) }.getOrNull()
+            }.orEmpty()
+            forecast.copy(warnings = warnings)
         }
-
-    /**
-     * IPMA gives no precipitation amounts (mm) nor gusts: take those two from a weighted mean of
-     * several models on Open-Meteo for the same days — ECMWF IFS and AIFS, Météo-France ARPEGE,
-     * DWD ICON and NOAA GFS. Each day averages the models that reach it, their weights scaled to
-     * add up to one. Météo-France's AROME (1.3–2.5 km) joins the gusts for today and tomorrow; it
-     * stays out of the amounts because its rain over Portugal can come out empty. Everything else
-     * stays IPMA's. If Open-Meteo fails, the IPMA forecast shows alone.
-     */
-    private suspend fun withAmounts(ipma: Forecast, lat: Double, lon: Double): Forecast = coroutineScope {
-        fun fetch(model: String, days: Int) = async {
-            model to suspendRunCatching {
-                openMeteoMapper.map(openMeteo.forecast(lat, lon, model, forecastDays = days), model, Instant.now()).daily.associateBy { it.date }
-            }.getOrNull().orEmpty()
-        }
-        val calls = BLEND_MODELS.map { fetch(it, 10) } + fetch(AROME_MODEL, 2)
-        val byModel = calls.map { it.await() }.toMap()
-        val firstDay = ipma.daily.firstOrNull()?.date
-        ipma.copy(
-            daily = ipma.daily.map { d ->
-                val near = firstDay != null && d.date <= firstDay.plusDays(1)
-                fun mean(weights: Map<String, Double>, value: (DailyForecast) -> Double?): Double? {
-                    val parts = weights.mapNotNull { (model, w) -> byModel[model]?.get(d.date)?.let(value)?.let { it to w } }
-                    val total = parts.sumOf { it.second }
-                    return if (total > 0) parts.sumOf { it.first * it.second } / total else null
-                }
-                d.copy(
-                    precipitationSumMm = d.precipitationSumMm ?: mean(RAIN_WEIGHTS) { it.precipitationSumMm }?.let { Math.round(it * 10) / 10.0 },
-                    windGustMaxKmh = d.windGustMaxKmh ?: mean(if (near) GUST_WEIGHTS + (AROME_MODEL to AROME_GUST_WEIGHT) else GUST_WEIGHTS) { it.windGustMaxKmh },
-                )
-            },
-        )
-    }
 
     private suspend fun locations(): List<IpmaLocation> = mutex.withLock {
         locations ?: api.locations().also { locations = it }
     }
 
+    /**
+     * The places IPMA forecasts for (the same list as IPMA's own app), matched by name without
+     * minding accents or capitals: names starting with the text first, then names containing it.
+     */
+    suspend fun searchPlaces(query: String, limit: Int = 25): List<PlaceSuggestion> = safeApiCall {
+        val q = plain(query)
+        if (q.isEmpty()) return@safeApiCall emptyList()
+        locations()
+            .map { it to plain(it.name) }
+            .filter { (_, name) -> name.contains(q) }
+            .sortedWith(compareBy({ !it.second.startsWith(q) && !it.second.contains(" $q") }, { it.second }))
+            .take(limit)
+            .map { (l, _) ->
+                PlaceSuggestion(
+                    name = l.name,
+                    region = districtName(l.districtId),
+                    country = "Portugal",
+                    latitude = l.latitude.toDouble(),
+                    longitude = l.longitude.toDouble(),
+                    timeZone = if (l.regionId == 3) ZoneId.of("Atlantic/Azores") else ZoneId.of("Europe/Lisbon"),
+                )
+            }
+    }
+
     companion object {
+        /** Lower case without accents, for matching names. */
+        internal fun plain(text: String): String =
+            java.text.Normalizer.normalize(text.trim().lowercase(), java.text.Normalizer.Form.NFD)
+                .replace(Regex("\\p{Mn}+"), "")
+
+        /** IPMA's district and island numbers. */
+        internal fun districtName(id: Int?): String? = when (id) {
+            1 -> "Aveiro"; 2 -> "Beja"; 3 -> "Braga"; 4 -> "Bragança"; 5 -> "Castelo Branco"
+            6 -> "Coimbra"; 7 -> "Évora"; 8 -> "Faro"; 9 -> "Guarda"; 10 -> "Leiria"
+            11 -> "Lisboa"; 12 -> "Portalegre"; 13 -> "Porto"; 14 -> "Santarém"; 15 -> "Setúbal"
+            16 -> "Viana do Castelo"; 17 -> "Vila Real"; 18 -> "Viseu"
+            31 -> "Madeira"; 32 -> "Porto Santo"
+            41 -> "Santa Maria"; 42 -> "São Miguel"; 43 -> "Terceira"; 44 -> "Graciosa"; 45 -> "São Jorge"
+            46 -> "Pico"; 47 -> "Faial"; 48 -> "Flores"; 49 -> "Corvo"
+            else -> null
+        }
+
         /** IPMA has a location in every municipality; farther than this from all of them is outside Portugal. */
         const val MAX_DISTANCE_KM = 25.0
-
-        /** Open-Meteo's automatic choice of the best models for the place. */
-        const val OPEN_METEO_MODEL = "best_match"
-
-        /** Where IPMA's days get their amounts and gusts from, and how much each counts (see withAmounts). */
-        const val AROME_MODEL = "meteofrance_arome_france"
-        const val AROME_GUST_WEIGHT = 0.30
-        val RAIN_WEIGHTS = mapOf(
-            "meteofrance_arpege_europe" to 0.25,
-            "ecmwf_ifs025" to 0.20,
-            "icon_seamless" to 0.20,
-            "gfs_seamless" to 0.20,
-            "ecmwf_aifs025_single" to 0.15,
-        )
-        val GUST_WEIGHTS = mapOf( // AIFS has no gusts
-            "ecmwf_ifs025" to 0.30,
-            "meteofrance_arpege_europe" to 0.25,
-            "icon_seamless" to 0.25,
-            "gfs_seamless" to 0.20,
-        )
-        val BLEND_MODELS = (RAIN_WEIGHTS.keys + GUST_WEIGHTS.keys).toList()
 
         internal fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
             val r = 6371.0

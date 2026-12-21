@@ -1,41 +1,38 @@
 package pt.ceu.app.ui.main
 
-import pt.ceu.app.domain.model.ForecastSource
-import pt.ceu.app.domain.model.ModelCatalog
-import pt.ceu.app.domain.util.MoonPhase
-import pt.ceu.app.domain.model.Pollen
-import pt.ceu.app.domain.model.AirQuality
-import pt.ceu.app.domain.model.AqiScale
-import pt.ceu.app.domain.model.PrecipitationDisplay
-import pt.ceu.app.domain.util.toCurrent
-import pt.ceu.app.domain.i18n.tr
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlin.math.abs
+import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
+import pt.ceu.app.domain.i18n.I18n
+import pt.ceu.app.domain.i18n.tr
 import pt.ceu.app.domain.model.DailyForecast
 import pt.ceu.app.domain.model.Forecast
 import pt.ceu.app.domain.model.HourlyForecast
 import pt.ceu.app.domain.model.SavedLocation
+import pt.ceu.app.domain.model.WarningLevel
 import pt.ceu.app.domain.model.WeatherCondition
-import pt.ceu.app.domain.util.Units
+import pt.ceu.app.domain.model.WeatherWarning
+import pt.ceu.app.domain.util.DaySummary
+import pt.ceu.app.domain.util.toCurrent
 import pt.ceu.app.ui.common.SkyUi
 import pt.ceu.app.ui.common.TimeFormat
 import pt.ceu.app.ui.common.UnitFormatter
+import pt.ceu.app.ui.common.appLocale
 import pt.ceu.app.ui.common.skyKindOf
 
-/** Converts a [Forecast] into the main screen state. No Android: testable on the JVM. */
+/**
+ * Converts a [Forecast] into the main screen state, in plain words for anyone to read at a glance.
+ * No Android: testable on the JVM.
+ */
 class ForecastUiMapper(
     private val fmt: UnitFormatter,
     private val now: Instant,
-    private val hourlyCount: Int = 24,
-    private val aqiScale: AqiScale = AqiScale.EU,
-    private val precipitationDisplay: PrecipitationDisplay = PrecipitationDisplay.CHANCE,
 ) {
 
-    fun map(location: SavedLocation, cached: Forecast, sourceLabel: String): ForecastUi {
+    fun map(@Suppress("UNUSED_PARAMETER") location: SavedLocation, cached: Forecast, sourceLabel: String): ForecastUi {
         // Data fetched a while ago: "now" is the forecast for the current hour, not the hour of the download.
         val forecast = if (Duration.between(cached.fetchedAt, now) > Duration.ofMinutes(90)) {
             upcoming(cached).firstOrNull()?.let { cached.copy(current = it.toCurrent()) } ?: cached
@@ -44,478 +41,306 @@ class ForecastUiMapper(
         }
         val zone = forecast.timeZone
         val today = now.atZone(zone).toLocalDate()
-        val todayDaily = forecast.daily.firstOrNull { it.date == today } ?: forecast.daily.firstOrNull()
+        val todayDaily = forecast.daily.firstOrNull { it.date == today }
         val cur = forecast.current
 
-        val header = HeaderUi(
-            locationName = location.name,
-            isDeviceLocation = location.isDeviceLocation,
-            temperature = fmt.temp(cur.temperatureC),
-            condition = cur.condition.label,
-            highLow = todayDaily?.let { tr("Máx.: ${fmt.temp(it.maxC)} Mín.: ${fmt.temp(it.minC)}", "H: ${fmt.temp(it.maxC)} L: ${fmt.temp(it.minC)}") }.orEmpty(),
-            compactLine = "${fmt.temp(cur.temperatureC)} | ${cur.condition.label}",
-            sourceNote = run {
-                val name = if (forecast.source == ForecastSource.IPMA || forecast.modelId == ModelCatalog.BEST_MATCH) forecast.source.displayName
-                else "${ModelCatalog.name(forecast.modelId)} · Open-Meteo"
-                tr("Previsão: $name", "Forecast: $name")
-            },
-            highLowShort = todayDaily?.let { "${fmt.temp(it.maxC)}/${fmt.temp(it.minC)}" }.orEmpty(),
-            dateLabel = java.time.format.DateTimeFormatter
-                .ofPattern(tr("EEEE, d 'de' MMMM", "EEEE, d MMMM"), pt.ceu.app.ui.common.appLocale)
-                .format(today).uppercase(pt.ceu.app.ui.common.appLocale),
-        )
-
         return ForecastUi(
-            header = header,
-            sky = SkyUi(skyKindOf(cur.condition, cur.isDay), cur.condition, cur.isDay),
-            hourlySummary = hourlySummary(forecast, todayDaily, zone),
-            hourly = hourlyItems(forecast, zone),
-            daily = dailyRows(forecast, today),
-            details = details(forecast, todayDaily, zone, today),
-            updatedLabel = TimeFormat.updatedAgo(forecast.fetchedAt, now),
-            sourceLabel = sourceLabel,
-            localTime = TimeFormat.time(now, zone),
-            rainChart = rainChart(forecast, zone),
-            sunMoon = sunMoon(forecast, zone, today),
-            airQuality = forecast.airQuality?.let { airQuality(it, zone) },
-            pollen = forecast.airQuality?.pollen?.let(::pollen),
-        )
-    }
-
-    // ---------- Summary, chart, sun and moon, air ----------
-
-    internal fun rainChart(forecast: Forecast, zone: ZoneId): RainChartUi? {
-        val hours = upcoming(forecast).take(24)
-        if (hours.size < 6 || hours.none { it.precipitationProbability != null }) return null
-        // IPMA gives the chance in 3-hour blocks: soften the steps so the curve reads as a trend.
-        val raw = hours.map { (it.precipitationProbability ?: 0) / 100f }
-        fun smooth(v: List<Float>) = v.indices.map { i -> (v[maxOf(i - 1, 0)] + v[i] + v[minOf(i + 1, v.lastIndex)]) / 3f }
-        val values = smooth(smooth(raw))
-        val labels = hours.indices.filter { it % 6 == 0 }.map { i ->
-            i to if (i == 0) tr("Agora", "Now") else TimeFormat.hourLabel(hours[i].time, zone)
-        }
-        val peak = hours.maxBy { it.precipitationProbability ?: 0 }
-        val description = tr(
-            "Probabilidade de precipitação nas próximas 24 horas: máxima de ${peak.precipitationProbability ?: 0}% às ${TimeFormat.time(peak.time, zone)}.",
-            "Chance of precipitation over the next 24 hours: highest ${peak.precipitationProbability ?: 0}% at ${TimeFormat.time(peak.time, zone)}.",
-        )
-        return RainChartUi(values, labels, description)
-    }
-
-    internal fun sunMoon(forecast: Forecast, zone: ZoneId, today: LocalDate): SunMoonUi? {
-        val day = forecast.daily.firstOrNull { it.date == today } ?: return null
-        val rise = day.sunrise ?: return null
-        val set = day.sunset ?: return null
-        val length = Duration.between(rise, set)
-        val progress = if (now.isBefore(rise) || now.isAfter(set)) null
-        else (Duration.between(rise, now).seconds.toFloat() / length.seconds).coerceIn(0f, 1f)
-        val cycle = MoonPhase.cycle(now)
-        val dateFmt = java.time.format.DateTimeFormatter.ofPattern("dd/MM")
-        return SunMoonUi(
-            sunrise = TimeFormat.time(rise, zone),
-            sunset = TimeFormat.time(set, zone),
-            sunProgress = progress,
-            dayLength = tr("${length.toHours()} h ${length.toMinutesPart()} min de luz do dia", "${length.toHours()} h ${length.toMinutesPart()} min of daylight"),
-            moonName = MoonPhase.name(cycle),
-            moonCycle = cycle.toFloat(),
-            moonIllumination = "${(MoonPhase.illumination(cycle) * 100).roundToInt()}%",
-            nextFullMoon = MoonPhase.next(0.5, now).atZone(zone).format(dateFmt),
-            nextNewMoon = MoonPhase.next(0.0, now).atZone(zone).format(dateFmt),
-        )
-    }
-
-    internal fun airQuality(a: AirQuality, zone: ZoneId): AirQualityUi {
-        if (aqiScale == AqiScale.US && a.usAqi != null) return usAirQuality(a, a.usAqi, zone)
-        val (level, advice) = when {
-            a.europeanAqi <= 20 -> tr("Bom", "Good") to tr("A qualidade do ar é boa.", "Air quality is good.")
-            a.europeanAqi <= 40 -> tr("Razoável", "Fair") to tr("A qualidade do ar é aceitável.", "Air quality is acceptable.")
-            a.europeanAqi <= 60 -> tr("Moderado", "Moderate") to tr("Pessoas sensíveis devem reduzir o esforço ao ar livre.", "Sensitive people should reduce outdoor exertion.")
-            a.europeanAqi <= 80 -> tr("Fraco", "Poor") to tr("Reduza a atividade intensa ao ar livre.", "Reduce intense outdoor activity.")
-            a.europeanAqi <= 100 -> tr("Muito fraco", "Very poor") to tr("Evite a atividade intensa ao ar livre.", "Avoid intense outdoor activity.")
-            else -> tr("Extremamente fraco", "Extremely poor") to tr("Evite estar ao ar livre.", "Avoid being outdoors.")
-        }
-        val bars = a.hourly.map { it.aqi }
-        val labels = a.hourly.indices.filter { it % 6 == 0 }.map { it to TimeFormat.hourLabel(a.hourly[it].time, zone) }
-        val detail = listOfNotNull(
-            a.pm25?.let { "PM2,5: ${it.roundToInt()} µg/m³" },
-            a.pm10?.let { "PM10: ${it.roundToInt()} µg/m³" },
-        ).joinToString(" · ").ifEmpty { null }
-        return AirQualityUi(a.europeanAqi, level, advice, (a.europeanAqi / 100f).coerceIn(0f, 1f), bars, labels, detail, AqiScale.EU)
-    }
-
-    /** US EPA index: 0–50 good … above 300 hazardous. */
-    private fun usAirQuality(a: AirQuality, aqi: Int, zone: ZoneId): AirQualityUi {
-        val (level, advice) = when {
-            aqi <= 50 -> tr("Bom", "Good") to tr("A qualidade do ar é boa.", "Air quality is good.")
-            aqi <= 100 -> tr("Moderado", "Moderate") to tr("Aceitável; pessoas muito sensíveis devem ter cuidado.", "Acceptable; unusually sensitive people should take care.")
-            aqi <= 150 -> tr("Prejudicial a grupos sensíveis", "Unhealthy for sensitive groups") to tr("Pessoas sensíveis devem reduzir o esforço ao ar livre.", "Sensitive people should reduce outdoor exertion.")
-            aqi <= 200 -> tr("Prejudicial", "Unhealthy") to tr("Reduza a atividade intensa ao ar livre.", "Reduce intense outdoor activity.")
-            aqi <= 300 -> tr("Muito prejudicial", "Very unhealthy") to tr("Evite a atividade intensa ao ar livre.", "Avoid intense outdoor activity.")
-            else -> tr("Perigoso", "Hazardous") to tr("Evite estar ao ar livre.", "Avoid being outdoors.")
-        }
-        val hours = a.hourly.filter { it.usAqi != null }
-        val bars = hours.map { it.usAqi!! }
-        val labels = hours.indices.filter { it % 6 == 0 }.map { it to TimeFormat.hourLabel(hours[it].time, zone) }
-        val detail = listOfNotNull(
-            a.pm25?.let { "PM2,5: ${it.roundToInt()} µg/m³" },
-            a.pm10?.let { "PM10: ${it.roundToInt()} µg/m³" },
-        ).joinToString(" · ").ifEmpty { null }
-        return AirQualityUi(aqi, level, advice, (aqi / 300f).coerceIn(0f, 1f), bars, labels, detail, AqiScale.US)
-    }
-
-    internal fun pollen(p: Pollen): PollenUi {
-        fun item(name: String, grains: Double): PollenItemUi {
-            val index = when {
-                grains < 1 -> 0
-                grains < 10 -> 1
-                grains < 50 -> 2
-                grains < 200 -> 3
-                else -> 4
-            }
-            val level = listOf(tr("Nenhum", "None"), tr("Baixo", "Low"), tr("Moderado", "Moderate"), tr("Alto", "High"), tr("Muito alto", "Very high"))[index]
-            return PollenItemUi(name, level, index)
-        }
-        return PollenUi(
-            listOf(
-                item(tr("Árvores", "Trees"), p.trees),
-                item(tr("Gramíneas", "Grasses"), p.grasses),
-                item(tr("Ervas", "Weeds"), p.weeds),
+            header = HeaderUi(
+                temperature = fmt.temp(cur.temperatureC),
+                condition = cur.condition,
+                isDay = cur.isDay,
+                conditionLabel = cur.condition.label,
+                highLow = todayDaily?.let { highLow(it) }.orEmpty(),
+                wind = cur.windSpeedKmh?.let { windWords(it, cur.windDirectionDeg) },
+                dateLabel = TimeFormat.weekdayTitle(today),
             ),
+            sky = SkyUi(skyKindOf(cur.condition, cur.isDay), cur.condition, cur.isDay),
+            warnings = forecast.warnings.filter { it.end.isAfter(now) }.map { warning(it, zone, today) },
+            today = TodayUi(summary(forecast, todayDaily, zone), periods(forecast, zone)),
+            hours = strip(forecast, zone, today),
+            days = forecast.daily.filter { !it.date.isBefore(today) }.map { day(forecast, it, today) },
+            sourceLabel = sourceLabel,
+            updatedLabel = TimeFormat.updatedAgo(forecast.fetchedAt, now),
+            localTime = TimeFormat.time(now, zone),
         )
     }
 
-    // ---------- Hourly ----------
+    private fun highLow(d: DailyForecast) =
+        tr("Máx. ${fmt.temp(d.maxC)} · Mín. ${fmt.temp(d.minC)}", "High ${fmt.temp(d.maxC)} · Low ${fmt.temp(d.minC)}")
 
     /** Hours from the current one on: a cached forecast fetched hours ago must not start in the past. */
     private fun upcoming(forecast: Forecast) = forecast.hourly.filter { it.time.plus(Duration.ofHours(1)).isAfter(now) }
 
-    internal fun hourlyItems(forecast: Forecast, zone: ZoneId): List<HourlyItemUi> =
-        itemsFor(forecast, upcoming(forecast).take(hourlyCount), zone)
+    /** "Chuva 80%" when rain is worth mentioning (20% or more). */
+    private fun rain(chance: Int?): String? =
+        chance?.takeIf { it >= 20 }?.roundedChance()?.let { tr("Chuva $it%", "Rain $it%") }
 
-    /** Items (hours + sunrise/sunset) for a list of hours; the current hour is called "Agora" (now). */
-    private fun itemsFor(forecast: Forecast, hours: List<HourlyForecast>, zone: ZoneId): List<HourlyItemUi> {
-        if (hours.isEmpty()) return emptyList()
-        val sunEvents = forecast.daily
-            .flatMap { listOfNotNull(it.sunrise?.let { t -> t to true }, it.sunset?.let { t -> t to false }) }
-            .sortedBy { it.first }
+    // ---------- Warnings ----------
 
-        val items = mutableListOf<HourlyItemUi>()
-        hours.forEachIndexed { i, h ->
-            val isNow = i == 0 && !now.isBefore(h.time) && now.isBefore(h.time.plus(Duration.ofHours(1)))
-            items += hourItem(h, if (isNow) tr("Agora", "Now") else TimeFormat.hourLabel(h.time, zone))
-            val next = hours.getOrNull(i + 1)?.time ?: return@forEachIndexed
-            val from = if (h.time.isAfter(now)) h.time else now
-            sunEvents
-                .filter { (t, _) -> !t.isBefore(from) && t.isBefore(next) }
-                .forEach { (t, sunrise) ->
-                    val label = if (sunrise) tr("Nascer do sol", "Sunrise") else tr("Pôr do sol", "Sunset")
-                    val time = TimeFormat.time(t, zone)
-                    items += HourlyItemUi.SunEvent(time, sunrise, label, tr("$label às $time", "$label at $time"))
-                }
+    internal fun warning(w: WeatherWarning, zone: ZoneId, today: LocalDate): WarningUi {
+        val level = when (w.level) {
+            WarningLevel.YELLOW -> tr("amarelo", "Yellow")
+            WarningLevel.ORANGE -> tr("laranja", "Orange")
+            WarningLevel.RED -> tr("vermelho", "Red")
         }
-        return items
+        val what = warningType(w.type)
+        val title = tr("Aviso $level de $what", "$level warning for $what")
+        val period = if (w.start.isAfter(now)) {
+            val sameDay = w.start.atZone(zone).toLocalDate() == w.end.atZone(zone).toLocalDate()
+            val end = if (sameDay) tr("às ${TimeFormat.time(w.end, zone)}", TimeFormat.time(w.end, zone)) else whenWords(w.end, zone, today)
+            tr("De ${whenWords(w.start, zone, today)} até $end", "From ${whenWords(w.start, zone, today)} until $end")
+        } else {
+            tr("Até ${whenWords(w.end, zone, today)}", "Until ${whenWords(w.end, zone, today)}")
+        }
+        return WarningUi(w.level, title, period, w.text.takeIf { it.isNotBlank() })
     }
 
-    private fun hourItem(h: HourlyForecast, label: String): HourlyItemUi.Hour {
-        val amount = h.precipitationMm?.takeIf { precipitationDisplay == PrecipitationDisplay.AMOUNT }
-        val chance = if (amount != null) {
-            amount.takeIf { it >= 0.05 }?.let(fmt::precipitation)
-        } else {
-            h.precipitationProbability?.let { "$it%" }
-        }
-        val temp = fmt.temp(h.temperatureC)
-        val description = buildString {
-            append(if (label == tr("Agora", "Now")) tr("Agora", "Now") else label)
-            append(", ${h.condition.label}, $temp")
-            if (chance != null) {
-                if (amount != null) append(tr(", $chance de precipitação", ", $chance of precipitation"))
-                else append(tr(", $chance de probabilidade de precipitação", ", $chance chance of precipitation"))
+    /** IPMA's warning types, as anyone would say them. */
+    private fun warningType(type: String): String = when (type.lowercase(java.util.Locale.ROOT)) {
+        "precipitação" -> tr("chuva", "rain")
+        "vento" -> tr("vento", "wind")
+        "agitação marítima" -> tr("mar agitado", "rough sea")
+        "nevoeiro" -> tr("nevoeiro", "fog")
+        "tempo frio" -> tr("frio", "cold")
+        "tempo quente" -> tr("calor", "heat")
+        "neve" -> tr("neve", "snow")
+        "trovoada" -> tr("trovoada", "thunderstorms")
+        else -> type.lowercase(appLocale)
+    }
+
+    /** "hoje às 18:00", "amanhã às 06:00", "terça-feira às 09:00" */
+    private fun whenWords(t: Instant, zone: ZoneId, today: LocalDate): String {
+        val date = t.atZone(zone).toLocalDate()
+        val time = TimeFormat.time(t, zone)
+        return tr("${TimeFormat.longDay(date, today)} às $time", "${TimeFormat.longDay(date, today)} at $time")
+    }
+
+    // ---------- Today ----------
+
+    /** One or two short sentences about the next 12 hours: rain first, then wind, cold, heat or sun. */
+    internal fun summary(forecast: Forecast, todayDaily: DailyForecast?, zone: ZoneId): String {
+        val next = upcoming(forecast).filter { it.time.isBefore(now.plus(Duration.ofHours(12))) }
+        val parts = mutableListOf<String>()
+        fun wet(h: HourlyForecast) = h.condition.isPrecipitation || (h.precipitationProbability ?: 0) >= 60
+
+        val firstWet = next.firstOrNull(::wet)
+        when {
+            next.any { it.condition == WeatherCondition.THUNDERSTORM } ->
+                parts += tr("Pode haver trovoada. Leve guarda-chuva.", "Thunderstorms are possible. Take an umbrella.")
+            firstWet != null && !firstWet.time.isAfter(now) -> {
+                val stop = next.indexOfFirst { !wet(it) }
+                parts += if (stop > 0) {
+                    tr("Chuva até por volta das ${TimeFormat.time(next[stop].time, zone)}.", "Rain until about ${TimeFormat.time(next[stop].time, zone)}.")
+                } else {
+                    tr("Chuva nas próximas horas.", "Rain in the next few hours.")
+                }
+                parts += tr("Leve guarda-chuva.", "Take an umbrella.")
             }
-            h.windSpeedKmh?.let { append(tr(", vento ${fmt.wind(it)}", ", wind ${fmt.wind(it)}")) }
+            firstWet != null -> {
+                parts += tr("Chuva a partir das ${TimeFormat.time(firstWet.time, zone)}.", "Rain from ${TimeFormat.time(firstWet.time, zone)}.")
+                parts += tr("Leve guarda-chuva.", "Take an umbrella.")
+            }
+            next.any { (it.precipitationProbability ?: 0) >= 30 } ->
+                parts += tr("Pode chover. Leve guarda-chuva por precaução.", "It may rain. Take an umbrella just in case.")
+            else -> parts += tr("Sem chuva prevista.", "No rain expected.")
         }
-        return HourlyItemUi.Hour(
-            label, h.condition, h.isDay, temp, chance, description,
-            windDirectionDeg = h.windDirectionDeg?.toFloat(),
-            windSpeed = h.windSpeedKmh?.let(fmt::wind),
+
+        val windy = (todayDaily?.windClass ?: 0) >= 3 || next.any { (it.windSpeedKmh ?: 0.0) >= 40 }
+        if (windy) parts += tr("Vento forte.", "Strong wind.")
+
+        val coldest = next.minOfOrNull { it.temperatureC }
+        val hottest = next.maxOfOrNull { it.temperatureC }
+        when {
+            coldest != null && coldest <= 3 -> parts += tr("Muito frio: agasalhe-se bem.", "Very cold: wrap up warm.")
+            hottest != null && hottest >= 32 -> parts += tr("Muito calor: beba água e evite o sol forte.", "Very hot: drink water and keep out of the strong sun.")
+            (todayDaily?.uvIndexMax ?: 0.0) >= 7 && now.atZone(zone).hour < 17 ->
+                parts += tr("Sol forte: use chapéu e protetor solar.", "Strong sun: wear a hat and sunscreen.")
+        }
+        return parts.joinToString(" ")
+    }
+
+    private enum class Part(val startHour: Int, val endHour: Int) {
+        MORNING(7, 12),
+        AFTERNOON(12, 19),
+        /** To 07:00 the next day. */
+        NIGHT(19, 31),
+    }
+
+    /** The next three parts of the day that have forecast hours, starting with the current one. */
+    internal fun periods(forecast: Forecast, zone: ZoneId): List<PeriodUi> {
+        val hours = upcoming(forecast)
+        val local = now.atZone(zone)
+        val today = local.toLocalDate()
+        var date = if (local.hour < Part.MORNING.startHour) today.minusDays(1) else today
+        var part = when (local.hour) {
+            in 7..11 -> Part.MORNING
+            in 12..18 -> Part.AFTERNOON
+            else -> Part.NIGHT
+        }
+        val periods = mutableListOf<PeriodUi>()
+        repeat(6) {
+            if (periods.size == 3) return periods
+            val start = date.atStartOfDay(zone).plusHours(part.startHour.toLong()).toInstant()
+            val end = date.atStartOfDay(zone).plusHours(part.endHour.toLong()).toInstant()
+            val inPart = hours.filter { !it.time.isBefore(start) && it.time.isBefore(end) }
+                // The hour under way counts too.
+                .ifEmpty { hours.filter { it.time.isBefore(end) && it.time.plus(Duration.ofHours(it.stepHours.toLong())).isAfter(start) } }
+            if (inPart.isNotEmpty()) periods += period(part, date, today, inPart)
+            if (part == Part.NIGHT) date = date.plusDays(1)
+            part = Part.entries[(part.ordinal + 1) % Part.entries.size]
+        }
+        return periods
+    }
+
+    private fun period(part: Part, date: LocalDate, today: LocalDate, hours: List<HourlyForecast>): PeriodUi {
+        val label = when {
+            part == Part.NIGHT && !date.isAfter(today) -> tr("Esta noite", "Tonight")
+            date == today -> if (part == Part.MORNING) tr("Esta manhã", "This morning") else tr("Esta tarde", "This afternoon")
+            date == today.plusDays(1) -> when (part) {
+                Part.MORNING -> tr("Amanhã de manhã", "Tomorrow morning")
+                Part.AFTERNOON -> tr("Amanhã à tarde", "Tomorrow afternoon")
+                Part.NIGHT -> tr("Amanhã à noite", "Tomorrow night")
+            }
+            else -> TimeFormat.longDay(date, today).replaceFirstChar { it.uppercase() }
+        }
+        val condition = DaySummary.condition(hours)
+        // Afternoons are about how warm it gets, nights about how cold; mornings in between.
+        val temperature = when (part) {
+            Part.MORNING -> hours.map { it.temperatureC }.average()
+            Part.AFTERNOON -> hours.maxOf { it.temperatureC }
+            Part.NIGHT -> hours.minOf { it.temperatureC }
+        }
+        val chance = hours.mapNotNull { it.precipitationProbability }.maxOrNull()
+        val rain = rain(chance)
+        return PeriodUi(
+            label = label,
+            condition = condition,
+            isDay = part != Part.NIGHT,
+            temperature = fmt.temp(temperature),
+            rain = rain,
+            contentDescription = listOfNotNull(label, condition.label, fmt.temp(temperature), rain).joinToString(", "),
         )
     }
 
-    internal fun hourlySummary(forecast: Forecast, todayDaily: DailyForecast?, zone: ZoneId): String {
-        val upcoming = upcoming(forecast).take(24)
-        val nowWet = forecast.current.condition.isPrecipitation
-        if (nowWet) {
-            val stop = upcoming.indexOfFirst { !it.condition.isPrecipitation }
-            return if (stop > 0) {
-                tr("${forecast.current.condition.label} a terminar por volta das ${TimeFormat.time(upcoming[stop].time, zone)}.", "${forecast.current.condition.label} ending around ${TimeFormat.time(upcoming[stop].time, zone)}.")
-            } else {
-                tr("${forecast.current.condition.label} nas próximas horas.", "${forecast.current.condition.label} in the next few hours.")
+    // ---------- Hour strip ----------
+
+    /** The next 48 hours; the first is "Agora", and the first hour of each new day says which day it is. */
+    private fun strip(forecast: Forecast, zone: ZoneId, today: LocalDate): List<HourUi> {
+        val end = now.plus(Duration.ofHours(48))
+        var lastDate = now.atZone(zone).toLocalDate()
+        return upcoming(forecast).filter { it.time.isBefore(end) }.mapIndexed { i, h ->
+            val date = h.time.atZone(zone).toLocalDate()
+            val newDay = date != lastDate
+            lastDate = date
+            val ui = hour(h, zone)
+            when {
+                i == 0 -> ui.copy(time = tr("Agora", "Now"), contentDescription = tr("Agora", "Now") + ui.contentDescription.removePrefix(ui.time))
+                newDay -> {
+                    val day = TimeFormat.longDay(date, today).replaceFirstChar { it.uppercase() }
+                    ui.copy(dayLabel = day, contentDescription = "$day, ${ui.contentDescription}")
+                }
+                else -> ui
             }
         }
-        val firstWet = upcoming.firstOrNull {
-            it.condition.isPrecipitation || (it.precipitationProbability ?: 0) >= 60
-        }
-        if (firstWet != null) {
-            val label = if (firstWet.condition.isPrecipitation) firstWet.condition.label.lowercase() else tr("precipitação", "precipitation")
-            return tr("Possibilidade de $label por volta das ${TimeFormat.time(firstWet.time, zone)}.", "Chance of $label around ${TimeFormat.time(firstWet.time, zone)}.")
-        }
-        val maxGust = upcoming.mapNotNull { it.windGustKmh }.maxOrNull()
-        if (maxGust != null && maxGust >= 50) {
-            return tr("Rajadas de vento até ${fmt.wind(maxGust)} nas próximas horas.", "Wind gusts up to ${fmt.wind(maxGust)} in the next few hours.")
-        }
-        val condition = todayDaily?.condition ?: forecast.current.condition
-        return tr("${condition.label} durante o resto do dia.", "${condition.label} for the rest of the day.")
     }
 
-    // ---------- Daily ----------
+    // ---------- Wind ----------
 
-    internal fun dailyRows(forecast: Forecast, today: LocalDate): List<DailyRowUi> {
-        val days = forecast.daily
-        if (days.isEmpty()) return emptyList()
-        val weekMin = days.minOf { it.minC }
-        val weekMax = days.maxOf { it.maxC }
-        val span = (weekMax - weekMin).coerceAtLeast(1.0)
-        fun pos(c: Double) = ((c - weekMin) / span).coerceIn(0.0, 1.0).toFloat()
+    /** "Vento 20 km/h de noroeste" */
+    private fun windWords(kmh: Double, fromDeg: Double?): String {
+        val from = fromDeg?.let { direction(it) }
+        return if (from == null) tr("Vento ${fmt.wind(kmh)}", "Wind ${fmt.wind(kmh)}")
+        else tr("Vento ${fmt.wind(kmh)} de $from", "Wind ${fmt.wind(kmh)} from the $from")
+    }
 
-        return days.map { d ->
-            val amount = d.precipitationSumMm?.takeIf { precipitationDisplay == PrecipitationDisplay.AMOUNT }
-            val chance = if (amount != null) {
-                amount.takeIf { it >= 0.1 }?.let(fmt::precipitation)
-            } else {
-                d.precipitationProbability?.takeIf { it >= 20 }?.let { "${(it / 10.0).roundToInt() * 10}%" }
+    /** Where the wind comes from, in words: "norte", "sudoeste"… */
+    private fun direction(deg: Double): String {
+        val pt = listOf("norte", "nordeste", "leste", "sudeste", "sul", "sudoeste", "oeste", "noroeste")
+        val en = listOf("north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest")
+        val i = (((deg % 360) + 360) % 360 / 45.0).roundToInt() % 8
+        return tr(pt[i], en[i])
+    }
+
+    // ---------- Days ----------
+
+    internal fun day(forecast: Forecast, d: DailyForecast, today: LocalDate): DayUi {
+        val name = when (d.date) {
+            today -> tr("Hoje", "Today")
+            today.plusDays(1) -> tr("Amanhã", "Tomorrow")
+            else -> TimeFormat.longDay(d.date, today).replaceFirstChar { it.uppercase() }
+        }
+        val date = DateTimeFormatter.ofPattern(if (I18n.isEnglish) "MMMM d" else "d 'de' MMMM", appLocale).format(d.date)
+        val rain = rain(d.precipitationProbability)
+        val wind = d.windSpeedMaxKmh?.let { tr("Vento até ${fmt.wind(it)}", "Wind up to ${fmt.wind(it)}") }
+            ?: when (d.windClass) {
+                1 -> tr("Vento fraco", "Light wind")
+                2 -> tr("Vento moderado", "Moderate wind")
+                3 -> tr("Vento forte", "Strong wind")
+                4 -> tr("Vento muito forte", "Very strong wind")
+                else -> null
             }
-            val label = if (d.date == today) tr("hoje", "Today") else java.time.format.DateTimeFormatter
-                .ofPattern(tr("EEEE", "EEE"), pt.ceu.app.ui.common.appLocale).format(d.date)
-                .removeSuffix("-feira")
-                .let { tr(it.lowercase(), it.replaceFirstChar { c -> c.uppercase() }) }
-            val isToday = d.date == today
-            DailyRowUi(
-                dayLabel = label,
-                condition = d.condition,
-                precipitationChance = chance,
-                min = fmt.temp(d.minC),
-                max = fmt.temp(d.maxC),
-                minC = d.minC,
-                maxC = d.maxC,
-                rangeStart = pos(d.minC),
-                rangeEnd = pos(d.maxC),
-                currentMarker = if (isToday) pos(forecast.current.temperatureC) else null,
-                contentDescription = buildString {
-                    append("${TimeFormat.longDay(d.date, today).replaceFirstChar { it.uppercase() }}, ${d.condition.label}")
-                    append(tr(", mínima ${fmt.temp(d.minC)}, máxima ${fmt.temp(d.maxC)}", ", low ${fmt.temp(d.minC)}, high ${fmt.temp(d.maxC)}"))
-                    if (chance != null) append(tr(", $chance de probabilidade de precipitação", ", $chance chance of precipitation"))
-                },
-                detail = dayDetail(forecast, d, today),
-                windSpeed = (d.windSpeedMaxKmh ?: windiest(forecast, d)?.windSpeedKmh)?.let(fmt::wind),
-                windDirectionDeg = windiest(forecast, d)?.windDirectionDeg?.toFloat(),
-                shortDay = TimeFormat.shortDay(d.date, today),
-                dateLabel = java.time.format.DateTimeFormatter.ofPattern("d MMM", pt.ceu.app.ui.common.appLocale)
-                    .format(d.date).replace(".", "").lowercase(),
-                isToday = isToday,
-                precipitationMm = d.precipitationSumMm,
-                precipitationAmount = d.precipitationSumMm?.let { fmt.precipitation(it).substringBeforeLast(' ') },
-                precipitationIntensity = d.precipitationIntensity?.takeIf { (d.precipitationProbability ?: 100) >= 20 },
-                chancePercent = d.precipitationProbability,
-                wind = d.windGustMaxKmh?.let(fmt::windNumber)
-                    ?: (d.windSpeedMaxKmh ?: windiest(forecast, d)?.windSpeedKmh)?.let(fmt::windNumber)
-                    ?: d.windClass?.let { windClassLabel(it) },
-                windIsGust = d.windGustMaxKmh != null,
-                windStrong = d.windGustMaxKmh?.let { it >= 60 }
-                    ?: (d.windSpeedMaxKmh ?: windiest(forecast, d)?.windSpeedKmh)?.let { it >= 40 }
-                    ?: ((d.windClass ?: 0) >= 3),
-                precipitationUnit = fmt.precipitation(0.0).substringAfterLast(' '),
-                windUnit = fmt.windUnitLabel,
-                amountSource = tr("média de modelos", "model blend").takeIf { forecast.source == ForecastSource.IPMA && (d.precipitationSumMm != null || d.windGustMaxKmh != null) },
-            )
+        val windStrong = (d.windClass ?: 0) >= 3 || (d.windSpeedMaxKmh ?: 0.0) >= 40
+        val notes = buildList {
+            if ((d.uvIndexMax ?: 0.0) >= 7) add(tr("Sol forte", "Strong sun"))
         }
+        val shortName = when (d.date) {
+            today, today.plusDays(1) -> name
+            else -> name.substringBefore("-feira")
+        }
+        return DayUi(
+            name = name,
+            shortName = shortName,
+            shortDate = DateTimeFormatter.ofPattern(if (I18n.isEnglish) "MMM d" else "d MMM", appLocale).format(d.date),
+            date = date,
+            condition = d.condition,
+            conditionLabel = d.condition.label,
+            max = fmt.temp(d.maxC),
+            min = fmt.temp(d.minC),
+            rain = rain,
+            wind = wind,
+            windStrong = windStrong,
+            notes = notes,
+            isToday = d.date == today,
+            contentDescription = (listOf("$name, $date", d.condition.label, highLow(d)) + listOfNotNull(rain, wind) + notes).joinToString(", "),
+            detail = dayDetail(forecast, d, today),
+        )
     }
-
-    private fun windClassLabel(c: Int) = when (c) {
-        1 -> tr("Fraco", "Light")
-        2 -> tr("Mod.", "Mod.")
-        3 -> tr("Forte", "Strong")
-        else -> tr("M. forte", "V. strong")
-    }
-
-    /** The day's windiest hour (for the arrow under each day). */
-    private fun windiest(forecast: Forecast, d: DailyForecast): HourlyForecast? =
-        forecast.hourly
-            .filter { it.time.atZone(forecast.timeZone).toLocalDate() == d.date && it.windSpeedKmh != null }
-            .maxByOrNull { it.windSpeedKmh!! }
 
     private fun dayDetail(forecast: Forecast, d: DailyForecast, today: LocalDate): DayDetailUi {
         val zone = forecast.timeZone
-        val hours = forecast.hourly.filter { it.time.atZone(zone).toLocalDate() == d.date }
-        val facts = buildList {
-            if (d.precipitationSumMm != null || d.precipitationProbability != null) {
-                val parts = listOfNotNull(
-                    d.precipitationSumMm?.let(fmt::precipitation),
-                    d.precipitationProbability?.let { tr("$it% de probabilidade", "$it% chance") },
-                )
-                add(tr("Precipitação", "Precipitation") to parts.joinToString(" · "))
-            }
-            d.windSpeedMaxKmh?.let { wind ->
-                add(tr("Vento máximo", "Max wind") to (fmt.wind(wind) + (d.windGustMaxKmh?.let { tr(" · rajadas ${fmt.wind(it)}", " · gusts ${fmt.wind(it)}") } ?: "")))
-            }
-            if (d.sunrise != null || d.sunset != null) {
-                val parts = listOfNotNull(
-                    d.sunrise?.let { tr("nascer ${TimeFormat.time(it, zone)}", "sunrise ${TimeFormat.time(it, zone)}") },
-                    d.sunset?.let { tr("pôr ${TimeFormat.time(it, zone)}", "sunset ${TimeFormat.time(it, zone)}") },
-                )
-                add(tr("Sol", "Sun") to parts.joinToString(" · ").replaceFirstChar { it.uppercase() })
-            }
-            d.uvIndexMax?.let { add(tr("Índice UV máximo", "Max UV index") to it.roundToInt().toString()) }
-        }
+        val hours = forecast.hourly
+            .filter { it.time.atZone(zone).toLocalDate() == d.date }
+            .filter { it.time.plus(Duration.ofHours(it.stepHours.toLong())).isAfter(now) }
+        val sun = listOfNotNull(
+            d.sunrise?.let { tr("Nascer do sol ${TimeFormat.time(it, zone)}", "Sunrise ${TimeFormat.time(it, zone)}") },
+            d.sunset?.let { tr("Pôr do sol ${TimeFormat.time(it, zone)}", "Sunset ${TimeFormat.time(it, zone)}") },
+        ).joinToString(" · ").ifEmpty { null }
         return DayDetailUi(
             title = TimeFormat.dayTitle(d.date, today),
-            summary = tr("${d.condition.label} · Máx.: ${fmt.temp(d.maxC)} Mín.: ${fmt.temp(d.minC)}", "${d.condition.label} · H: ${fmt.temp(d.maxC)} L: ${fmt.temp(d.minC)}"),
-            facts = facts,
-            hours = itemsFor(forecast, hours, zone),
+            summary = "${d.condition.label} · ${highLow(d)}",
+            sun = sun,
+            hours = hours.map { hour(it, zone) },
         )
     }
 
-    // ---------- Cards ----------
-
-    private fun details(forecast: Forecast, todayDaily: DailyForecast?, zone: ZoneId, today: LocalDate): DetailsUi {
-        val cur = forecast.current
-        return DetailsUi(
-            uv = cur.uvIndex?.let { uv(it, forecast, zone, today) },
-            sun = sun(forecast, zone, today),
-            wind = cur.windSpeedKmh?.let { speed ->
-                WindUi(
-                    speed = fmt.windNumber(speed),
-                    unit = fmt.windUnitLabel,
-                    gust = cur.windGustKmh?.let(fmt::windNumber),
-                    directionDeg = cur.windDirectionDeg?.toFloat(),
-                    compass = cur.windDirectionDeg?.let(Units::compassPoint),
-                )
-            },
-            precipitation = precipitation(forecast, todayDaily),
-            feelsLike = cur.apparentTemperatureC?.let { feelsLike(it, cur.temperatureC, cur.windSpeedKmh, cur.relativeHumidity) },
-            humidity = cur.relativeHumidity?.let { rh ->
-                HumidityUi(
-                    value = "$rh%",
-                    detail = cur.dewPointC?.let { tr("O ponto de orvalho é de ${fmt.temp(it)} neste momento.", "The dew point is ${fmt.temp(it)} right now.") },
-                )
-            },
-            visibility = cur.visibilityKm?.let { km ->
-                VisibilityUi(
-                    value = fmt.visibility(km),
-                    detail = when {
-                        cur.condition == WeatherCondition.FOG && km < 5 -> tr("O nevoeiro está a reduzir a visibilidade.", "Fog is reducing visibility.")
-                        km >= 10 -> tr("Visibilidade perfeita.", "Perfectly clear view.")
-                        km >= 5 -> tr("Boa visibilidade.", "Good visibility.")
-                        km >= 1 -> tr("Visibilidade moderada.", "Moderate visibility.")
-                        else -> tr("Visibilidade reduzida.", "Poor visibility.")
-                    },
-                )
-            },
-            pressure = cur.pressureHpa?.let { pressure(it, forecast) },
-        )
-    }
-
-    private fun uv(value: Double, forecast: Forecast, zone: ZoneId, today: LocalDate): UvUi {
-        val index = value.roundToInt()
-        val level = when {
-            index <= 2 -> tr("Baixo", "Low")
-            index <= 5 -> tr("Moderado", "Moderate")
-            index <= 7 -> tr("Elevado", "High")
-            index <= 10 -> tr("Muito elevado", "Very high")
-            else -> tr("Extremo", "Extreme")
-        }
-        val todayHours = forecast.hourly.filter { it.time.atZone(zone).toLocalDate() == today && it.uvIndex != null }
-        val high = todayHours.filter { (it.uvIndex ?: 0.0) >= 3.0 }
-        val advice = when {
-            high.isEmpty() -> tr("Baixo para o resto do dia.", "Low for the rest of the day.")
-            index >= 3 -> tr("Use proteção solar até às ${TimeFormat.time(high.last().time.plus(Duration.ofHours(1)), zone)}.", "Use sun protection until ${TimeFormat.time(high.last().time.plus(Duration.ofHours(1)), zone)}.")
-            else -> tr("Use proteção solar a partir das ${TimeFormat.time(high.first().time, zone)}.", "Use sun protection from ${TimeFormat.time(high.first().time, zone)}.")
-        }
-        return UvUi(index, level, (value / 11.0).coerceIn(0.0, 1.0).toFloat(), advice)
-    }
-
-    private fun sun(forecast: Forecast, zone: ZoneId, today: LocalDate): SunUi? {
-        val day = forecast.daily.firstOrNull { it.date == today } ?: return null
-        val rise = day.sunrise ?: return null
-        val set = day.sunset ?: return null
-        val tomorrow = forecast.daily.firstOrNull { it.date == today.plusDays(1) }
-
-        fun ofDay(t: Instant): Float {
-            val local = t.atZone(zone).toLocalTime()
-            return (local.toSecondOfDay() / 86_400.0).toFloat()
-        }
-        val (title, next, secondary) = when {
-            now.isBefore(rise) -> Triple(tr("NASCER DO SOL", "SUNRISE"), rise, tr("Pôr do sol: ${TimeFormat.time(set, zone)}", "Sunset: ${TimeFormat.time(set, zone)}"))
-            now.isBefore(set) -> Triple(
-                tr("PÔR DO SOL", "SUNSET"),
-                set,
-                tr("Nascer do sol: ${TimeFormat.time(tomorrow?.sunrise ?: rise, zone)}", "Sunrise: ${TimeFormat.time(tomorrow?.sunrise ?: rise, zone)}"),
-            )
-            else -> Triple(
-                tr("NASCER DO SOL", "SUNRISE"),
-                tomorrow?.sunrise ?: rise.plus(Duration.ofDays(1)),
-                tr("Pôr do sol: ${TimeFormat.time(tomorrow?.sunset ?: set, zone)}", "Sunset: ${TimeFormat.time(tomorrow?.sunset ?: set, zone)}"),
-            )
-        }
-        return SunUi(
-            title = title,
-            nextTime = TimeFormat.time(next, zone),
-            secondary = secondary,
-            sunriseOfDay = ofDay(rise),
-            sunsetOfDay = ofDay(set),
-            nowOfDay = ofDay(now),
-        )
-    }
-
-    private fun precipitation(forecast: Forecast, todayDaily: DailyForecast?): PrecipitationUi? {
-        val next24 = upcoming(forecast)
-            .filter { it.time.isBefore(now.plus(Duration.ofHours(24))) }
-            .mapNotNull { it.precipitationMm }
-            .takeIf { it.isNotEmpty() }
-            ?.sum()
-        val today = todayDaily?.precipitationSumMm
-        if (today == null && next24 == null) {
-            // IPMA gives no amounts, only the chance: show the day's chance instead.
-            val chance = todayDaily?.precipitationProbability ?: return null
-            return PrecipitationUi("$chance%", tr("Hoje", "Today"), tr("Probabilidade de precipitação hoje.", "Chance of precipitation today."))
-        }
-        val detail = when {
-            next24 == null -> tr("Total previsto para hoje.", "Expected total for today.")
-            next24 < 0.05 -> tr("Sem precipitação prevista nas próximas 24 h.", "No precipitation expected in the next 24 h.")
-            else -> tr("Prevê-se ${fmt.precipitation(next24)} nas próximas 24 h.", "${fmt.precipitation(next24)} expected in the next 24 h.")
-        }
-        return if (today != null) {
-            PrecipitationUi(fmt.precipitation(today), tr("Hoje", "Today"), detail)
-        } else {
-            PrecipitationUi(fmt.precipitation(next24 ?: 0.0), tr("Próximas 24 h", "Next 24 h"), detail)
-        }
-    }
-
-    private fun feelsLike(apparent: Double, actual: Double, windKmh: Double?, rh: Int?): FeelsLikeUi {
-        val diff = apparent - actual
-        val detail = when {
-            abs(diff) < 2 -> tr("Semelhante à temperatura real.", "Similar to the actual temperature.")
-            diff < 0 && (windKmh ?: 0.0) >= 10 -> tr("O vento faz parecer mais frio.", "Wind is making it feel colder.")
-            diff < 0 -> tr("Parece mais frio do que a temperatura real.", "Feels colder than the actual temperature.")
-            (rh ?: 0) >= 50 -> tr("A humidade faz parecer mais quente.", "Humidity is making it feel warmer.")
-            else -> tr("Parece mais quente do que a temperatura real.", "Feels warmer than the actual temperature.")
-        }
-        return FeelsLikeUi(fmt.temp(apparent), detail)
-    }
-
-    private fun pressure(hpa: Double, forecast: Forecast): PressureUi {
-        val later = forecast.hourly
-            .firstOrNull { !it.time.isBefore(now.plus(Duration.ofHours(3))) }
-            ?.pressureHpa
-        val trend = when {
-            later == null -> PressureTrend.STEADY
-            later - hpa > 1.0 -> PressureTrend.RISING
-            later - hpa < -1.0 -> PressureTrend.FALLING
-            else -> PressureTrend.STEADY
-        }
-        return PressureUi(
-            value = hpa.roundToInt().toString(),
-            unit = "hPa",
-            fraction = ((hpa - 960.0) / 100.0).coerceIn(0.0, 1.0).toFloat(),
-            trend = trend,
+    private fun hour(h: HourlyForecast, zone: ZoneId): HourUi {
+        val time = TimeFormat.time(h.time, zone)
+        val temperature = fmt.temp(h.temperatureC)
+        val rain = rain(h.precipitationProbability)
+        val wind = h.windSpeedKmh?.let { windWords(it, h.windDirectionDeg) }
+        return HourUi(
+            time = time,
+            condition = h.condition,
+            isDay = h.isDay,
+            temperature = temperature,
+            rain = rain,
+            wind = wind,
+            windSpeed = h.windSpeedKmh?.let { fmt.windNumber(it) },
+            windFromDeg = h.windDirectionDeg?.toFloat(),
+            contentDescription = listOfNotNull(time, h.condition.label, temperature, rain, wind).joinToString(", "),
         )
     }
 }
+
+/** Rounds IPMA's chance to what people say: "90%" rather than "92%". */
+internal fun Int.roundedChance(): Int = ((this / 10.0).roundToInt() * 10).coerceIn(0, 100)

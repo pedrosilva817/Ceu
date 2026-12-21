@@ -12,9 +12,6 @@ import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import pt.ceu.app.BuildConfig
 import pt.ceu.app.data.remote.ipma.IpmaApi
-import pt.ceu.app.data.remote.openmeteo.AirQualityApi
-import pt.ceu.app.data.remote.openmeteo.GeocodingApi
-import pt.ceu.app.data.remote.openmeteo.OpenMeteoApi
 import pt.ceu.app.data.update.GitHubApi
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
@@ -42,21 +39,6 @@ object NetworkModule {
             }
         }
         .build()
-
-    @Provides
-    @Singleton
-    fun provideOpenMeteoApi(client: OkHttpClient, json: Json): OpenMeteoApi =
-        retrofit("https://api.open-meteo.com/", client, json).create(OpenMeteoApi::class.java)
-
-    @Provides
-    @Singleton
-    fun provideAirQualityApi(client: OkHttpClient, json: Json): AirQualityApi =
-        retrofit("https://air-quality-api.open-meteo.com/", client, json).create(AirQualityApi::class.java)
-
-    @Provides
-    @Singleton
-    fun provideGeocodingApi(client: OkHttpClient, json: Json): GeocodingApi =
-        retrofit("https://geocoding-api.open-meteo.com/", client, json).create(GeocodingApi::class.java)
 
     @Provides
     @Singleton

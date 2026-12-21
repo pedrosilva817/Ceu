@@ -12,14 +12,14 @@ import pt.ceu.app.domain.provider.ProviderRegistry
 
 /**
  * State shared between screens during the session:
- * - the forecast model (the app has a single one: the blend);
+ * - the forecast model (the app has a single one: IPMA's);
  * - a request to show a location (e.g. tapping a card in the Locations list).
  */
 @Singleton
 class SessionStore @Inject constructor(
     registry: ProviderRegistry,
 ) {
-    val activeModel: Flow<WeatherModel> = registry.forecastModelFlow
+    val activeModel: Flow<WeatherModel> = flowOf(registry.forecastModel)
 
     private val _requestedLocationId = MutableStateFlow<Long?>(null)
     val requestedLocationId: StateFlow<Long?> = _requestedLocationId.asStateFlow()

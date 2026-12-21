@@ -9,88 +9,43 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import pt.ceu.app.domain.i18n.I18n
 import pt.ceu.app.domain.i18n.tr
-import pt.ceu.app.domain.model.DistanceUnit
-import pt.ceu.app.domain.model.PrecipitationUnit
-import pt.ceu.app.domain.model.TemperatureUnit
-import pt.ceu.app.domain.model.UserPreferences
 import pt.ceu.app.domain.model.WeatherModel
-import pt.ceu.app.domain.model.WindSpeedUnit
-import pt.ceu.app.domain.util.Units
 
 /** Locale of the current interface language (decimal separator, month names). */
 val appLocale: Locale get() = I18n.locale
 
-/** Formats domain values (always °C, km/h, mm, hPa, km) in the units chosen by the user. */
-class UnitFormatter(
-    private val temperatureUnit: TemperatureUnit = TemperatureUnit.CELSIUS,
-    private val windUnit: WindSpeedUnit = WindSpeedUnit.KMH,
-    private val precipitationUnit: PrecipitationUnit = PrecipitationUnit.MM,
-    private val distanceUnit: DistanceUnit = DistanceUnit.KM,
-) {
-    fun tempValue(celsius: Double): Double =
-        if (temperatureUnit == TemperatureUnit.FAHRENHEIT) Units.celsiusToFahrenheit(celsius) else celsius
-
+/** Formats domain values (always °C, km/h, mm, km): the app is metric. */
+class UnitFormatter {
     /** "18°" */
-    fun temp(celsius: Double): String = "${tempValue(celsius).roundToInt()}°"
+    fun temp(celsius: Double): String = "${celsius.roundToInt()}°"
 
-    /** Temperature difference (without the Fahrenheit offset): "4°" */
-    fun tempDelta(celsiusDelta: Double): String {
-        val v = if (temperatureUnit == TemperatureUnit.FAHRENHEIT) celsiusDelta * 9.0 / 5.0 else celsiusDelta
-        return "${v.roundToInt()}°"
-    }
+    /** Temperature difference: "4°" */
+    fun tempDelta(celsiusDelta: Double): String = "${celsiusDelta.roundToInt()}°"
 
-    fun windValue(kmh: Double): Double = when (windUnit) {
-        WindSpeedUnit.KMH -> kmh
-        WindSpeedUnit.MS -> Units.kmhToMs(kmh)
-        WindSpeedUnit.MPH -> Units.kmhToMph(kmh)
-        WindSpeedUnit.KNOTS -> Units.kmhToKnots(kmh)
-        WindSpeedUnit.BEAUFORT -> Units.kmhToBeaufort(kmh).toDouble()
-    }
+    val windUnitLabel: String = "km/h"
 
-    val windUnitLabel: String = when (windUnit) {
-        WindSpeedUnit.KMH -> "km/h"
-        WindSpeedUnit.MS -> "m/s"
-        WindSpeedUnit.MPH -> "mph"
-        WindSpeedUnit.KNOTS -> tr("nós", "kn")
-        WindSpeedUnit.BEAUFORT -> "Bft"
-    }
-
-    fun windNumber(kmh: Double): String = windValue(kmh).roundToInt().toString()
+    fun windNumber(kmh: Double): String = kmh.roundToInt().toString()
     fun wind(kmh: Double): String = "${windNumber(kmh)} $windUnitLabel"
 
-    fun precipitation(mm: Double): String = when (precipitationUnit) {
-        PrecipitationUnit.MM -> when {
-            mm < 0.05 -> "0 mm"
-            mm < 10 -> "${decimal(mm, 1)} mm"
-            else -> "${mm.roundToInt()} mm"
-        }
-        PrecipitationUnit.INCH -> {
-            val inches = Units.mmToInches(mm)
-            if (inches < 0.005) "0 in" else "${decimal(inches, 2)} in"
-        }
+    fun precipitation(mm: Double): String = when {
+        mm < 0.05 -> "0 mm"
+        mm < 10 -> "${decimal(mm, 1)} mm"
+        else -> "${mm.roundToInt()} mm"
     }
 
-    fun visibility(km: Double): String = when (distanceUnit) {
-        DistanceUnit.KM -> when {
-            km < 1 -> "${(km * 1000).roundToInt()} m"
-            km < 10 -> "${decimal(km, 1)} km"
-            else -> "${km.roundToInt()} km"
-        }
-        DistanceUnit.MILE -> {
-            val mi = Units.kmToMiles(km)
-            if (mi < 10) "${decimal(mi, 1)} mi" else "${mi.roundToInt()} mi"
-        }
+    fun visibility(km: Double): String = when {
+        km < 1 -> "${(km * 1000).roundToInt()} m"
+        km < 10 -> "${decimal(km, 1)} km"
+        else -> "${km.roundToInt()} km"
     }
 
     companion object {
         fun decimal(value: Double, digits: Int): String = String.format(appLocale, "%.${digits}f", value)
-
-        fun from(p: UserPreferences) = UnitFormatter(p.temperatureUnit, p.windSpeedUnit, p.precipitationUnit, p.distanceUnit)
     }
 }
 
 object TimeFormat {
-    /** Set from the preferences; true = "13:00", false = "1:00 PM". */
+    /** True = "13:00" (the app's format), false = "1:00 PM". */
     @Volatile
     var use24h: Boolean = true
 
@@ -120,6 +75,13 @@ object TimeFormat {
         today -> tr("hoje", "today")
         today.plusDays(1) -> tr("amanhã", "tomorrow")
         else -> (if (I18n.isEnglish) longDaysEn else longDaysPt)[date.dayOfWeek.value - 1]
+    }
+
+    /** "Domingo, 21 de dezembro" / "Sunday, December 21" */
+    fun weekdayTitle(date: LocalDate): String {
+        val pattern = if (I18n.isEnglish) "MMMM d" else "d 'de' MMMM"
+        val weekday = (if (I18n.isEnglish) longDaysEn else longDaysPt)[date.dayOfWeek.value - 1]
+        return "${weekday.replaceFirstChar { it.uppercase() }}, ${DateTimeFormatter.ofPattern(pattern, appLocale).format(date)}"
     }
 
     /** "Hoje, 20 de novembro" / "Today, November 20" */

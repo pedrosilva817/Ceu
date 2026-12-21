@@ -1,12 +1,9 @@
 package pt.ceu.app.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import pt.ceu.app.domain.model.ThemePreference
 
 private val DarkScheme = darkColorScheme(
     primary = Color(0xFF8CC2F0),
@@ -19,32 +16,11 @@ private val DarkScheme = darkColorScheme(
     onSurfaceVariant = TextColors.Secondary,
 )
 
-private val LightScheme = lightColorScheme(
-    primary = Color(0xFF2E6FC8),
-    onPrimary = Color.White,
-    background = Color(0xFFF2F4F8),
-    onBackground = Color(0xFF111418),
-    surface = Color.White,
-    onSurface = Color(0xFF111418),
-)
-
-/**
- * The main screen always draws on a gradient sky with white text, whatever the theme.
- * Light/dark theme affects the "regular" screens (Locations, Settings, dialogs).
- * Dark by default.
- */
+/** Always dark, with white text: the strongest contrast, and one look to learn. */
 @Composable
-fun CeuTheme(
-    theme: ThemePreference = ThemePreference.DARK,
-    content: @Composable () -> Unit,
-) {
-    val dark = when (theme) {
-        ThemePreference.SYSTEM -> isSystemInDarkTheme()
-        ThemePreference.LIGHT -> false
-        ThemePreference.DARK -> true
-    }
+fun CeuTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = if (dark) DarkScheme else LightScheme,
+        colorScheme = DarkScheme,
         typography = Typography,
         content = content,
     )

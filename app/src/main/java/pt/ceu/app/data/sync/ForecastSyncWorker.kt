@@ -10,7 +10,6 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.ExistingWorkPolicy
-import pt.ceu.app.data.prefs.DisplayStore
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
@@ -72,7 +71,7 @@ class ForecastSyncWorker @AssistedInject constructor(
         private const val UNIQUE_NAME = "forecast-sync"
         private const val NOW_NAME = "forecast-sync-now"
 
-        /** A one-off refresh of every location, now (from Settings > Troubleshooting). */
+        /** A one-off refresh of every location, now. */
         fun runNow(context: Context) {
             val request = OneTimeWorkRequestBuilder<ForecastSyncWorker>()
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
@@ -80,9 +79,9 @@ class ForecastSyncWorker @AssistedInject constructor(
             WorkManager.getInstance(context).enqueueUniqueWork(NOW_NAME, ExistingWorkPolicy.REPLACE, request)
         }
 
-        /** At the interval chosen in Settings (the system may defer it), only with network. */
+        /** Every hour (the system may defer it), only with network: warnings and the widget stay fresh. */
         fun schedule(context: Context) {
-            val minutes = DisplayStore.refreshMinutes.toLong().coerceAtLeast(15)
+            val minutes = 60L
             val request = PeriodicWorkRequestBuilder<ForecastSyncWorker>(minutes, TimeUnit.MINUTES, (minutes / 4).coerceAtLeast(5), TimeUnit.MINUTES)
                 .setConstraints(
                     Constraints.Builder()
