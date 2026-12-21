@@ -67,7 +67,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pt.ceu.app.domain.i18n.tr
 import pt.ceu.app.ui.common.SkyKind
-import pt.ceu.app.ui.components.SkyBackground
+import pt.ceu.app.ui.components.skyColors
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
 import pt.ceu.app.ui.locations.PlacesSheet
 import androidx.compose.material3.IconButton
 import pt.ceu.app.ui.theme.TextColors
@@ -139,9 +143,9 @@ fun MainContent(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(PageBackground)) {
+    val kind = state.pages.getOrNull(pagerState.currentPage)?.forecast?.sky?.kind ?: SkyKind.CLOUDY_DAY
+    Box(Modifier.fillMaxSize().skyGradient(if (state.isEmpty) SkyKind.CLEAR_DAY else kind)) {
         if (state.isEmpty) {
-            SkyBackground(SkyKind.CLEAR_DAY)
             EmptyState(onRequestLocation, onAddLocation)
             return@Box
         }
@@ -162,6 +166,26 @@ fun MainContent(
             }
         }
     }
+}
+
+/**
+ * The page colour follows the weather of the place on screen: the sky's colours at the top, fading
+ * into dark blue so the text stays easy to read. A plain gradient: cheap even on weak phones; the
+ * colour only changes (with a short fade) when the place or the weather changes.
+ */
+@Composable
+private fun Modifier.skyGradient(kind: SkyKind): Modifier {
+    val sky = skyColors(kind)
+    val top by animateColorAsState(sky[0], tween(600), label = "skyTop")
+    val middle by animateColorAsState(sky[1], tween(600), label = "skyMiddle")
+    return background(
+        Brush.verticalGradient(
+            0f to top,
+            0.35f to lerp(middle, PageBackground, 0.35f),
+            0.75f to PageBackground,
+            1f to PageBackground,
+        ),
+    )
 }
 
 // ---------- Location page ----------

@@ -30,6 +30,9 @@ import pt.ceu.app.domain.model.WarningLevel
 import pt.ceu.app.domain.model.WeatherWarning
 import pt.ceu.app.domain.model.SavedLocation
 import pt.ceu.app.ui.common.SkyKind
+import pt.ceu.app.ui.common.SkyUi
+import pt.ceu.app.ui.common.skyKindOf
+import pt.ceu.app.domain.model.WeatherCondition
 import pt.ceu.app.ui.common.UnitFormatter
 import pt.ceu.app.ui.components.CloudTextures
 import pt.ceu.app.ui.locations.LocationCardUi
@@ -132,6 +135,62 @@ class MainScreenScreenshots {
             )
         }
     }
+
+    /** The main screen with the weather on screen set to [condition], to see the page colour. */
+    private fun shootSky(name: String, condition: WeatherCondition, isDay: Boolean) {
+        val base = state()
+        val pages = base.pages.map { page ->
+            val f = page.forecast!!
+            page.copy(
+                forecast = f.copy(
+                    sky = SkyUi(skyKindOf(condition, isDay), condition, isDay),
+                    header = f.header.copy(condition = condition, isDay = isDay, conditionLabel = condition.label),
+                    warnings = emptyList(),
+                ),
+            )
+        }
+        shoot(name) { MainContent(state = base.copy(pages = pages)) }
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun sky_clear_day() = shootSky("sky_clear_day", WeatherCondition.CLEAR, isDay = true)
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun sky_clear_night() = shootSky("sky_clear_night", WeatherCondition.CLEAR, isDay = false)
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun sky_partly_day() = shootSky("sky_partly_day", WeatherCondition.PARTLY_CLOUDY, isDay = true)
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun sky_partly_night() = shootSky("sky_partly_night", WeatherCondition.PARTLY_CLOUDY, isDay = false)
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun sky_cloudy_day() = shootSky("sky_cloudy_day", WeatherCondition.CLOUDY, isDay = true)
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun sky_cloudy_night() = shootSky("sky_cloudy_night", WeatherCondition.CLOUDY, isDay = false)
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun sky_rain() = shootSky("sky_rain", WeatherCondition.RAIN, isDay = true)
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun sky_thunder() = shootSky("sky_thunder", WeatherCondition.THUNDERSTORM, isDay = true)
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun sky_snow() = shootSky("sky_snow", WeatherCondition.SNOW, isDay = true)
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun sky_fog() = shootSky("sky_fog", WeatherCondition.FOG, isDay = true)
 
     @Test
     @Config(qualifiers = "w411dp-h891dp-xxhdpi")
