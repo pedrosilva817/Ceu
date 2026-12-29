@@ -1,7 +1,7 @@
 package pt.ceu.app.ui.main
 
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.remember
@@ -74,7 +74,7 @@ val RainColour = Color(0xFF7CC4FF)
 private val MinColour = Color(0xFFB4BCC8)
 private val NoteColour = Color(0xFFFFB566)
 
-private val PlaceName = TextStyle(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Medium)
+private val PlaceName = TextStyle(fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Medium)
 private val NowTemp = TemperatureHero.copy(fontSize = 76.sp, lineHeight = 80.sp, fontWeight = FontWeight.Light)
 
 @Composable
@@ -130,9 +130,10 @@ fun NowCard(
         }
         if (header == null) return@Column
         if (warnings.isNotEmpty()) {
-            WarningChips(warnings, Modifier.padding(top = 8.dp))
+            WarningIcons(warnings)
+        } else {
+            Spacer(Modifier.height(8.dp))
         }
-        Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             WeatherIcon(header.condition, header.isDay, size = 84.dp, animated = true)
             Spacer(Modifier.width(16.dp))
@@ -150,44 +151,34 @@ fun NowCard(
 
 // ---------- Warnings ----------
 
-private fun warningColours(level: WarningLevel): Pair<Color, Color> = when (level) {
-    WarningLevel.YELLOW -> Color(0xFFFFD54F) to Color(0xFF1A1A1A)
-    WarningLevel.ORANGE -> Color(0xFFFF9838) to Color(0xFF1A1A1A)
-    WarningLevel.RED -> Color(0xFFE53935) to Color.White
+private fun warningColour(level: WarningLevel): Color = when (level) {
+    WarningLevel.YELLOW -> Color(0xFFFFD54F)
+    WarningLevel.ORANGE -> Color(0xFFFF9838)
+    WarningLevel.RED -> Color(0xFFFF6B66)
 }
 
-/** One small coloured label per colour ("Aviso amarelo de chuva"); a tap shows all of that colour. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Just a triangle per colour, in the warning's colour; a tap shows all the warnings of that colour. */
 @Composable
-fun WarningChips(warnings: List<WarningGroupUi>, modifier: Modifier = Modifier) {
+fun WarningIcons(warnings: List<WarningGroupUi>, modifier: Modifier = Modifier) {
     if (warnings.isEmpty()) return
     var open by remember { mutableStateOf<WarningGroupUi?>(null) }
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = modifier.fillMaxWidth(),
-    ) {
+    Row(modifier) {
         warnings.forEach { w ->
-            val (background, text) = warningColours(w.level)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(background)
-                    .clickable(onClickLabel = tr("Ver o aviso", "See the warning")) { open = w }
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-                    .semantics(mergeDescendants = true) { contentDescription = w.title + w.warnings.joinToString("") { ". ${it.what}: ${it.period}" } },
+                    .size(48.dp) // easy to tap, though the triangle is small
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClickLabel = tr("Ver o aviso", "See the warning")) { open = w },
             ) {
-                Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = text, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(w.title, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = text)
+                Icon(Icons.Outlined.WarningAmber, contentDescription = w.title, tint = warningColour(w.level), modifier = Modifier.size(30.dp))
             }
         }
     }
     open?.let { w ->
         AlertDialog(
             onDismissRequest = { open = null },
-            icon = { Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = warningColours(w.level).first) },
+            icon = { Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = warningColour(w.level)) },
             title = { Zoomed { Text(w.title, textAlign = TextAlign.Center) } },
             text = { Zoomed { WarningDetails(w) } },
             confirmButton = { Zoomed { TextButton(onClick = { open = null }) { Text("OK") } } },

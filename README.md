@@ -13,7 +13,7 @@ The UI is in European Portuguese by default, with English available in Settings,
 - **One page per place**, swiped sideways, with page dots at the top.
 - **The page colour follows the weather** of the place on screen (blue sky, grey clouds, dark night, rain, storm, snow, fog), fading to dark so the text stays easy to read.
 - **Now**: the place, the temperature with its icon, the condition, the day's high and low, and one sentence for the next hours ("Chuva a partir das 13:00. Leve guarda-chuva.").
-- **IPMA warnings** for the place's district as a small coloured label (yellow, orange, red); a tap shows the period and IPMA's text.
+- **IPMA warnings** for the place's district as one small coloured triangle per colour (yellow, orange, red); a tap shows the period and IPMA's text.
 - **Por hora**: the next 48 hours in a sideways strip, with the chance of rain and the wind (speed and an arrow for its direction).
 - **Próximos dias**: up to 10 days in a sideways strip, with high, low, chance of rain and the day's strongest wind. **Tap a day** to see its hours.
 - **Pull down** or tap "Atualizar agora" to refresh.
