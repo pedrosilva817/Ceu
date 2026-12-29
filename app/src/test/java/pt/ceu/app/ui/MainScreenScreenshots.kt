@@ -15,12 +15,16 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.serialization.builtins.ListSerializer
+import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import pt.ceu.app.data.prefs.ZoomStore
+import pt.ceu.app.ui.main.WarningDetails
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import pt.ceu.app.TestResources
@@ -63,11 +67,11 @@ class MainScreenScreenshots {
 
     private val now = Instant.parse("2026-12-18T11:20:00Z")
 
-    private fun state(): MainUiState {
+    private fun state(warnings: List<WeatherWarning>? = null): MainUiState {
         val zone = ZoneId.of("Europe/Lisbon")
         val entries = TestResources.json.decodeFromString(ListSerializer(IpmaEntry.serializer()), TestResources.read("ipma_aggregate.json"))
         val forecast = IpmaMapper().map(entries, 41.38, -8.76, zone, now).copy(
-            warnings = listOf(
+            warnings = warnings ?: listOf(
                 WeatherWarning(
                     WarningLevel.YELLOW, "Precipitação", Instant.parse("2026-12-18T09:00:00Z"), Instant.parse("2026-12-19T06:00:00Z"),
                     "Períodos de chuva por vezes forte.",
@@ -99,6 +103,46 @@ class MainScreenScreenshots {
     @Test
     @Config(qualifiers = "w411dp-h891dp-xxhdpi")
     fun phone() = shoot("main_phone") { MainContent(state = state()) }
+
+    private fun setZoom(percent: Int) {
+        val context = RuntimeEnvironment.getApplication()
+        context.getSharedPreferences("ceu_zoom", 0).edit().putInt("percent", percent).commit()
+        ZoomStore.init(context)
+    }
+
+    @After
+    fun normalZoom() = setZoom(100)
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun zoomSmallest() { setZoom(60); shoot("zoom_60") { MainContent(state = severalWarnings()) } }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun zoomNormal() = shoot("zoom_100") { MainContent(state = severalWarnings()) }
+
+    /** The smallest phones with the biggest zoom. */
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-xxhdpi")
+    fun zoomBiggest() { setZoom(140); shoot("zoom_140") { MainContent(state = severalWarnings()) } }
+
+    @Test
+    @Config(qualifiers = "w330dp-h500dp-xxhdpi")
+    fun warningDetails() = shoot("warning_details") {
+        Box(Modifier.background(Color(0xFF16224A))) { WarningDetails(severalWarnings().pages.first().forecast!!.warnings.last()) }
+    }
+
+    private fun severalWarnings(): MainUiState {
+        fun w(level: WarningLevel, type: String, text: String) =
+            WeatherWarning(level, type, Instant.parse("2026-12-18T09:00:00Z"), Instant.parse("2026-12-19T06:00:00Z"), text)
+        return state(
+            listOf(
+                w(WarningLevel.ORANGE, "Agitação Marítima", "Ondas de noroeste com 5 a 6 metros."),
+                w(WarningLevel.YELLOW, "Precipitação", "Períodos de chuva por vezes forte."),
+                w(WarningLevel.YELLOW, "Vento", "Rajadas até 80 km/h."),
+            ),
+        )
+    }
 
     @Test
     @Config(qualifiers = "w411dp-h3200dp-xxhdpi")

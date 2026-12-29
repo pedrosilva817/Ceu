@@ -55,7 +55,7 @@ class ForecastUiMapper(
                 dateLabel = TimeFormat.weekdayTitle(today),
             ),
             sky = SkyUi(skyKindOf(cur.condition, cur.isDay), cur.condition, cur.isDay),
-            warnings = forecast.warnings.filter { it.end.isAfter(now) }.map { warning(it, zone, today) },
+            warnings = warningGroups(forecast.warnings.filter { it.end.isAfter(now) }.map { warning(it, zone, today) }),
             today = TodayUi(summary(forecast, todayDaily, zone), periods(forecast, zone)),
             hours = strip(forecast, zone, today),
             days = forecast.daily.filter { !it.date.isBefore(today) }.map { day(forecast, it, today) },
@@ -77,6 +77,22 @@ class ForecastUiMapper(
 
     // ---------- Warnings ----------
 
+    /** One per colour, so several warnings of the same colour do not fill the screen. */
+    private fun warningGroups(warnings: List<WarningUi>): List<WarningGroupUi> =
+        warnings.groupBy { it.level }.toSortedMap(reverseOrder()).map { (level, group) ->
+            val kinds = group.map { it.what }.distinct()
+            val title = when (kinds.size) {
+                1 -> group.first().title
+                2 -> tr("${group.first().title} e ${kinds[1]}", "${group.first().title} and ${kinds[1]}")
+                else -> when (level) {
+                    WarningLevel.YELLOW -> tr("${kinds.size} avisos amarelos", "${kinds.size} yellow warnings")
+                    WarningLevel.ORANGE -> tr("${kinds.size} avisos laranja", "${kinds.size} orange warnings")
+                    WarningLevel.RED -> tr("${kinds.size} avisos vermelhos", "${kinds.size} red warnings")
+                }
+            }
+            WarningGroupUi(level, title, group)
+        }
+
     internal fun warning(w: WeatherWarning, zone: ZoneId, today: LocalDate): WarningUi {
         val level = when (w.level) {
             WarningLevel.YELLOW -> tr("amarelo", "Yellow")
@@ -92,7 +108,7 @@ class ForecastUiMapper(
         } else {
             tr("Até ${whenWords(w.end, zone, today)}", "Until ${whenWords(w.end, zone, today)}")
         }
-        return WarningUi(w.level, title, period, w.text.takeIf { it.isNotBlank() })
+        return WarningUi(w.level, what, title, period, w.text.takeIf { it.isNotBlank() })
     }
 
     /** IPMA's warning types, as anyone would say them. */

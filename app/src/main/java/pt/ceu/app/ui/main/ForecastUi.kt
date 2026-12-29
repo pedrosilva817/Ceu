@@ -8,8 +8,8 @@ import pt.ceu.app.ui.common.SkyUi
 data class ForecastUi(
     val header: HeaderUi,
     val sky: SkyUi,
-    /** IPMA's warnings in force, the most serious first. */
-    val warnings: List<WarningUi>,
+    /** IPMA's warnings in force, one group per colour, the most serious first. */
+    val warnings: List<WarningGroupUi>,
     val today: TodayUi,
     /** The next 48 hours, from the current one, for the strip that scrolls sideways. */
     val hours: List<HourUi>,
@@ -38,8 +38,17 @@ data class HeaderUi(
     val dateLabel: String,
 )
 
+data class WarningGroupUi(
+    val level: WarningLevel,
+    /** "Aviso amarelo de chuva", "Aviso amarelo de chuva e vento" or "3 avisos amarelos" */
+    val title: String,
+    val warnings: List<WarningUi>,
+)
+
 data class WarningUi(
     val level: WarningLevel,
+    /** "chuva" */
+    val what: String,
     /** "Aviso amarelo de chuva" */
     val title: String,
     /** "Até amanhã às 06:00" or "De terça às 09:00 até às 21:00" */

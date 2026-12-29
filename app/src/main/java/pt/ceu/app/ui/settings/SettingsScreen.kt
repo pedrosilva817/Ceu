@@ -33,10 +33,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -61,7 +64,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -69,6 +74,8 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pt.ceu.app.data.prefs.PerformanceStore
+import pt.ceu.app.data.prefs.ZoomStore
+import pt.ceu.app.ui.theme.Zoomed
 import pt.ceu.app.BuildConfig
 import pt.ceu.app.MainActivity
 import pt.ceu.app.data.prefs.LanguageStore
@@ -127,6 +134,7 @@ fun SettingsContent(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
+            item(key = "zoom") { ZoomCard() }
             item(key = "alerts") { AlertsCard(state, actions) }
             item(key = "language") { LanguageCard() }
             item(key = "animations") { AnimationsCard() }
@@ -191,6 +199,47 @@ private fun AlertsCard(state: SettingsUiState, actions: SettingsActions) {
                 ),
                 divider = false,
             ) { context.openSafely(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+        }
+    }
+}
+
+/** Minus and plus, with the change seen at once on this very page. */
+@Composable
+private fun ZoomCard() {
+    val context = LocalContext.current
+    val percent = ZoomStore.percent
+    SettingsCard("Zoom") {
+        Text(
+            tr("Diminua para ver mais horas e dias no ecrã. Aumente para ver maior.", "Make it smaller to see more hours and days at once, or bigger to read more easily."),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        ) {
+            FilledTonalIconButton(
+                onClick = { ZoomStore.decrease(context) },
+                enabled = percent > ZoomStore.MIN,
+                modifier = Modifier.size(60.dp),
+            ) { Icon(Icons.Filled.Remove, contentDescription = tr("Diminuir", "Smaller"), modifier = Modifier.size(30.dp)) }
+            Text(
+                "$percent%",
+                style = MaterialTheme.typography.headlineSmall,
+                color = Color.White,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            FilledTonalIconButton(
+                onClick = { ZoomStore.increase(context) },
+                enabled = percent < ZoomStore.MAX,
+                modifier = Modifier.size(60.dp),
+            ) { Icon(Icons.Filled.Add, contentDescription = tr("Aumentar", "Bigger"), modifier = Modifier.size(30.dp)) }
+        }
+        if (percent != ZoomStore.DEFAULT) {
+            TextButton(onClick = { ZoomStore.reset(context) }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text(tr("Voltar ao normal", "Back to normal"))
+            }
         }
     }
 }
@@ -331,9 +380,9 @@ private fun <T> ChoiceDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = { Zoomed { Text(title) } },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            Zoomed { Column(Modifier.verticalScroll(rememberScrollState())) {
                 options.forEach { option ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -351,9 +400,9 @@ private fun <T> ChoiceDialog(
                     }
                 }
                 note?.let { Note(it) }
-            }
+            } }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Cancelar", "Cancel")) } },
+        confirmButton = { Zoomed { TextButton(onClick = onDismiss) { Text(tr("Cancelar", "Cancel")) } } },
     )
 }
 

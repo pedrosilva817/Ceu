@@ -26,6 +26,7 @@ The UI is in European Portuguese by default, with English available in Settings,
 ### Settings
 - Rain alerts.
 - Language: Portuguese (default) or English.
+- Zoom: makes everything in the app bigger or smaller (60% to 140%), so more or fewer hours and days fit across the screen, on top of the phone's own text size.
 - Animations: the big weather icon moves gently (the hour and day icons are still); turn it off for a still, lighter app.
 - Updates: checks this repository's latest GitHub release and downloads and installs it.
 - About and data attribution.

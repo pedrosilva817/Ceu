@@ -145,10 +145,29 @@ class ForecastUiMapperTest {
         val w = map(f = f).warnings
         assertEquals(2, w.size) // the fog warning is over
         assertEquals("Aviso laranja de vento", w[0].title)
-        assertEquals("Até amanhã às 06:00", w[0].period)
+        assertEquals("Até amanhã às 06:00", w[0].warnings.single().period)
         assertEquals("Aviso amarelo de chuva", w[1].title)
-        assertEquals("De hoje às 18:00 até amanhã às 06:00", w[1].period)
-        assertEquals("Chuva por vezes forte.", w[1].text)
+        assertEquals("De hoje às 18:00 até amanhã às 06:00", w[1].warnings.single().period)
+        assertEquals("Chuva por vezes forte.", w[1].warnings.single().text)
+    }
+
+    @Test
+    fun `warnings of the same colour share one label, most serious colour first`() {
+        fun w(level: WarningLevel, type: String, fromHour: Long = 0) = WeatherWarning(
+            level, type, now.plus(Duration.ofHours(fromHour)), now.plus(Duration.ofHours(fromHour + 6)),
+        )
+        fun titles(vararg warnings: WeatherWarning) = map(f = forecast().copy(warnings = warnings.toList())).warnings.map { it.title }
+
+        val yellow = WarningLevel.YELLOW
+        assertEquals(
+            listOf("Aviso vermelho de vento", "Aviso amarelo de chuva e vento"),
+            titles(w(yellow, "Precipitação"), w(WarningLevel.RED, "Vento"), w(yellow, "Vento")),
+        )
+        // The same warning in two periods is still one kind; both periods are in the details.
+        val twice = map(f = forecast().copy(warnings = listOf(w(yellow, "Vento"), w(yellow, "Vento", 12)))).warnings.single()
+        assertEquals("Aviso amarelo de vento", twice.title)
+        assertEquals(2, twice.warnings.size)
+        assertEquals(listOf("3 avisos amarelos"), titles(w(yellow, "Vento"), w(yellow, "Neve"), w(yellow, "Trovoada")))
     }
 
     @Test

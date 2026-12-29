@@ -22,6 +22,6 @@ fun CeuTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = DarkScheme,
         typography = Typography,
-        content = content,
+        content = { Zoomed(content) },
     )
 }

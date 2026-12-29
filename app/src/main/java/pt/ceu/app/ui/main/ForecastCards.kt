@@ -62,6 +62,7 @@ import pt.ceu.app.domain.model.WarningLevel
 import pt.ceu.app.ui.components.WeatherIcon
 import pt.ceu.app.ui.theme.TemperatureHero
 import pt.ceu.app.ui.theme.TextColors
+import pt.ceu.app.ui.theme.Zoomed
 
 /** Dark grey box that holds each part of the main screen. */
 val CardColor = Color(0xFF1C2029)
@@ -108,7 +109,7 @@ fun NowCard(
     header: HeaderUi?,
     modifier: Modifier = Modifier,
     summary: String? = null,
-    warnings: List<WarningUi> = emptyList(),
+    warnings: List<WarningGroupUi> = emptyList(),
 ) {
     Column(
         modifier
@@ -155,12 +156,12 @@ private fun warningColours(level: WarningLevel): Pair<Color, Color> = when (leve
     WarningLevel.RED -> Color(0xFFE53935) to Color.White
 }
 
-/** Small coloured labels ("Aviso amarelo · chuva"); a tap shows the details. */
+/** One small coloured label per colour ("Aviso amarelo de chuva"); a tap shows all of that colour. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun WarningChips(warnings: List<WarningUi>, modifier: Modifier = Modifier) {
+fun WarningChips(warnings: List<WarningGroupUi>, modifier: Modifier = Modifier) {
     if (warnings.isEmpty()) return
-    var open by remember { mutableStateOf<WarningUi?>(null) }
+    var open by remember { mutableStateOf<WarningGroupUi?>(null) }
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -175,7 +176,7 @@ fun WarningChips(warnings: List<WarningUi>, modifier: Modifier = Modifier) {
                     .background(background)
                     .clickable(onClickLabel = tr("Ver o aviso", "See the warning")) { open = w }
                     .padding(horizontal = 12.dp, vertical = 6.dp)
-                    .semantics(mergeDescendants = true) { contentDescription = "${w.title}. ${w.period}" },
+                    .semantics(mergeDescendants = true) { contentDescription = w.title + w.warnings.joinToString("") { ". ${it.what}: ${it.period}" } },
             ) {
                 Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = text, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
@@ -187,15 +188,26 @@ fun WarningChips(warnings: List<WarningUi>, modifier: Modifier = Modifier) {
         AlertDialog(
             onDismissRequest = { open = null },
             icon = { Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = warningColours(w.level).first) },
-            title = { Text(w.title, textAlign = TextAlign.Center) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(w.period, style = MaterialTheme.typography.bodyLarge)
-                    w.text?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                }
-            },
-            confirmButton = { TextButton(onClick = { open = null }) { Text("OK") } },
+            title = { Zoomed { Text(w.title, textAlign = TextAlign.Center) } },
+            text = { Zoomed { WarningDetails(w) } },
+            confirmButton = { Zoomed { TextButton(onClick = { open = null }) { Text("OK") } } },
         )
+    }
+}
+
+/** Every warning of one colour: what (when there is more than one), until when, and IPMA's words. */
+@Composable
+fun WarningDetails(group: WarningGroupUi) {
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        group.warnings.forEach { w ->
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (group.warnings.size > 1) {
+                    Text(w.what.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, color = Color.White)
+                }
+                Text(w.period, style = MaterialTheme.typography.bodyLarge)
+                w.text?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            }
+        }
     }
 }
 
@@ -355,7 +367,7 @@ fun DayDetailSheet(day: DayUi, onDismiss: () -> Unit) {
         containerColor = Color(0xFF1B2030),
         contentColor = Color.White,
     ) {
-        DayDetail(day.detail, Modifier.verticalScroll(rememberScrollState()))
+        Zoomed { DayDetail(day.detail, Modifier.verticalScroll(rememberScrollState())) }
     }
 }
 

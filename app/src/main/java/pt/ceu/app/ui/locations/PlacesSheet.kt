@@ -67,6 +67,7 @@ import kotlinx.coroutines.launch
 import pt.ceu.app.domain.i18n.tr
 import pt.ceu.app.domain.model.PlaceSuggestion
 import pt.ceu.app.ui.theme.TextColors
+import pt.ceu.app.ui.theme.Zoomed
 
 private val SheetColour = Color(0xFF161A22)
 private val RowColour = Color(0xFF222733)
@@ -111,7 +112,7 @@ fun PlacesSheet(
         sheetState = sheetState,
         containerColor = SheetColour,
     ) {
-        PlacesSheetContent(
+        Zoomed { PlacesSheetContent(
             state = state,
             currentLocationId = currentLocationId,
             startWithSearch = startWithSearch,
@@ -126,7 +127,7 @@ fun PlacesSheet(
                 permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
             },
             onClose = close,
-        )
+        ) }
     }
 }
 
@@ -202,15 +203,15 @@ fun PlacesSheetContent(
     toRemove?.let { place ->
         AlertDialog(
             onDismissRequest = { toRemove = null },
-            title = { Text(tr("Remover ${place.name}?", "Remove ${place.name}?")) },
-            text = { Text(tr("Deixa de aparecer na lista. Pode voltar a adicioná-la quando quiser.", "It will leave the list. You can add it again any time.")) },
+            title = { Zoomed { Text(tr("Remover ${place.name}?", "Remove ${place.name}?")) } },
+            text = { Zoomed { Text(tr("Deixa de aparecer na lista. Pode voltar a adicioná-la quando quiser.", "It will leave the list. You can add it again any time.")) } },
             confirmButton = {
-                TextButton(onClick = {
+                Zoomed { TextButton(onClick = {
                     onRemove(place.id)
                     toRemove = null
-                }) { Text(tr("Remover", "Remove")) }
+                }) { Text(tr("Remover", "Remove")) } }
             },
-            dismissButton = { TextButton(onClick = { toRemove = null }) { Text(tr("Cancelar", "Cancel")) } },
+            dismissButton = { Zoomed { TextButton(onClick = { toRemove = null }) { Text(tr("Cancelar", "Cancel")) } } },
         )
     }
 }
