@@ -1,6 +1,9 @@
 # Publishes the version in app/build.gradle.kts as a GitHub release, without needing a PC.
 # Run it from the Actions tab ("Run workflow"). Same steps as scripts/release.ps1.
 #
+# Only main is ever published. On another branch, or with "Só testar", it builds, tests and checks
+# the signature and stops there.
+#
 # Needs the repository secret SIGNING_KEYSTORE_BASE64: the debug.keystore that signed every APK so
 # far, in base64. The build stops if the APK is not signed with that key, because phones would
 # refuse to install it over the version they have.
@@ -13,6 +16,10 @@ on:
         description: "O que mudou nesta versão"
         required: false
         default: ""
+      check_only:
+        description: "Só testar: compila e confirma a assinatura, sem publicar"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -20,11 +27,11 @@ permissions:
 concurrency: release
 
 env:
+  PUBLISH: ${{ github.ref == 'refs/heads/main' && !inputs.check_only }}
   CERT_SHA256: a409aacb1db40dfd2834422c253adabeb6aaaf01588507599701112d9481fff7
 
 jobs:
   release:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -36,7 +43,7 @@ jobs:
         run: |
           version=$(sed -n 's/^val appVersionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
           [ -n "$version" ] || { echo "::error::appVersionName not found"; exit 1; }
-          if gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[].tag_name' | grep -Fxq "v$version"; then
+          if [ "$PUBLISH" = true ] && gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[].tag_name' | grep -Fxq "v$version"; then
             echo "::error::A versão $version já está publicada. Mude appVersionName primeiro."; exit 1
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
@@ -66,6 +73,7 @@ jobs:
             { echo "::error::O APK não está assinado com a chave das versões anteriores."; exit 1; }
 
       - name: Publish
+        if: env.PUBLISH == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           NOTES: ${{ inputs.notes }}
