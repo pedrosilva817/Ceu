@@ -1,0 +1,78 @@
+# Publishes the version in app/build.gradle.kts as a GitHub release, without needing a PC.
+# Run it from the Actions tab ("Run workflow"). Same steps as scripts/release.ps1.
+#
+# Needs the repository secret SIGNING_KEYSTORE_BASE64: the debug.keystore that signed every APK so
+# far, in base64. The build stops if the APK is not signed with that key, because phones would
+# refuse to install it over the version they have.
+name: Publicar versão
+
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: "O que mudou nesta versão"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency: release
+
+env:
+  CERT_SHA256: a409aacb1db40dfd2834422c253adabeb6aaaf01588507599701112d9481fff7
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the version is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^val appVersionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
+          [ -n "$version" ] || { echo "::error::appVersionName not found"; exit 1; }
+          if gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[].tag_name' | grep -Fxq "v$version"; then
+            echo "::error::A versão $version já está publicada. Mude appVersionName primeiro."; exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Test
+        run: sh ./gradlew testDebugUnitTest --console=plain
+
+      - name: Build signed APK
+        env:
+          KEYSTORE: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          [ -n "$KEYSTORE" ] || { echo "::error::Falta o segredo SIGNING_KEYSTORE_BASE64"; exit 1; }
+          mkdir -p ~/.android
+          printf '%s' "$KEYSTORE" | base64 -di > ~/.android/debug.keystore
+          sh ./gradlew assembleRelease --console=plain
+          cp app/build/outputs/apk/release/app-release.apk "ceu-$VERSION.apk"
+
+      - name: Check the signature
+        run: |
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs "ceu-$VERSION.apk" | grep -q "SHA-256 digest: $CERT_SHA256" ||
+            { echo "::error::O APK não está assinado com a chave das versões anteriores."; exit 1; }
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          gh release create "v$VERSION" "ceu-$VERSION.apk" --target "$GITHUB_SHA" \
+            --title "Céu $VERSION" --notes "${NOTES:-Céu $VERSION}"
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.android/debug.keystore

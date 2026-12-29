@@ -85,6 +85,8 @@ The in-app updater reads the latest [GitHub release](https://github.com/pedrosil
 1. Bump `appVersionName` in `app/build.gradle.kts` (the version code is derived from it) and commit.
 2. Run `.\scripts\release.ps1 -Notes "What changed"`. It tests, builds the release APK, pushes and creates the release `v<version>` with it (requires the GitHub CLI).
 
+Without a PC: on GitHub, **Actions → Publicar versão → Run workflow** does the same from `main`. It needs the repository secret `SIGNING_KEYSTORE_BASE64` (the `debug.keystore` that signed the earlier APKs, in base64) and refuses to publish an APK signed with any other key.
+
 Android only installs an update signed with the same key as the installed app. Release APKs are currently signed with the debug key of the machine that builds them.
 
 ## Permissions
