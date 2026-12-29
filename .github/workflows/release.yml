@@ -61,8 +61,15 @@ jobs:
           KEYSTORE: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
         run: |
           [ -n "$KEYSTORE" ] || { echo "::error::Falta o segredo SIGNING_KEYSTORE_BASE64"; exit 1; }
-          mkdir -p ~/.android
-          printf '%s' "$KEYSTORE" | base64 -di > ~/.android/debug.keystore
+          # GitHub's machines set XDG_CONFIG_HOME, which would make Gradle look elsewhere and create a new key.
+          export ANDROID_USER_HOME="$HOME/.android"
+          mkdir -p "$ANDROID_USER_HOME"
+          printf '%s' "$KEYSTORE" | base64 -di > "$ANDROID_USER_HOME/debug.keystore"
+          # The fingerprint is public (it is in every APK); stop early if this is another key.
+          found=$(keytool -list -v -keystore "$ANDROID_USER_HOME/debug.keystore" -storepass android |
+            sed -n 's/^.*SHA256: //p' | tr -d ':' | tr 'A-F' 'a-f' | head -1)
+          [ "$found" = "$CERT_SHA256" ] ||
+            { echo "::error::A chave guardada não é a das versões anteriores (encontrada: ${found:-nenhuma})."; exit 1; }
           sh ./gradlew assembleRelease --console=plain
           cp app/build/outputs/apk/release/app-release.apk "ceu-$VERSION.apk"
 
